@@ -5,31 +5,31 @@ decks" are R90, C90, AZO, S56, Big Sky, IND, SDF and CVG. Harnesses run in the b
 
 ## 1. Pick up
 
-- [ ] 1.1 Comment on #84, #79 and #85 that the work is starting, linking this change folder. Verify
+- [x] 1.1 Comment on #84, #79 and #85 that the work is starting, linking this change folder. Verify
       all three comments are posted.
-- [ ] 1.2 Run the eight harnesses as they stand and record the counts. Verify all pass.
+- [x] 1.2 Run the eight harnesses as they stand and record the counts. Verify all pass.
 
 ## 2. The player and the generator, in ZID (`ZID/`, with the root masters)
 
-- [ ] 2.1 Add a phrase table to the three ZID harnesses: each phrase with its expected altitude,
+- [x] 2.1 Add a phrase table to the three ZID harnesses: each phrase with its expected altitude,
       speed, heading and readback, and every thousand from 1 to 23 spoken digit by digit. Verify the
       new checks fail against today's block.
-- [ ] 2.2 `fly-block.html`: rewrite the digit join in `despell` (design D1). Verify the spoken-thousand,
+- [x] 2.2 `fly-block.html`: rewrite the digit join in `despell` (design D1). Verify the spoken-thousand,
       thousands-and-hundreds and side-by-side checks pass.
-- [ ] 2.3 `fly-block.html`: cut the altimeter out once read, drop the guard, and accept a decimal point
+- [x] 2.3 `fly-block.html`: cut the altimeter out once read, drop the guard, and accept a decimal point
       (D2); cut "radar contact" before the switch pattern (D3). Verify their checks pass.
-- [ ] 2.4 `fly-block.html`: relative turns, either word order. Verify the turn check passes, and that a
+- [x] 2.4 `fly-block.html`: relative turns, either word order. Verify the turn check passes, and that a
       turn to a heading is unchanged.
-- [ ] 2.5 `fly-block.html`: crossings (D4), with the refusals and the at-or-above query. Verify the
+- [x] 2.5 `fly-block.html`: crossings (D4), with the refusals and the at-or-above query. Verify the
       three crossing checks pass, and that loading the same strip twice carries nothing over.
-- [ ] 2.6 `drill-block.html`: the floor already passed in `startAlt` (D5). Verify both ladder checks
+- [x] 2.6 `drill-block.html`: the floor already passed in `startAlt` (D5). Verify both ladder checks
       over 40 numeric seeds, and that callsigns, procedures, runways and timing match today's for
       the same seeds.
-- [ ] 2.7 `drill-block.html`: the optional ceiling, its line on the Generate panel, and the overflight's
+- [x] 2.7 `drill-block.html`: the optional ceiling, its line on the Generate panel, and the overflight's
       altitude and speed (D6). Verify the no-ceiling check passes in the three ZID decks.
-- [ ] 2.8 Update the contract comment in both masters and `claude_Fly_Block_Reference.md`. Verify the
+- [x] 2.8 Update the contract comment in both masters and `claude_Fly_Block_Reference.md`. Verify the
       reference names every phrase the box takes and what a saved seed now does.
-- [ ] 2.9 Copy both masters into IND, SDF and CVG. Verify with `diff`, run the three runners, record the
+- [x] 2.9 Copy both masters into IND, SDF and CVG. Verify with `diff`, run the three runners, record the
       counts, drive one drill in each on the page, commit, and comment on the issues.
 
 ## 3. C90 and AZO (`ZAU/`)

@@ -56,6 +56,13 @@
      note:     ''                     // OPTIONAL. Plain text the Generate panel
                                       //   adds to its note: what this deck's
                                       //   generator cannot build, and why
+     ceiling:  {ft:0, src:''},        // OPTIONAL, or a function returning it. The
+                                      //   top of the airspace and the document it
+                                      //   comes from: overflights start under it
+                                      //   and the panel prints both. Leave it out
+                                      //   when no document gives one; the panel
+                                      //   then says so. Read the value the deck
+                                      //   already holds, never a second copy.
      operators: {                     // OPTIONAL. Which operators fly each field:
        KXXX: {                        //   a callsign at KXXX is drawn from flown[],
          src:   '',                   //   never from the flat list below. src is the
@@ -156,9 +163,23 @@ function callsign(R, used, piston, apt){
  }
  return (opsAt(apt) ? carrierAt(R, apt) : 'DAL') + between(R, 1000, 9999);
 }
+/* The lowest an aircraft at this point could be: down the engine's steepest path from each published
+   floor it has already passed, and no higher than a ceiling it passed since. Null with no floor behind. */
+function lowestHere(track, from){
+ var pts = track.pts, low = null, at = 0;
+ for(var i = 0; i < pts.length && pts[i].cum < from; i++){
+  if(low != null) low -= FL.GRAD * (pts[i].cum - at);
+  at = pts[i].cum;
+  if(pts[i].lo != null && (low == null || pts[i].lo > low)) low = pts[i].lo;
+  if(low != null && pts[i].hi != null && pts[i].hi < low) low = pts[i].hi;
+ }
+ return low == null ? null : low - FL.GRAD * (from - at);
+}
 /* The altitude an arrival starts at: what its first published ceiling ahead allows on the
    engine's descent path, rounded to a thousand; with no ceiling anywhere on the track, a
-   fixture. Said so on the strip. */
+   fixture. Raised where that is lower than it could have descended since a floor it passed
+   (issue #79). Order when they conflict: the next floor ahead, then a ceiling ahead, then a
+   floor behind. The start POINT never moves, so a seed keeps its spacing. Said so on the strip. */
 function startAlt(track, from){
  var G = 240, pts = track.pts, best = null;     /* ft per NM, below what any aircraft here can descend at, so the start is on or under the path */
  /* the LOWEST allowance over every ceiling ahead, not the first: a nearer, lower ceiling is the one that binds */
@@ -170,9 +191,15 @@ function startAlt(track, from){
  }
  var firstLo = null;
  for(var j = 0; j < pts.length && firstLo == null; j++){ if(pts[j].cum >= from && pts[j].lo != null) firstLo = pts[j].lo; }
- if(best == null) return firstLo != null ? Math.ceil(firstLo / 1000) * 1000 : 12000;
+ var low = lowestHere(track, from), up = low == null ? null : Math.ceil(low / 1000) * 1000;
+ if(best == null){
+  var b0 = firstLo != null ? Math.ceil(firstLo / 1000) * 1000 : 12000;
+  return (up != null && up > b0) ? up : b0;
+ }
  /* rounded DOWN: a start above the path could not get back onto it before the ceiling */
  var a0 = clamp(Math.floor(best / 1000) * 1000, 3000, 24000);
+ /* a whole thousand if the ceiling ahead still allows it, otherwise as high as that ceiling allows */
+ if(low != null && a0 < low) a0 = up <= best ? up : Math.max(a0, Math.floor(best / 100) * 100);
  /* ...but never under the next published floor, which an arrival descending via cannot climb back to */
  if(firstLo != null && a0 < firstLo) a0 = Math.ceil(firstLo / 1000) * 1000;
  return a0;
@@ -258,6 +285,20 @@ function genDeparture(R, used, fl){
  }
  return null;
 }
+/* The top of the airspace, as the deck cites it (D.ceiling). Null when the deck cites none, and then
+   the panel says so: this block supplies no ceiling of its own. */
+function ceilingNow(){
+ var c = (typeof D.ceiling === 'function') ? D.ceiling() : D.ceiling;
+ return (c && c.ft > 0 && c.src) ? c : null;
+}
+/* Jets cross in the top three whole thousands under that ceiling, or at the fixture altitudes with none */
+function overAlts(piston){
+ var c = ceilingNow(), top, fix = piston ? [4000, 6000, 8000] : [24000, 28000, 34000];
+ if(!c) return fix;
+ if(piston){ fix = fix.filter(function(a){ return a < c.ft; }); if(fix.length) return fix; }
+ top = Math.ceil(c.ft / 1000) * 1000 - 1000;
+ return [top - 2000, top - 1000, top].filter(function(a){ return a > 0; });
+}
 function genOverflight(R, used){
  var type = pick(R, R() < 0.5 ? PISTONS : JETS), eng = engineOf(type);
  var s = ST.blank();
@@ -266,8 +307,8 @@ function genOverflight(R, used){
  s.cs = callsign(R, used, eng === 'piston');
  var er = between(R, 0, 359), xr = (er + 180 + between(R, -40, 40) + 360) % 360;
  s.entryR = String(er); s.entryD = '40'; s.exitR = String(xr); s.exitD = '40';
- s.alt = eng === 'piston' ? String(pick(R, [4000, 6000, 8000])) : String(pick(R, [24000, 28000, 34000]));
- s.ias = eng === 'piston' ? '110' : '420';
+ s.alt = String(pick(R, overAlts(eng === 'piston')));
+ s.ias = eng === 'piston' ? '110' : (!ceilingNow() ? '420' : (+s.alt >= 10000 ? '280' : '250'));
  s.radar = ST.normRadar(eng === 'piston' ? 'following' : 'established', s.rules, 'overflight');
  return s;
 }
@@ -415,6 +456,12 @@ function opsHtml(){
  return '<details class="' + PFX + '-note"><summary>Operators at these fields: ' + have + ' of ' + apts.length + ' have a list</summary>'
   + lines.join('') + '<div class="' + PFX + '-hint">Overflights keep the flat list. The aircraft type is drawn independently of the operator; no source gives a fleet. Reminder, not a judgement.</div></details>';
 }
+/* What the overflights stay under, and where that comes from; or that the deck cites nothing. */
+function ceilHtml(){
+ var c = ceilingNow();
+ return c ? '<b>Overflights start under ' + c.ft.toLocaleString('en-US') + '</b>, the airspace ceiling this deck cites: ' + esc(c.src)
+  : '<b>This deck carries no airspace ceiling.</b> A jet overflight\'s altitude is a drill choice and may be above the facility\'s airspace.';
+}
 function genPanel(){
  var body;
  if(hasFlyable){
@@ -431,6 +478,7 @@ function genPanel(){
    + '<span class="' + PFX + '-hint" style="margin:0;">Same seed, same drill - write the number in your notes and you can fly it again cold.</span>'
    + '</div>'
    + '<div class="' + PFX + '-note">The generator picks procedures, runways and transitions this deck carries and the configuration in force allows. <b>The start altitude, cleared altitude, speed, callsign, type and check-in time are drill parameters, not published data</b> - each is a box on the strip you can change.' + (D.note ? ' ' + esc(D.note) : '') + '</div>'
+   + '<div class="' + PFX + '-hint" id="' + PFX + '-ceil">' + ceilHtml() + '</div>'
    + opsHtml();
  } else {
   body = '<div class="' + PFX + '-note">This deck carries no published procedures to fly, so there is nothing to generate from: build overflights below by radial and distance.</div>'
@@ -580,6 +628,7 @@ function paintFrame(){
  var t = frameText();
  if(t === lastFrame) return;
  lastFrame = t; e.innerHTML = frameInner(t);
+ var c = document.getElementById(PFX + '-ceil'); if(c) c.innerHTML = ceilHtml();   /* a ceiling can follow the area picked */
 }
 /* repaint only the flown-on panel and the start positions, so typing in the head never loses focus */
 function paintDetails(){
@@ -781,6 +830,6 @@ if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoad
 else { mount(); }
 
 window.drill = {store:function(){ return store; }, generate:generate, rng:rng, collect:collect, flyIt:flyIt, KEY:KEY, storeOk:function(){ return storeOk; },
- events:eventsOut, ui:function(){ return ui; }, refresh:paintDetails};
+ events:eventsOut, ceiling:ceilingNow, panel:genPanel, ui:function(){ return ui; }, refresh:paintDetails};
 })();
 </script>

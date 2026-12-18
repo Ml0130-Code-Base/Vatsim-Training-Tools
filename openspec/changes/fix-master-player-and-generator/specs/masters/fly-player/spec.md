@@ -35,6 +35,11 @@ The transmit box SHALL take several instructions in one transmission, addressed 
 - **THEN** both are taken as the two numbers given
 - **PROOF** every harness carrying the block: "two numbers side by side are not run together"
 
+#### Scenario: A number said in groups
+- **WHEN** a heading or a speed is spoken as number words in groups, such as a digit and then a ten
+- **THEN** it is read as the number they say
+- **PROOF** every harness carrying the block: "a heading or a speed said in groups is the number it says"
+
 #### Scenario: Radar contact is not a switch
 - **WHEN** the trainee says radar contact, alone or with another instruction, and names no position or frequency
 - **THEN** the aircraft never asks for a frequency, and any other instruction is taken
@@ -55,6 +60,11 @@ An altitude spoken digit by digit, as a number word, or as a mix of words and di
 - **THEN** both are in the altitude assigned
 - **PROOF** every harness carrying the block: "thousands and hundreds are read together, in words or digits"
 
+#### Scenario: An altitude that cannot be read
+- **WHEN** the number after descend, climb or maintain has too many digits, a decimal point, or another bare number run on behind it
+- **THEN** the aircraft asks for the altitude again and is assigned nothing
+- **PROOF** every harness carrying the block: "an altitude that cannot be read is refused aloud, never assigned as another"
+
 ### Requirement: A relative turn is flown from the present heading
 A turn given in degrees left or right SHALL take the aircraft off its track and turn it that many degrees from its heading at that moment, in the direction said. The crew SHALL read back the turn. A turn given with a heading SHALL stay a turn to that heading.
 
@@ -64,7 +74,7 @@ A turn given in degrees left or right SHALL take the aircraft off its track and 
 - **PROOF** every harness carrying the block: "a relative turn is flown from the present heading, either word order"
 
 ### Requirement: A crossing is flown at a fix ahead on the aircraft's own track
-An instruction to cross a fix at an altitude SHALL be flown when the fix is ahead on the published track the aircraft is flying, with that altitude held after the fix. Otherwise it SHALL be refused, saying why. The feed SHALL say it is unable when the aircraft cannot make the altitude by the fix. Nothing is graded.
+An instruction to cross a fix at an altitude SHALL be flown when the fix is ahead on the published track the aircraft is flying, with that altitude held after the fix. An arrival descending via SHALL keep its published altitudes until the fix and stop descending via there, and the feed SHALL say so. Otherwise it SHALL be refused, saying why. The feed SHALL say it is unable when the aircraft cannot make the altitude by the fix. Nothing is graded.
 
 #### Scenario: A crossing the aircraft can make
 - **WHEN** the trainee tells an aircraft to cross a fix ahead on its track at an altitude it can reach by then
@@ -72,9 +82,14 @@ An instruction to cross a fix at an altitude SHALL be flown when the fix is ahea
 - **PROOF** every harness of a deck with procedures: "a crossing instruction is met at its fix"
 
 #### Scenario: A crossing that cannot be flown
-- **WHEN** the fix is behind the aircraft, is not on its track, or comes too soon for the altitude
+- **WHEN** the fix is behind the aircraft, is not on its track, or comes too soon for the altitude, or a published floor on the way is too high for it
 - **THEN** the crew says unable with the reason, and the aircraft keeps its last clearance
 - **PROOF** every harness of a deck with procedures: "a crossing that cannot be flown is refused, and the last clearance stands"
+
+#### Scenario: A crossing does not outlive its drill
+- **WHEN** the same strip is loaded again after a crossing was given
+- **THEN** it carries no crossing, and its published track is as it was
+- **PROOF** every harness of a deck with procedures: "loading the same strip again carries no crossing over, and the published track is untouched"
 
 #### Scenario: A crossing at or above, or at or below
 - **WHEN** the trainee gives the crossing as at or above, or at or below

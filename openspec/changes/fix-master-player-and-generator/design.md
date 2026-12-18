@@ -38,10 +38,13 @@ position could see. Both masters stay identical in all eight decks.
 
 ## Decisions
 
-**D1. Join spoken digits before reading "thousand", and only single digits.** Today "1 0 thousand"
-becomes "1 0", then "10", then 10 hundreds. Joining the run first gives "10 thousand". The same join
-also runs whole numbers together ("5000 210"), so it is limited to runs of single digits, and a comma
-ends a run. *Alternative:* a special case for tens. Rejected, because it leaves the other fault.
+**D1. Join spoken digits before reading "thousand", and never join whole typed numbers.** Today "1 0
+thousand" becomes "1 0", then "10", then 10 hundreds. Joining the run first gives "10 thousand". The
+same join also runs whole numbers together ("5000 210"), so typed numbers join only as single digits,
+and a comma ends a run. Number *words* said together still join, whatever their size, because "two
+ten" and "three sixty" are how speeds and headings are said (settled while building). The word table
+also gains seventy, eighty and ninety: without them "heading two seventy" was flown as 002.
+*Alternative:* a special case for tens. Rejected, because it leaves the other fault.
 
 **D2. Cut each number out of the text once it is read.** The speed clause already does this. The
 altimeter clause gets the same treatment and the `!mAl` guard goes, so the altitude pattern can't see
@@ -50,10 +53,11 @@ the altimeter's digits and never needs to be skipped.
 **D3. Remove "radar contact" before looking for a switch.** It is cut from the text the contact
 pattern reads. *"Radar contact, contact tower"* still switches.
 
-**D4. A crossing overlays the aircraft's own copy of its track.** The existing descend-via path
-already meets a ceiling ahead, so a crossing at a fix becomes an altitude on that point of that
-aircraft's track. The shared procedure table is never changed. An aircraft descending via stays on
-its procedure. The crossing is checked when given: too steep for the engine means "unable". Only "at"
+**D4. A crossing sits on the aircraft, beside its track.** It was planned as an altitude written onto
+that aircraft's copy of the track. Building it as its own field is simpler, can't leak, and keeps the
+feed from calling an assigned altitude the published one. The shared procedure table is never changed.
+An aircraft descending via keeps its published altitudes until the fix, then holds the crossing
+altitude and is no longer descending via, which the feed says. The crossing is checked when given: too steep for the engine means "unable". Only "at"
 is taken. "At or above" and "at or below" are queried, because reading them as "at" would be the same
 kind of misread this change removes.
 
@@ -97,5 +101,5 @@ ZID commit, because the ZID harnesses are the fullest. The other three trees cop
   add a table of phrases with their expected reading, run in all eight decks.
 - [A seed noted by the trainee gives a different altitude] → saved drills store altitudes and are not
   affected. The block reference says so.
-- [A crossing overlay leaks into the next drill] → the overlay sits on the aircraft, and a check
+- [A crossing leaks into the next drill] → it sits on the aircraft, and a check
   loads the same strip twice.

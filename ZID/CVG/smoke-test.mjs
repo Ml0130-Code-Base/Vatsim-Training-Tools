@@ -580,6 +580,143 @@ try {
   const pv0 = FL.preview([]);
   assert('with no strips there is nothing to draw and the preview says so', pv0.count === 0 && pv0.svg === '' && pv0.skipped.length === 0);
 
+  /* ============ 13. What the transmit box hears, and where generated traffic starts ============
+     Issues #84, #79 and #85, 2026-12-18. The same section in every deck that carries the two masters.
+     The two constants are this deck's own: whether it codes an arrival, and the ceiling it cites. */
+  const ARR13 = true, CEIL13 = null;
+  const line13 = (alt) => Object.assign(ST11.blank(), {cs:'DAL589', role:'overflight', rules:'IFR', type:'B738', engine:'jet', entryR:'270', entryD:'40', exitR:'90', exitD:'40', alt:String(alt), ias:'250', ckdIn:true});
+  /* one transmission to a fresh aircraft level at 12,000: what it was assigned and what it said */
+  const say13 = (text, alt) => {
+    const r = FL.load({name:'phrase', strips:[line13(alt || 12000)], rate:0});
+    if (!r.ok) throw new Error('the phrase drill did not load: ' + r.errs.join('; '));
+    const A = FL.sim.ac[0]; A.onFreq = true;
+    const h0 = A.hdg, out = FL.transmit('DAL589 ' + text) || {acks:[]};
+    return {a:A, h0, alt:A.altAsg, spd:A.spdAsg, hdg:A.hdgTgt, said:out.acks.join(', '), acted:out.acted};
+  };
+  const wrong13 = (rows) => rows.filter(([text, want]) => {
+    const g = say13(text);
+    return ('alt' in want && g.alt !== want.alt) || ('spd' in want && g.spd !== want.spd) || ('hdg' in want && g.hdg !== want.hdg) || (want.said && !want.said.test(g.said));
+  }).map(([text]) => { const g = say13(text); return '"' + text + '" gave ' + JSON.stringify([g.alt, g.spd, g.hdg, g.said]); });
+  const word13 = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+  const thou13 = [];
+  for (let k = 1; k <= 23; k++) {
+    const verb = k > 12 ? 'climb' : 'descend', spoken = String(k).split('').map(c => word13[+c]).join(' ');
+    thou13.push([verb + ' and maintain ' + spoken + ' thousand', {alt:k * 1000, said:new RegExp('maintain ' + k + ',000')}]);
+    thou13.push([verb + ' and maintain ' + String(k).split('').join(' ') + ' thousand', {alt:k * 1000}]);
+    thou13.push([verb + ' and maintain ' + k + ' thousand', {alt:k * 1000}]);
+  }
+  thou13.push(['descend and maintain ten thousand', {alt:10000}], ['climb and maintain twenty three thousand', {alt:23000}], ['descend and maintain one zero thousand.', {alt:10000}]);
+  let bad13 = wrong13(thou13);
+  assert('every thousand spoken digit by digit is read as itself', bad13.length === 0, bad13.slice(0, 4).join('; '));
+  bad13 = wrong13([
+    ['descend and maintain 8 thousand 500', {alt:8500}], ['descend and maintain eight thousand five hundred', {alt:8500}],
+    ['descend and maintain one one thousand five hundred', {alt:11500}], ['descend and maintain one zero thousand, five hundred', {alt:10500}],
+    ['descend and maintain five thousand two hundred knots', {alt:5000, spd:200}], ['climb and maintain flight level two four zero', {alt:24000}],
+    ['descend and maintain 11,000', {alt:11000}]]);
+  assert('thousands and hundreds are read together, in words or digits', bad13.length === 0, bad13.join('; '));
+  bad13 = wrong13([
+    ['descend and maintain 5000, 210 knots', {alt:5000, spd:210}], ['descend and maintain 5000 210 knots', {alt:5000, spd:210}],
+    ['descend and maintain five thousand, two one zero knots', {alt:5000, spd:210}], ['descend and maintain one zero thousand two ten knots', {alt:10000, spd:210}],
+    ['reduce speed to 210, descend and maintain 5000', {alt:5000, spd:210}], ['reduce speed to two hundred ten knots', {spd:210}],
+    ['descend and maintain 5000. Reduce speed to 210.', {alt:5000, spd:210}], ['fly heading 270, 210 knots', {hdg:270, spd:210}]]);
+  assert('two numbers side by side are not run together', bad13.length === 0, bad13.join('; '));
+  bad13 = wrong13([
+    ['fly heading two seven zero', {hdg:270}], ['fly heading two seventy', {hdg:270}], ['fly heading three sixty', {hdg:0}], ['fly heading zero niner zero', {hdg:90}],
+    ['turn left heading one eighty', {hdg:180}], ['reduce speed to two fifty', {spd:250}], ['reduce speed to one ninety', {spd:190}], ['maintain two one zero knots', {spd:210, alt:null}]]);
+  assert('a heading or a speed said in groups is the number it says', bad13.length === 0, bad13.join('; '));
+  bad13 = wrong13([
+    ['descend and maintain 5000 270', {alt:null, said:/say again the altitude/}], ['descend and maintain 8.5', {alt:null, said:/say again the altitude/}],
+    ['descend and maintain 500000', {alt:null, said:/say again the altitude/}]]);
+  assert('an altitude that cannot be read is refused aloud, never assigned as another', bad13.length === 0, bad13.join('; '));
+  bad13 = wrong13([
+    ['altimeter 2992, descend and maintain 8000', {alt:8000, said:/altimeter two niner niner two.*8,000/}], ['descend and maintain 8000, altimeter 2992', {alt:8000, said:/altimeter two niner niner two/}],
+    ['descend and maintain eight thousand altimeter three zero zero one', {alt:8000, said:/altimeter three zero zero one/}]]);
+  assert('an altitude given with an altimeter is taken, in either order', bad13.length === 0, bad13.join('; '));
+  bad13 = wrong13(['altimeter 3001', 'altimeter 30.01', 'altimeter 30 01', 'altimeter three zero zero one', 'altimeter three zero point zero one'].map(t => [t, {alt:null, said:/^altimeter three zero zero one$/}]));
+  assert('an altimeter is read with or without its decimal point', bad13.length === 0, bad13.join('; '));
+  bad13 = ['radar contact', 'radar contact, descend and maintain 8000', 'radar contact, fly heading 270'].filter(t => { const g = say13(t); return !g.acted || g.a.handed || /frequency/.test(g.said); });
+  assert('radar contact is never read as a frequency change', bad13.length === 0 && say13('radar contact, descend and maintain 8000').alt === 8000 && /say again the frequency/.test(say13('radar contact, contact 199.999').said), bad13.join('; '));
+  bad13 = [['turn 20 degrees left', -20, 'L'], ['turn left 20 degrees', -20, 'L'], ['turn twenty degrees right', 20, 'R'], ['turn right three zero degrees', 30, 'R'], ['descend and maintain 5000, turn 10 degrees left', -10, 'L']].filter(([t, d, side]) => {
+    const g = say13(t); return g.hdg !== (Math.round(g.h0) + d + 360) % 360 || g.a.turn !== side || g.a.nav !== 'hdg' || !/^(.*, )?turn (left|right) .* degrees$/.test(g.said);
+  }).map(r => r[0]);
+  assert('a relative turn is flown from the present heading, either word order', bad13.length === 0 && say13('turn left heading 180').hdg === 180, bad13.join('; '));
+
+  if (ARR13) {
+    /* a strip per crossing: the first fixes 12 to 60 NM ahead, at an altitude the aircraft can reach */
+    let met13 = 0, via13 = 0, tries13 = 0; const cross13 = [], leak13 = [], odd13 = [];
+    for (let seed = 1; seed <= 12; seed++) for (const s of DR.generate(seed, 4, 'arrivals').strips) {
+      for (const mode of ['via', 'assigned']) {
+        const one = JSON.stringify(s), fresh = () => { FL.load({name:'x', strips:[Object.assign(JSON.parse(one), {ckdIn:true, spawnAt:''})], rate:0}); const A = FL.sim.ac[0]; A.onFreq = true; if (mode === 'assigned') FL.transmit(A.cs + ' descend and maintain ' + (Math.ceil(A.alt / 1000) * 1000 - 1000)); return A; };
+        let A = fresh(); const before = JSON.stringify(A.track.pts), pt = A.track.pts.find(p => !p.field && p.cum - A.dist > 12 && p.cum - A.dist < 60);
+        if (!pt) continue;
+        const want = Math.floor((A.alt - 2500) / 1000) * 1000;
+        if (want < 2000) continue;
+        tries13++;
+        const r = FL.transmit(A.cs + ' cross ' + pt.fix + ' at ' + want);
+        if (!A.cross) { if (!/^unable to cross .*(too soon|published at or above)/.test(r.acks.join())) odd13.push(pt.fix + ': ' + r.acks.join()); continue; }
+        if (r.acks.join() !== 'cross ' + pt.fix + ' at ' + want.toLocaleString('en-US')) odd13.push('read back ' + r.acks.join());
+        let n = 0; while (A.dist < pt.cum && n++ < 3000) FL.step(1);
+        const at = A.alt; for (let i = 0; i < 60; i++) FL.step(1);
+        if (Math.abs(at - want) > 100 || Math.abs(A.alt - want) > 1 || A.cross) cross13.push(A.cs + ' ' + mode + ' ' + pt.fix + ' at ' + Math.round(at) + ' then ' + Math.round(A.alt) + ', wanted ' + want);
+        else { met13++; if (mode === 'via') via13++; }
+        A = fresh(); if (A.cross || JSON.stringify(A.track.pts) !== before) leak13.push(A.cs);
+      }
+    }
+    assert('a crossing instruction is met at its fix', met13 > 10 && via13 > 0 && met13 - via13 > 0 && cross13.length === 0 && odd13.length === 0, met13 + ' met of ' + tries13 + '; ' + cross13.concat(odd13).slice(0, 4).join('; '));
+    assert('loading the same strip again carries no crossing over, and the published track is untouched', leak13.length === 0, leak13.slice(0, 3).join());
+    const refuse13 = [], s13 = DR.generate(3, 6, 'arrivals').strips.find(s => FL.track(s).pts.filter(p => !p.field).length > 2);
+    for (const [label, pick, alt, re] of [
+      ['behind', (A, p) => { A.dist = p[1].cum + 1; return p[0].fix; }, 5000, /already past it/],
+      ['not on the track', () => 'QQQQQ', 5000, /not on the/],
+      ['too soon', (A, p) => { A.dist = p[1].cum - 1; return p[1].fix; }, 1000, /too soon/],
+      ['off the procedure', (A, p) => { FL.transmit(A.cs + ' fly heading 270'); return p[p.length - 1].fix; }, 5000, /not on a published procedure/]]) {
+      FL.load({name:'x', strips:[Object.assign(JSON.parse(JSON.stringify(s13)), {ckdIn:true, spawnAt:'', alt:'12000'})], rate:0});
+      const A = FL.sim.ac[0]; A.onFreq = true; FL.transmit(A.cs + ' descend and maintain 11000');
+      const fix = pick(A, A.track.pts.filter(p => !p.field)), r = FL.transmit(A.cs + ' cross ' + fix + ' at ' + alt);
+      if (A.cross || A.altAsg !== 11000 || !re.test(r.acks.join()) || !/^unable/.test(r.acks.join())) refuse13.push(label + ': ' + r.acks.join());
+    }
+    assert('a crossing that cannot be flown is refused, and the last clearance stands', refuse13.length === 0, refuse13.join('; '));
+    const vague13 = [];
+    for (const f of ['at or above 6000', 'at or below 6000', 'at 6000 or above', 'at or above 6000, descend and maintain 5000']) {
+      FL.load({name:'x', strips:[Object.assign(JSON.parse(JSON.stringify(s13)), {ckdIn:true, spawnAt:'', alt:'12000'})], rate:0});
+      const A = FL.sim.ac[0]; A.onFreq = true; const p = A.track.pts.filter(q => !q.field), r = FL.transmit(A.cs + ' cross ' + p[p.length - 1].fix + ' ' + f);
+      if (A.cross || A.altAsg != null || !/^say again/.test(r.acks.join())) vague13.push(f + ': ' + r.acks.join());
+    }
+    assert('an at-or-above or at-or-below crossing is queried, not taken as at', vague13.length === 0, vague13.join('; '));
+
+    /* the ladder, over many seeds: from the start point, floors behind and ahead and ceilings ahead */
+    let n13 = 0; const under13 = [], sunk13 = [];
+    for (let seed = 1; seed <= 40; seed++) for (const s of DR.generate(seed, 10, 'arrivals').strips) {
+      const T = FL.track(s), d = T.total - parseFloat(s.dtg), alt = +s.alt; n13++;
+      let floor = null, path = Infinity, low = null, at = 0;
+      for (const p of T.pts) {
+        if (p.cum > d + 0.06) { if (floor == null && p.lo != null) floor = p.lo; if (p.hi != null) path = Math.min(path, p.hi + FL.GRAD * (p.cum - d)); }
+        else if (p.cum < d - 0.06) {
+          if (low != null) low -= FL.GRAD * (p.cum - at);
+          at = p.cum;
+          if (p.lo != null) low = low == null ? p.lo : Math.max(low, p.lo);
+          if (low != null && p.hi != null) low = Math.min(low, p.hi);
+        }
+      }
+      if (low != null) low -= FL.GRAD * (d - at);
+      const byFloor = floor != null && alt === Math.ceil(floor / 1000) * 1000;
+      if ((floor != null && alt < floor) || (alt > path + 40 && !byFloor)) under13.push(seed + ' ' + s.cs + ' ' + alt);
+      /* 240 is the generator's own gradient to a ceiling ahead: where that binds, the start sits just under it */
+      let allow = Infinity; for (const p of T.pts) if (p.cum >= d - 0.06 && p.hi != null) allow = Math.min(allow, p.hi + 240 * (p.cum - d));
+      if (low != null && alt < low - 40 && alt + 140 < allow) sunk13.push(seed + ' ' + s.cs + ' ' + alt + ' under ' + Math.round(low));
+    }
+    assert('no generated arrival starts below the next floor, or above the ceiling path unless that floor needs it', n13 > 300 && under13.length === 0, under13.length + ' of ' + n13 + ': ' + under13.slice(0, 3).join('; '));
+    assert('no generated arrival starts lower than it could have descended from the last floor', sunk13.length === 0, sunk13.length + ' of ' + n13 + ': ' + sunk13.slice(0, 3).join('; '));
+  }
+  const over13 = []; let jets13 = 0;
+  for (let seed = 1; seed <= 40; seed++) for (const s of DR.generate(seed, 10, 'both').strips) if (s.role === 'overflight') { over13.push(+s.alt); if (s.engine === 'jet') jets13++; }
+  if (CEIL13 == null) {
+    assert('with no ceiling in the contract, the panel says so and invents none', DR.ceiling() === null && /carries no airspace ceiling/.test(DR.panel()) && !/Overflights start under/.test(DR.panel()));
+  } else {
+    assert('every generated overflight starts under the ceiling this deck cites', DR.ceiling().ft === CEIL13 && jets13 > 5 && over13.every(a => a > 0 && a < CEIL13), DR.ceiling().ft + '; highest ' + Math.max.apply(null, over13));
+    assert('the Generate panel prints the ceiling and its source', DR.panel().indexOf('Overflights start under ' + CEIL13.toLocaleString('en-US')) >= 0 && DR.ceiling().src.length > 10 && DR.panel().indexOf(ST11.esc(DR.ceiling().src)) >= 0);
+  }
+
   console.log('\nSMOKE PASS — ' + checks + ' checks');
 } catch (e) {
   console.error('FAIL: threw —', e && e.stack ? e.stack : e);
