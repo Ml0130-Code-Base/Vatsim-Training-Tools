@@ -353,6 +353,23 @@ function approachExists(icao, rwy, kind){
  var have=approachesTo(icao, rwy); if(!have) return null;
  return have.some(function(p){ return p.kind===kind; });
 }
+/* WHICH ONE, where a runway publishes two of a kind (issue #26). The letter is part of the
+   procedure's name (claude_MSP_Runway_Reference.md section 4), and 7110.65 4-8 clears a
+   published approach by name (claude_M98_7110_Reference.md), so "cleared RNAV runway 30L
+   approach" names neither R30LZ nor H30LY. Five runway ends publish two RNAV approaches (12L,
+   12R, 30L, 30R, 35) and 35 publishes two ILS (I35-V, I35-Z). `type` narrows by route type
+   where the transmission says GPS (R) or RNP (H); `letter` is Z, Y or V where it says one.
+   Returns the approaches of the kind (`cands`) and those the words pick out (`named`) — one
+   named is a clearance, none is unable, more than one is a crew asking which. Null where the
+   deck carries no list for the field, as approachesTo. */
+var APCH_LETTER_SAY = {Z:'Zulu', Y:'Yankee', V:'Victor'};
+function approachMatch(icao, rwy, kind, letter, type){
+ var have=approachesTo(icao, rwy); if(!have) return null;
+ var c=have.filter(function(p){ return p.kind===kind && (!type || p.type===type); });
+ var named=letter ? c.filter(function(p){ return p.letter===letter; }) : c;
+ return {cands:c, named:named};
+}
+function approachTitle(p){ return p.name+(p.letter?(' '+APCH_LETTER_SAY[p.letter]):'')+' runway '+p.rwy.replace(/^0/,''); }
 function pxRD(r,d){ var a=r*Math.PI/180; return {x:CX+d*Math.sin(a)*SC, y:CY-d*Math.cos(a)*SC}; }
 
 /* ---------- Who is on the other side ----------
@@ -1086,7 +1103,7 @@ function depTrackFor(key, rwy, dep){
  /* a satellite departure: the field's own track, whatever the runway — none of
     the eight codes a runway transition at ANE, FCM or STP (CIFP 261029) */
  if(dep && dep!=='KMSP') return (DEPS_AT[dep] && DEPS_AT[dep][key]) || null;
- return (String(rwy||'').toUpperCase()==='17' && DEPS17[key]) || DEPS[key] || MSP1_DEPS[key] || null;
+ return (String(rwy||'').toUpperCase()==='17' && DEPS17[key]) || DEPS[key] || MSP1_DEPS[key] || rvecTrack(key, rwy) || null;
 }
 /* every SID-and-transition key a field can fly, as the builder's picker lists them */
 function sidKeysAt(icao){
@@ -1119,8 +1136,9 @@ function sidKeysAt(icao){
    "Minneapolis One" (owner, 2026-10-28: the order's "Minneapolis Nine" with the
    number the briefing gives); claude_SID_TTS_Voicing.md has none, so how a
    controller says it on the frequency is still open. The altitude it climbs to is not in the order;
-   the strip carries the trainee's, as for every departure. Reminder, not a
-   judgement. */
+   it takes MSP-M98 LOA 8.i's initial altitudes like any MSP IFR departure (owner, 2026-12-18,
+   issue #77 — the LOA does not single MSP1 out, so that is the owner's reading). The deck sets
+   none: the strip carries the trainee's, as for every MSP departure (LOA 8.h). */
 var MSP1 = {
  id:'MSP1', say:'Minneapolis One', rwys:['30L','30R'],
  src:'MSP ATCT 7110.26H 3-2-3.b and MSP-M98 LOA 9.e (7110.26G 3-2-4.b-c and 6-3-1.a.4 until 2026-10-31, written MSP9 there); renamed by the vZMP PBN Phase II briefing p.3; not in CIFP 261029',
@@ -1137,9 +1155,45 @@ Object.keys(MSP1.fixes).forEach(function(fx){
  MSP1_DEPS['MSP1.'+fx]=t;
 });
 function isMsp1(key){ return sidOf(key)==='MSP1'; }
-/* what the builder's picker offers at a field: the coded SIDs, and MSP1 at MSP */
+/* ---------- Radar vectors to the first filed fix (issue #77) ----------
+   MSP ATCT 7110.26H 3-2-3.b, after MSP1: unable both a SID and MSP1, RADAR VECTORS TO THE
+   FIRST FILED FIX, with coordination to the affected M98 sectors (claude_MSP_Tower_Reference.md).
+   The order ties it to no runway, so every MSP runway end RUNWAYS carries may take it.
+
+   The deck offers it to the seven fixes MSP1 names — the order's non-SID initial fixes — and
+   to no others; that choice is the deck's, not the order's. Their positions are not in the
+   reference set, so there is NO LINE TO THE FIX and nothing is drawn. The aircraft leaves the
+   field on the runway heading (RUNWAYS[].brg, CIFP 260903) already on vectors, and holds it
+   until it is turned: the vectors are the trainee's. It files the fix and no procedure, takes
+   no gate and no scratchpad. The engine cannot tell whether it was turned toward the fix, and
+   the coordination the order asks for is a feed reminder, not a judgement. Kept out of
+   SID_SET, DEPS and MSP1_DEPS for the same reason MSP1 is kept out of the first two. */
+var RVEC = {
+ id:'RV', say:'radar vectors', fixes:Object.keys(MSP1.fixes),
+ src:'MSP ATCT 7110.26H 3-2-3.b — radar vectors to the first filed fix, coordinated with the affected M98 sectors'
+};
+var RVEC_DEPS = {};
+RVEC.fixes.forEach(function(fx){ RVEC_DEPS['RV.'+fx]={fix:fx}; });
+function isRvec(key){ return sidOf(key)==='RV'; }
+/* The track a vectored departure starts on: the field, then the runway heading out to the
+   50 NM the SIDs are drawn to. It is the line the aircraft holds if nothing is done, and it is
+   never drawn. Null with no runway — there is no heading to leave on. */
+var RVEC_TRK = {};
+function rvecTrack(key, rwy){
+ if(!RVEC_DEPS[key]) return null;
+ var rk=rwyKey(rwy), r=RUNWAYS[rk]; if(!r) return null;
+ if(RVEC_TRK[key+'|'+rk]) return RVEC_TRK[key+'|'+rk];
+ var b=r.brg*Math.PI/180;
+ var t=finalize([
+  {f:'MSP', lat:MSP0.lat, lon:MSP0.lon, field:true},
+  {f:'hdg '+r.brg, lat:MSP0.lat+Math.cos(b)*SID_MAP.nm/60, lon:MSP0.lon+Math.sin(b)*SID_MAP.nm/(60*COSL)}
+ ]);
+ t.vec=true; t.rvec={fix:RVEC_DEPS[key].fix, hdg:r.brg, rwy:rk};
+ return (RVEC_TRK[key+'|'+rk]=t);
+}
+/* what the builder's picker offers at a field: the coded SIDs, then MSP1 and radar vectors at MSP */
 function depKeysAt(icao){
- return sidKeysAt(icao).concat((!icao || icao==='KMSP') ? Object.keys(MSP1_DEPS) : []);
+ return sidKeysAt(icao).concat((!icao || icao==='KMSP') ? Object.keys(MSP1_DEPS).concat(Object.keys(RVEC_DEPS)) : []);
 }
 /* "BITEZ1.DKOTA" is said "BITEZ ONE": the revision number as a word, the way
    the procedure is named on the radio. The name itself is written as-is — no
@@ -1901,6 +1955,8 @@ function routeTextFor(o){
   /* MSP1 "does not need to be amended into the route string" (MSP ATCT 7110.26H 3-2-3.b; 7110.26G 3-2-4.b to 2026-10-31),
      so a non-SID departure files from its first fix, the initial fix */
   if(isMsp1(o.sid) && MSP1_DEPS[o.sid]) return MSP1_DEPS[o.sid].msp1.fix;
+  /* radar vectors to the first filed fix: the fix is the route (3-2-3.b) */
+  if(isRvec(o.sid) && RVEC_DEPS[o.sid]) return RVEC_DEPS[o.sid].fix;
   return depTrackFor(o.sid, o.depRwy, o.dep) ? String(o.sid) : '';
  }
  if(role==='arrival'){
@@ -2084,6 +2140,9 @@ function towerHandoffFor(icao){
    Reference.md: MSP_D_DEP, MSP_R_DEP, MSP_L_DEP; MSP_E_APP, MSP_G_APP,
    MSP_K_APP), so a departure shipped by a satellite tower calls Approach. */
 function depCall(a){ return (a.dep && a.dep!=='KMSP') ? 'Minneapolis Approach' : 'Minneapolis Departure'; }
+/* What a departure says it is flying when it checks in: its SID, MSP1, or the heading it was
+   given if it is on radar vectors to its first filed fix (issue #77). */
+function depProcSpoken(a){ return isRvec(a.sid) ? ('heading '+sayHdg(Math.round(a.hdgTo!=null?a.hdgTo:0)%360||360)) : (sidSpoken(a.sid)+' departure'); }
 function mkAc(o){
  var role = o.role || 'arrival';
  var rad = normRadar(o.radar, (o.rules==='VFR'?'VFR':'IFR'), role);
@@ -2145,6 +2204,9 @@ function mkAc(o){
   vecNoted:false, outNoted:false,
   onFreq:!!o.ckdIn, capNoted:false, savvgWarned:false, hoWarned:false
  };
+ /* radar vectors to the first filed fix (issue #77): on vectors from the field, holding the
+    runway heading until it is turned */
+ if(role==='departure' && route && route.rvec) beginVector(a, route.rvec.hdg, null);
  return a;
 }
 function segOf(a){ var r=a.route; for(var i=1;i<r.length;i++){ if(a.dist<=r[i].cum) return i; } return r.length-1; }
@@ -2733,8 +2795,17 @@ function sharedTail(r1,r2){
  return {fix:merge.f, len:r1.total-merge.cum};
 }
 
+function rvecNote(a){
+ if(a.rvNoted || a.role!=='departure' || !isRvec(a.sid) || !RVEC_DEPS[a.sid]) return;
+ a.rvNoted=true;
+ log('info','<span class="dd-chip info">vectors</span><b>'+a.cs+'</b> is unable a SID and unable '+MSP1.id+', so the tower released it on <b>radar vectors to '+RVEC_DEPS[a.sid].fix+'</b>, its first filed fix, holding runway heading '+sayHdg(Math.round(a.hdgTo))+'. MSP ATCT 7110.26H 3-2-3.b puts that with <b>coordination to the affected M98 sectors</b>, and the turn toward the fix is yours. <i>Reminder, not a judgement</i> — the deck carries no position for '+RVEC_DEPS[a.sid].fix+' and cannot tell whether you turned it there.');
+}
 function checkIn(a){
  a.ckdIn=true; a.itemsClock=0;
+ /* Radar vectors to the first filed fix comes with coordination to the affected M98 sectors
+    (MSP ATCT 7110.26H 3-2-3.b). Said once, at the check-in, as a reminder: the engine has no
+    landline for it and cannot tell whether it was done. */
+ rvecNote(a);
  var lvl = (a.alt>=18000?('flight level '+Math.round(a.alt/100)):(fmtAlt(a.alt)));
  var where = function(){
   var p=posOf(a), d=Math.sqrt(p.e*p.e+p.n*p.n), brg=(Math.atan2(p.e,p.n)*180/Math.PI+360)%360;
@@ -2764,7 +2835,7 @@ function checkIn(a){
  if(a.radar==='departure'){
   var ap=airportOf(a.dep), rwTxt=(a.depRwy?(' off runway '+sayRunway(a.depRwy)):'');
   log('crew','<b>'+a.cs+':</b> "'+depCall(a)+', '+a.cs+', '+lvl+' climbing'+rwTxt
-    +(a.sid?(', '+sidSpoken(a.sid)+' departure'):'')+'."');
+    +(a.sid?(', '+depProcSpoken(a)):'')+'."');
   log('info','<span class="dd-chip info">note</span><b>'+a.cs+'</b> was shipped by '+ap.tower+' on a clearance and a discrete code, but it is not radar identified yet. That is yours before you work it.');
   return;
  }
@@ -2775,7 +2846,7 @@ function checkIn(a){
   return;
  }
  if(a.role==='departure'){
-  log('crew','<b>'+a.cs+':</b> "'+depCall(a)+', '+a.cs+', '+lvl+' climbing, '+sidSpoken(a.sid)+' departure."');
+  log('crew','<b>'+a.cs+':</b> "'+depCall(a)+', '+a.cs+', '+lvl+' climbing, '+depProcSpoken(a)+'."');
  } else if(a.role==='overflight'){
   log('crew','<b>'+a.cs+':</b> "Minneapolis Approach, '+a.cs+', '+lvl+', requesting transit of your airspace."');
  } else {
@@ -2962,8 +3033,15 @@ function transmit(){
  if(/\bcleared\b/.test(t) && /\bapproach|\bapch\b/.test(t)){
   var apKind = /\bils\b/.test(t) ? 'ILS'
              : /\bvisual\b/.test(t) ? 'visual'
-             : /\brnav\b|\bgps\b/.test(t) ? 'RNAV'
+             : /\brnav\b|\bgps\b|\brnp\b/.test(t) ? 'RNAV'
              : /\bloc(alizer)?\b/.test(t) ? 'localizer' : null;
+  /* the letter, read only straight after the kind ("RNAV Zulu", "RNAV (GPS) Z", "ILS Victor"),
+     so a lone z or y elsewhere in the transmission is never taken for one; and GPS or RNP,
+     which name the route type */
+  var apLetM=t.match(/\b(?:ils|rnav|gps|rnp|loc(?:alizer)?)\b(?:[\s(]*(?:gps|rnp)\)?)?\s+(zulu|yankee|victor|z|y|v)\b/);
+  var apLet=apLetM ? apLetM[1].charAt(0).toUpperCase() : null;
+  var apSub=/\brnp\b/.test(t) ? 'H' : (/\bgps\b/.test(t) ? 'R' : null);
+  var apM=null;
   var apR=null;
   var apCands=runwaysAt(a.dest||'KMSP').slice().sort(function(x,y){ return y.length-x.length; });
   for(var ai=0; ai<apCands.length && !apR; ai++){
@@ -2997,16 +3075,31 @@ function transmit(){
     +(apHave.length>1 ? apHave.slice(0,-1).join(', ')+' and '+apHave[apHave.length-1] : (apHave.length ? apHave[0]+' and nothing else' : 'no coded approach'))
     +((apKind==='ILS' && apRw && apRw.cat===0) ? (' — '+apRw.loc+' has no glide slope (category 0)') : '')
     +'. The crew comes back with unable instead of a readback, and nothing changes: no turn-on and no new landing runway. Clear an approach the runway has, or a visual.', 'turnon');
+  } else if(apKind!=='visual' && (apM=approachMatch(a.dest||'KMSP', apR, apKind, apLet, apSub)) && apM.named.length!==1){
+   /* Two of this kind on the runway and the words do not say which, or a letter the runway
+      does not publish. Either way nothing is flown and nothing changes, exactly as for an
+      approach the runway does not have; the crew asks, or says unable. Tagged 'turnon' like
+      the flags beside it — no new standing item (invariant 4). */
+   acted=true; control=true;
+   var apNames=apM.cands.map(approachTitle);
+   if(apM.named.length===0){
+    acks.push('unable, no '+apKind+(apLet?(' '+APCH_LETTER_SAY[apLet]):'')+' to runway '+sayRunway(apR));
+    log('flag','<span class="dd-chip flag">flag</span><b>'+a.cs+'</b> was cleared for '+apKind+(apLet?(' '+APCH_LETTER_SAY[apLet]):'')+(apSub?(' ('+(apSub==='H'?'RNP':'GPS')+')'):'')+' runway '+apR+', and the runway publishes no approach by that name. In '+APCH_CYCLE+' it has '+apNames.join(' and ')+'. Nothing changes: no turn-on and no new landing runway.', 'turnon');
+   } else {
+    acks.push('say again the approach, '+apNames.join(' or '));
+    log('flag','<span class="dd-chip flag">flag</span><b>'+a.cs+'</b> was cleared for the '+apKind+' runway '+apR+' approach, and the runway publishes '+apM.named.length+' — '+apNames.join(' and ')+' ('+APCH_CYCLE+'). 7110.65 4-8 clears a published approach <b>by name</b>, and the letter is part of the name, so the crew asks which. Nothing changes until it is named.', 'turnon');
+   }
   } else { acted=true; control=true;
+   var apPick=(apKind!=='visual' && apM && apM.named.length===1) ? apM.named[0] : null;
    var apG=finalGeom(apR), apOff=finalGeom(apR)?finalOffset(a, apR):null;
    if(!apG || !apOff){
     log('flag','<span class="dd-chip flag">flag</span>There is no final approach course carried for '+apR+', so the tool will not fly an approach it cannot cite. Runway geometry is CIFP 260903 and covers the eight MSP runway ends only.');
    } else {
-    acks.push('cleared '+apKind+' runway '+sayRunway(apR)+' approach');
+    acks.push('cleared '+apKind+(apPick&&apPick.letter?(' '+APCH_LETTER_SAY[apPick.letter]):'')+' runway '+sayRunway(apR)+' approach');
     /* Coming off the ladder is what the clearance means here: the Final
        vectors to the final, so the aircraft stops flying the STAR. */
     if(!onVector(a)) beginVector(a, null, null);
-    a.appr={rwy:apR, kind:apKind, at:sim.t};
+    a.appr={rwy:apR, kind:apKind, id:(apPick?apPick.id:null), at:sim.t};
     a.apprEst=false; a.apprThru=false;
     /* Being cleared for the 12L approach IS landing 12L, so the clearance sets
        the landing runway. It does so quietly: the expect-runway branch is
@@ -3018,7 +3111,7 @@ function transmit(){
     }
     var ang=interceptAngle(a.hdg, apG.inbound);
     var side=(apOff.cross>=0?'right':'left');
-    log('info','<span class="dd-chip info">approach</span><b>'+a.cs+'</b> cleared '+apKind+' '+apR
+    log('info','<span class="dd-chip info">approach</span><b>'+a.cs+'</b> cleared '+(apPick?approachTitle(apPick):(apKind+' '+apR))
      +'. '+apOff.along.toFixed(1)+' NM from the threshold, '+Math.abs(apOff.cross).toFixed(1)+' NM '+side
      +' of the '+(apG.kind==='localizer'?('localizer, course '+apG.inbound.toFixed(1)):('final, course '+apG.inbound.toFixed(1)))
      +', intercepting at '+Math.round(ang)+'\u00b0.');
@@ -3030,6 +3123,20 @@ function transmit(){
     if(a.alt<4000) log('flag','<span class="dd-chip flag">flag</span><b>'+a.cs+'</b> is at '+fmtAlt(a.alt)+' on the turn-on. M98 7110.26B 4-8 vectors arrivals <b>at or above 4,000 ft MSL until intercepting the glidepath</b> unless the situation dictates otherwise. <i>Reminder, not a judgement</i> \u2014 the engine models no glidepath, so it cannot tell whether you had intercepted it.', 'turnon');
     /* 4-8 again: Runway 17 is not for arrivals from the north. */
     if(apR==='17' && apOff.cross!==null && posOf(a).n>0) log('flag','<span class="dd-chip flag">flag</span><b>'+a.cs+'</b> is north of the field and cleared Runway 17. M98 7110.26B 4-8: <b>Runway 17 should not be used for arrivals from the north</b> except when weather or operations require.', 'turnon');
+    /* A VISUAL NEEDS THE FIELD VFR (issue #26). 7110.65BB 7-4-3 a: ensure that weather
+       conditions at the airport are VFR, or that the pilot has been told weather is not
+       available; 7-4-2: a vector for a visual needs a reported ceiling at least 500 feet above
+       the MVA/MIA and 3 miles or more (faa.gov, read 2026-12-18). The order gives "VFR" no
+       numbers, and the deck's categories are the NWS set, where MVFR is still VFR to ATC — so
+       only IFR and LIFR (below 1,000 or under 3 miles, not VFR by any reading) are flagged,
+       and MVFR says nothing. The MVA is not carried, so the 500-above half is a reminder. The
+       weather is block 2's (DD.wxNow — the drill's, or the special observation's once it has
+       fired); a library drill with no stored weather answers null and nothing is said.
+       Tagged 'turnon' with the flags beside it — no new standing item (invariant 4). */
+    if(apKind==='visual'){
+     var vWx=(window.DD && window.DD.wxNow) ? window.DD.wxNow() : null;
+     if(vWx && (vWx.cat==='IFR' || vWx.cat==='LIFR')) log('flag','<span class="dd-chip flag">flag</span><b>'+a.cs+'</b> was cleared for a visual approach and the field is <b>'+vWx.cat+'</b> — ceiling '+(vWx.ceil==null?'none reported':Number(vWx.ceil).toLocaleString())+', visibility '+(vWx.vis==null?'not reported':vWx.vis)+'. 7110.65BB 7-4-3 a clears a visual only with the weather at the airport VFR (or the pilot told it is not available), and 7-4-2 vectors for one only with a ceiling 500 feet above the MVA and 3 miles. Clear an instrument approach the runway publishes. The engine flies the clearance as given; it does not model the pilot reporting the field in sight.', 'turnon');
+    }
     /* Already past the field. */
     if(apOff.along<=0) log('flag','<span class="dd-chip flag">flag</span><b>'+a.cs+'</b> is already past the '+apR+' threshold, so there is no final left to join on this heading.', 'turnon');
    }
@@ -3262,8 +3369,9 @@ function transmit(){
    var firstFix=(a.route[1]&&a.route[1].f)||'its first fix';
    log('flag','<span class="dd-chip flag">flag</span>'+want+' is the field <b>'+a.cs+'</b> just left — where its track on the scope starts, not a fix on the '
      +(a.sid ? ((isMsp1(a.sid) && MSP1_DEPS[a.sid]) ? (MSP1.say+' departure, which is flown on an initial track of '+MSP1_DEPS[a.sid].msp1.trk+' toward '+MSP1_DEPS[a.sid].msp1.fix)
+                              : (isRvec(a.sid) && RVEC_DEPS[a.sid]) ? ('route of a departure on radar vectors to '+RVEC_DEPS[a.sid].fix)
                               : (sidOf(a.sid)+' departure, which begins at '+firstFix)) : 'departure')
-     +'. Direct '+want+' turns a climbing departure back over the top into the traffic behind it. Give it a fix on the '+(a.sid&&isMsp1(a.sid)?'route':'SID')+', or a heading.');
+     +'. Direct '+want+' turns a climbing departure back over the top into the traffic behind it. Give it '+(a.sid&&isRvec(a.sid)?'a heading toward its fix':('a fix on the '+(a.sid&&isMsp1(a.sid)?'route':'SID')+', or a heading'))+'.');
   } else if(onRt){
    acted=true; acks.push('direct '+want);
    if(!a.dirNoted){ a.dirNoted=true;
@@ -3455,6 +3563,7 @@ function sidDrawGroups(items){
      and STP is therefore one track and one label naming the three fields
      (owner, 2026-10-22). The Runway 17 segment is drawn from the field, so it
      stays its own. */
+  if(r.rvec) return;   /* radar vectors to the first filed fix: no published track, nothing to draw (issue #77) */
   var drawn=r.rw17 ? r.slice(2) : ((r[0] && r[0].field && !isMsp1(k)) ? r.slice(1) : r);   /* a vectored track (MSP1) IS the stand-in, so it is drawn whole */
   /* one track per SID and per drawn path: two SIDs never merge, whatever they share */
   var sig=sidOf(k)+(r.rw17?' 17: ':': ')+drawn.map(function(p){ return p.f; }).join(' ');
@@ -3921,6 +4030,9 @@ window.ddLoad=function(id){
  document.getElementById('dd-debriefbox').innerHTML='';
  document.getElementById('dd-scentitle').textContent=sc.name+' \u2014 '+sc.frame;
  log('info','<span class="dd-chip info">frame</span>'+sc.brief);
+ /* a strip that starts the drill already on frequency never runs checkIn, so say its radar-vector
+    coordination reminder here, once (issue #77) */
+ sim.ac.forEach(function(a){ if(a.ckdIn) rvecNote(a); });
  dropped.forEach(function(o){
   log('flag','<span class="dd-chip flag">not flown</span><b>'+(o.cs||'a departure')+'</b> was built on '
    +(o.sid?('the '+o.sid+' departure'):'no SID')+(sidRetired(o.sid)
@@ -4098,11 +4210,12 @@ window.DD = {
  LADDER:LADDER, TABLE2:TABLE2, TABLE2_FOOTNOTE:TABLE2_FOOTNOTE, GATE_ORDER:GATE_ORDER,
  RUNWAYS:RUNWAYS, RWY_PAIRS:RWY_PAIRS, RWY_SRC:RWY_SRC, finalCourse:finalCourse, rwyKey:rwyKey,
  APPROACHES:APPROACHES, APCH_SRC:APCH_SRC, APCH_CYCLE:APCH_CYCLE, approachesTo:approachesTo, approachExists:approachExists,
+ approachMatch:approachMatch, approachTitle:approachTitle, APCH_LETTER_SAY:APCH_LETTER_SAY,
  finalGeom:finalGeom, finalOffset:finalOffset, interceptAngle:interceptAngle, wakeMinFor:wakeMinFor,
  ladderFor:ladderFor, transitionFor:transitionFor, buildRoutes:buildRoutes, trunkFor:trunkFor,
  setFlow:setFlow, flowCarried:flowCarried, assignableRwys:assignableRwys, splitFix:splitFix, splitFixFor:splitFixFor, parallelsFor:parallelsFor, routeCfg:function(){ return ROUTE_CFG; },
  SCENARIOS:SCENARIOS, DRILL_LOG:DRILL_LOG, STANDING:STANDING,
- DEPS:DEPS, DEPS_AT:DEPS_AT, MSP1:MSP1, MSP1_DEPS:MSP1_DEPS, depKeysAt:depKeysAt, isMsp1:isMsp1, sidKeysAt:sidKeysAt, sidsAtMsp:sidsAtMsp, satOnlySidItems:satOnlySidItems, depCall:depCall, DEP_RELEASE:DEP_RELEASE, FARGATE_XFER:FARGATE_XFER,
+ DEPS:DEPS, DEPS_AT:DEPS_AT, MSP1:MSP1, MSP1_DEPS:MSP1_DEPS, RVEC:RVEC, RVEC_DEPS:RVEC_DEPS, isRvec:isRvec, rvecTrack:rvecTrack, depProcSpoken:depProcSpoken, rvecNote:rvecNote, depKeysAt:depKeysAt, isMsp1:isMsp1, sidKeysAt:sidKeysAt, sidsAtMsp:sidsAtMsp, satOnlySidItems:satOnlySidItems, depCall:depCall, DEP_RELEASE:DEP_RELEASE, FARGATE_XFER:FARGATE_XFER,
  SID_CHANGE:SID_CHANGE, sidChangeState:sidChangeState, sidChangeHtml:sidChangeHtml,
  sidChangeShort:sidChangeShort, sidsCarried:sidsCarried,
  SID_SET:SID_SET, SID_FIX:SID_FIX, SID_FIELDS:SID_FIELDS, SID_SRC:SID_SRC, SID_MAP:SID_MAP,
@@ -5183,6 +5296,16 @@ function activeEvents(){
 var landline=null;
 var LANDLINE_ANSWER = /\b(approved|approve|unable|negative|your control|radar contact|no joy)\b/i;
 var activeRec=null, speciFired=false, eventsFired=null;
+/* The weather the drill is running now, for the deck's parser (issue #26: a visual approach
+   needs the field VFR). The stored drill's, or the special observation's once it has fired.
+   Null when no stored drill is loaded or it carries no weather, so a library drill is never
+   judged on weather it does not state. category() stays the one copy of the thresholds. */
+DD.wxNow=function(){
+ if(!activeRec) return null;
+ var sp=activeRec.speci, w=(sp && sp.on && speciFired) ? sp : activeRec;
+ if(w.ceil==null && w.vis==null) return null;
+ return {ceil:w.ceil, vis:w.vis, cat:category(w.ceil, w.vis)};
+};
 function onTick(sim,dt){
  sim.ac.forEach(function(a){ if(a.onFreq && a._ckAt==null) a._ckAt=sim.t; });
  var sp = activeRec && activeRec.speci;
@@ -5837,6 +5960,13 @@ function validate(rec){
     /* MSP1 is MSP's alone and has seven initial fixes; anything else naming it is a typo or a satellite */
     if(DD.isMsp1(a.sid))
      errs.push(tag+': '+a.sid+(dFld!=='KMSP' ? ' is MSP’s departure, not '+dName+'’s' : ' is not a Minneapolis One initial fix this deck carries ('+Object.keys(DD.MSP1.fixes).join(', ')+')')+' (MSP-M98 LOA 9.e; 7110.26G 6-3-1.a.4 to 2026-10-31).');
+    /* radar vectors to the first filed fix is MSP's (the paragraph is the MSP tower order's),
+       to one of the seven fixes the deck offers, and leaves on the runway heading — so with no
+       runway there is nothing to fly (issue #77) */
+    else if(DD.isRvec(a.sid))
+     errs.push(tag+': '+a.sid+(dFld!=='KMSP' ? (' is radar vectors off MSP (MSP ATCT 7110.26H 3-2-3.b), not off '+dName+'.')
+       : !DD.RVEC_DEPS[a.sid] ? (' — radar vectors are offered to the first filed fixes '+DD.RVEC.fixes.join(', ')+' only (the seven the Minneapolis One names).')
+       : (' needs a departure runway: it leaves on the runway heading and is vectored from there (MSP ATCT 7110.26H 3-2-3.b). State one of '+DD.runwaysAt('KMSP').join(', ')+'.')));
     /* a strip saved before 2026-10-14 names the retired set, and says so */
     else if(DD.sidRetired(a.sid))
      errs.push(tag+': '+a.sid+' went with the SID set that ends on '+DD.SID_CHANGE.effective+'. This deck flies the '+DD.SID_CHANGE.cycle+' set — '+DD.sidsCarried().join(', ')+' — so pick one of those and its transition (issue #'+DD.SID_CHANGE.issue+').'+DD.sidRetiredNote(a.sid));
@@ -5860,6 +5990,9 @@ function validate(rec){
      else if(!rw9) warns.push(tag+': no runway stated. The order gives MSP1 to 30L and 30R only (MSP-M98 LOA 9.e; 7110.26G 6-3-1.a.4 to 2026-10-31); state one.');
      if((a.engine||'jet')!=='jet') warns.push(tag+': MSP1 is a turbojet departure (MSP ATCT 7110.26H 3-2-3.b; 7110.26G 3-2-4.b to 2026-10-31), and this strip is a '+a.engine+'.');
     }
+    /* radar vectors: the order asks for coordination with the affected M98 sectors, which the
+       engine has no landline for — said here so the author knows it is the trainee's */
+    if(DD.isRvec(a.sid)) warns.push(tag+': radar vectors to '+dTrk.rvec.fix+' off '+dTrk.rvec.rwy+' — MSP ATCT 7110.26H 3-2-3.b puts it with coordination to the affected M98 sectors. The deck has no position for '+dTrk.rvec.fix+' and cannot grade the turn toward it; the strip holds runway heading '+dTrk.rvec.hdg+' until vectored. Reminder, not a judgement.');
     /* the join limit and the release are both measured from the MSP DME, which
        is the same number as the distance along the track only where the track
        starts at MSP */
@@ -6393,12 +6526,20 @@ function readEditor(){
   var rv=document.getElementById('ddb-route'+i);
   if(rv && typeof rv.value==='string') a.route=rv.value;
   a.gate=g('ddb-gate'+i)||a.gate;
+  var sidWas=a.sid;
   a.sid=g('ddb-sid'+i)||a.sid;
   /* moving a departure to another field moves it onto a SID that field codes —
      the picker already shows the first one, so the strip says the same */
   if(roleOf(a)==='departure'){
    var kHere=DD.depKeysAt(a.dep);
    if(kHere.length && kHere.indexOf(a.sid)<0) a.sid=kHere[0];
+   /* THE FILED ROUTE FOLLOWS THE SID WHILE IT IS STILL THE ONE THE TOOL WROTE. The generator
+      files the SID (or MSP1's fix) into the route box; until 2026-12-18 changing the SID left
+      it there, so a strip moved to MSP1 or radar vectors went on filing the SID it no longer
+      flew. A route the author typed is never touched. */
+   if(a.sid!==sidWas && a.route && (a.route===sidWas || a.route===DD.routeTextFor({role:'departure', sid:sidWas, depRwy:a.depRwy, dep:a.dep}))){
+    a.route=DD.routeTextFor({role:'departure', sid:a.sid, depRwy:a.depRwy, dep:a.dep}); if(rv) rv.value=a.route;
+   }
   }
 
   a.fromStart=num(g('ddb-fs'+i), a.fromStart);
@@ -6443,6 +6584,8 @@ function rowContext(a){
  if(role==='departure'){
   var dr=DD.depTrackFor(a.sid, a.depRwy, a.dep);
   if(!dr) return '';
+  if(dr.rvec) return 'Radar vectors to '+dr.rvec.fix+', the first filed fix (MSP ATCT 7110.26H 3-2-3.b) · leaves '+dr.rvec.rwy+' on runway heading '+dr.rvec.hdg+' (CIFP 260903) and holds it until vectored · no position for '+dr.rvec.fix+' is carried, so the turn toward it is yours · coordinate with the affected M98 sectors · released to Center by '
+   +DD.DEP_RELEASE.dme+' DME or leaving '+DD.fmtAlt(DD.DEP_RELEASE.alt)+' (ZMP-M98 LOA 4.c)';
   if(DD.isMsp1(a.sid) && DD.MSP1_DEPS[a.sid]){
    var m9=DD.MSP1_DEPS[a.sid].msp1;
    return DD.MSP1.id+' · initial fix '+m9.fix+', tower assigns headings that approximate a '+m9.trk+' track (MSP-M98 LOA 9.e; 7110.26G 6-3-1.a.4 to 2026-10-31) · stand-in line mapped '+dr.total.toFixed(1)+' NM, the turn toward '+m9.fix+' is not published · starts '+a.fromStart+' NM out · release at '
@@ -6578,13 +6721,18 @@ function acRowHtml(a,i){
            var t=DD.MSP1_DEPS[k].msp1;
            return '<option value="'+k+'"'+(k===a.sid?' selected':'')+'>'+DD.MSP1.id+' · '+t.fix+' · track '+t.trk+'</option>';
          }).join('') : '';
+       /* radar vectors to the first filed fix, after MSP1, in a group of its own (MSP ATCT 7110.26H 3-2-3.b; issue #77) */
+       var rvec=(dep==='KMSP') ? Object.keys(DD.RVEC_DEPS).map(function(k){
+           return '<option value="'+k+'"'+(k===a.sid?' selected':'')+'>vectors · '+DD.RVEC_DEPS[k].fix+'</option>';
+         }).join('') : '';
        if(!sids.length && !msp1) return '<option value="">none coded at '+dep+'</option>';
        return sids.map(function(sid){
          return '<optgroup label="'+sid+(DD.SID_SET[sid].rwy.length&&dep==='KMSP'?' — via RUBRB off 17':'')+'">'
            +keys.filter(function(k){ return DD.sidOf(k)===sid; }).map(function(k){
              return '<option value="'+k+'"'+(k===a.sid?' selected':'')+'>'+sid+' · '+DD.transOf(k)+'</option>';
            }).join('')+'</optgroup>';
-       }).join('')+(msp1 ? '<optgroup label="'+DD.MSP1.id+' — no SID filed, turbojets off 30L and 30R (not a coded SID)">'+msp1+'</optgroup>' : '');
+       }).join('')+(msp1 ? '<optgroup label="'+DD.MSP1.id+' — no SID filed, turbojets off 30L and 30R (not a coded SID)">'+msp1+'</optgroup>' : '')
+         +(rvec ? '<optgroup label="Radar vectors to the first filed fix — unable a SID and unable MSP1, off any MSP runway (not a procedure)">'+rvec+'</optgroup>' : '');
      })()+'</select>'
      /* issue #61 — when the set goes live, and that the gates are tabled */
      +'<span class="dd-sidexp">'+esc(DD.sidChangeShort())+'</span>'

@@ -1027,6 +1027,16 @@ function activeEvents(){
 var landline=null;
 var LANDLINE_ANSWER = /\b(approved|approve|unable|negative|your control|radar contact|no joy)\b/i;
 var activeRec=null, speciFired=false, eventsFired=null;
+/* The weather the drill is running now, for the deck's parser (issue #26: a visual approach
+   needs the field VFR). The stored drill's, or the special observation's once it has fired.
+   Null when no stored drill is loaded or it carries no weather, so a library drill is never
+   judged on weather it does not state. category() stays the one copy of the thresholds. */
+DD.wxNow=function(){
+ if(!activeRec) return null;
+ var sp=activeRec.speci, w=(sp && sp.on && speciFired) ? sp : activeRec;
+ if(w.ceil==null && w.vis==null) return null;
+ return {ceil:w.ceil, vis:w.vis, cat:category(w.ceil, w.vis)};
+};
 function onTick(sim,dt){
  sim.ac.forEach(function(a){ if(a.onFreq && a._ckAt==null) a._ckAt=sim.t; });
  var sp = activeRec && activeRec.speci;
@@ -1681,6 +1691,13 @@ function validate(rec){
     /* MSP1 is MSP's alone and has seven initial fixes; anything else naming it is a typo or a satellite */
     if(DD.isMsp1(a.sid))
      errs.push(tag+': '+a.sid+(dFld!=='KMSP' ? ' is MSP’s departure, not '+dName+'’s' : ' is not a Minneapolis One initial fix this deck carries ('+Object.keys(DD.MSP1.fixes).join(', ')+')')+' (MSP-M98 LOA 9.e; 7110.26G 6-3-1.a.4 to 2026-10-31).');
+    /* radar vectors to the first filed fix is MSP's (the paragraph is the MSP tower order's),
+       to one of the seven fixes the deck offers, and leaves on the runway heading — so with no
+       runway there is nothing to fly (issue #77) */
+    else if(DD.isRvec(a.sid))
+     errs.push(tag+': '+a.sid+(dFld!=='KMSP' ? (' is radar vectors off MSP (MSP ATCT 7110.26H 3-2-3.b), not off '+dName+'.')
+       : !DD.RVEC_DEPS[a.sid] ? (' — radar vectors are offered to the first filed fixes '+DD.RVEC.fixes.join(', ')+' only (the seven the Minneapolis One names).')
+       : (' needs a departure runway: it leaves on the runway heading and is vectored from there (MSP ATCT 7110.26H 3-2-3.b). State one of '+DD.runwaysAt('KMSP').join(', ')+'.')));
     /* a strip saved before 2026-10-14 names the retired set, and says so */
     else if(DD.sidRetired(a.sid))
      errs.push(tag+': '+a.sid+' went with the SID set that ends on '+DD.SID_CHANGE.effective+'. This deck flies the '+DD.SID_CHANGE.cycle+' set — '+DD.sidsCarried().join(', ')+' — so pick one of those and its transition (issue #'+DD.SID_CHANGE.issue+').'+DD.sidRetiredNote(a.sid));
@@ -1704,6 +1721,9 @@ function validate(rec){
      else if(!rw9) warns.push(tag+': no runway stated. The order gives MSP1 to 30L and 30R only (MSP-M98 LOA 9.e; 7110.26G 6-3-1.a.4 to 2026-10-31); state one.');
      if((a.engine||'jet')!=='jet') warns.push(tag+': MSP1 is a turbojet departure (MSP ATCT 7110.26H 3-2-3.b; 7110.26G 3-2-4.b to 2026-10-31), and this strip is a '+a.engine+'.');
     }
+    /* radar vectors: the order asks for coordination with the affected M98 sectors, which the
+       engine has no landline for — said here so the author knows it is the trainee's */
+    if(DD.isRvec(a.sid)) warns.push(tag+': radar vectors to '+dTrk.rvec.fix+' off '+dTrk.rvec.rwy+' — MSP ATCT 7110.26H 3-2-3.b puts it with coordination to the affected M98 sectors. The deck has no position for '+dTrk.rvec.fix+' and cannot grade the turn toward it; the strip holds runway heading '+dTrk.rvec.hdg+' until vectored. Reminder, not a judgement.');
     /* the join limit and the release are both measured from the MSP DME, which
        is the same number as the distance along the track only where the track
        starts at MSP */
@@ -2237,12 +2257,20 @@ function readEditor(){
   var rv=document.getElementById('ddb-route'+i);
   if(rv && typeof rv.value==='string') a.route=rv.value;
   a.gate=g('ddb-gate'+i)||a.gate;
+  var sidWas=a.sid;
   a.sid=g('ddb-sid'+i)||a.sid;
   /* moving a departure to another field moves it onto a SID that field codes —
      the picker already shows the first one, so the strip says the same */
   if(roleOf(a)==='departure'){
    var kHere=DD.depKeysAt(a.dep);
    if(kHere.length && kHere.indexOf(a.sid)<0) a.sid=kHere[0];
+   /* THE FILED ROUTE FOLLOWS THE SID WHILE IT IS STILL THE ONE THE TOOL WROTE. The generator
+      files the SID (or MSP1's fix) into the route box; until 2026-12-18 changing the SID left
+      it there, so a strip moved to MSP1 or radar vectors went on filing the SID it no longer
+      flew. A route the author typed is never touched. */
+   if(a.sid!==sidWas && a.route && (a.route===sidWas || a.route===DD.routeTextFor({role:'departure', sid:sidWas, depRwy:a.depRwy, dep:a.dep}))){
+    a.route=DD.routeTextFor({role:'departure', sid:a.sid, depRwy:a.depRwy, dep:a.dep}); if(rv) rv.value=a.route;
+   }
   }
 
   a.fromStart=num(g('ddb-fs'+i), a.fromStart);
@@ -2287,6 +2315,8 @@ function rowContext(a){
  if(role==='departure'){
   var dr=DD.depTrackFor(a.sid, a.depRwy, a.dep);
   if(!dr) return '';
+  if(dr.rvec) return 'Radar vectors to '+dr.rvec.fix+', the first filed fix (MSP ATCT 7110.26H 3-2-3.b) · leaves '+dr.rvec.rwy+' on runway heading '+dr.rvec.hdg+' (CIFP 260903) and holds it until vectored · no position for '+dr.rvec.fix+' is carried, so the turn toward it is yours · coordinate with the affected M98 sectors · released to Center by '
+   +DD.DEP_RELEASE.dme+' DME or leaving '+DD.fmtAlt(DD.DEP_RELEASE.alt)+' (ZMP-M98 LOA 4.c)';
   if(DD.isMsp1(a.sid) && DD.MSP1_DEPS[a.sid]){
    var m9=DD.MSP1_DEPS[a.sid].msp1;
    return DD.MSP1.id+' · initial fix '+m9.fix+', tower assigns headings that approximate a '+m9.trk+' track (MSP-M98 LOA 9.e; 7110.26G 6-3-1.a.4 to 2026-10-31) · stand-in line mapped '+dr.total.toFixed(1)+' NM, the turn toward '+m9.fix+' is not published · starts '+a.fromStart+' NM out · release at '
@@ -2422,13 +2452,18 @@ function acRowHtml(a,i){
            var t=DD.MSP1_DEPS[k].msp1;
            return '<option value="'+k+'"'+(k===a.sid?' selected':'')+'>'+DD.MSP1.id+' · '+t.fix+' · track '+t.trk+'</option>';
          }).join('') : '';
+       /* radar vectors to the first filed fix, after MSP1, in a group of its own (MSP ATCT 7110.26H 3-2-3.b; issue #77) */
+       var rvec=(dep==='KMSP') ? Object.keys(DD.RVEC_DEPS).map(function(k){
+           return '<option value="'+k+'"'+(k===a.sid?' selected':'')+'>vectors · '+DD.RVEC_DEPS[k].fix+'</option>';
+         }).join('') : '';
        if(!sids.length && !msp1) return '<option value="">none coded at '+dep+'</option>';
        return sids.map(function(sid){
          return '<optgroup label="'+sid+(DD.SID_SET[sid].rwy.length&&dep==='KMSP'?' — via RUBRB off 17':'')+'">'
            +keys.filter(function(k){ return DD.sidOf(k)===sid; }).map(function(k){
              return '<option value="'+k+'"'+(k===a.sid?' selected':'')+'>'+sid+' · '+DD.transOf(k)+'</option>';
            }).join('')+'</optgroup>';
-       }).join('')+(msp1 ? '<optgroup label="'+DD.MSP1.id+' — no SID filed, turbojets off 30L and 30R (not a coded SID)">'+msp1+'</optgroup>' : '');
+       }).join('')+(msp1 ? '<optgroup label="'+DD.MSP1.id+' — no SID filed, turbojets off 30L and 30R (not a coded SID)">'+msp1+'</optgroup>' : '')
+         +(rvec ? '<optgroup label="Radar vectors to the first filed fix — unable a SID and unable MSP1, off any MSP runway (not a procedure)">'+rvec+'</optgroup>' : '');
      })()+'</select>'
      /* issue #61 — when the set goes live, and that the gates are tabled */
      +'<span class="dd-sidexp">'+esc(DD.sidChangeShort())+'</span>'

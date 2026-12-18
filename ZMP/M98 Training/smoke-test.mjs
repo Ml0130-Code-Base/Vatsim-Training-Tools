@@ -2499,7 +2499,7 @@ try {
         Object.keys(D.DEPS).every(k => D.sidOf(k) !== 'MSP1') && !D.SID_SET.MSP1 && !D.SID_FIELDS.KMSP.includes('MSP1')
         && D.sidKeysAt('KMSP').length === 25 && Object.keys(D.SID_HUES).indexOf('MSP1') < 0);
       assert('the picker offers MSP1 at MSP after the 25, and at no satellite',
-        D.depKeysAt('KMSP').length === 32 && D.depKeysAt().length === 32 && D.depKeysAt('KMSP').slice(25).every(k => D.isMsp1(k))
+        D.depKeysAt('KMSP').length === 39 && D.depKeysAt().length === 39 && D.depKeysAt('KMSP').slice(25, 32).every(k => D.isMsp1(k))
         && D.depKeysAt('KSTP').length === 18 && D.depKeysAt('KMIC').length === 0 && D.depKeysAt('KSTP').every(k => !D.isMsp1(k)));
       assert('each MSP1 track starts at the field and runs straight out on the order’s track to the 50 NM the SIDs are drawn to',
         Object.keys(M9).length === 7 && Object.keys(M9).every(k => {
@@ -2550,6 +2550,41 @@ try {
         && Object.keys(M9).every(k => k.indexOf('MSP1.') === 0) && D.depTrackFor('MSP9.FAR', '30L') === null
         && old9.errors.some(e => e.includes('MSP9.FAR') && e.includes('MSP9 is MSP1 from 2026-10-29')),
         old9.errors.join(' | '));
+      /* Radar vectors to the first filed fix — issue #77, 2026-12-18. MSP ATCT 7110.26H 3-2-3.b:
+         unable a SID and unable MSP1, radar vectors to the first filed fix, coordinated with the
+         affected M98 sectors. The order ties it to no runway; the deck offers the seven MSP1 fixes
+         (its own choice) and carries no position for any of them, so nothing is drawn. */
+      const RV = D.RVEC_DEPS;
+      assert('radar vectors are offered at MSP to the seven MSP1 fixes, after MSP1, and nowhere else',
+        Object.keys(RV).length === 7 && D.RVEC.fixes.join() === Object.keys(M.fixes).join()
+        && D.depKeysAt('KMSP').slice(32).every(k => D.isRvec(k)) && D.depKeysAt('KMSP').slice(25, 32).every(k => D.isMsp1(k))
+        && !D.depKeysAt('KSTP').some(k => D.isRvec(k)) && !D.SID_SET.RV && /3-2-3\.b/.test(D.RVEC.src),
+        D.depKeysAt('KMSP').slice(25).join());
+      const rv30 = D.rvecTrack('RV.EAU', '30L'), rv4 = D.depTrackFor('RV.EAU', '4');
+      const rvBrg = t => (Math.atan2(t[1].e, t[1].n) * 180 / Math.PI + 360) % 360;
+      assert('it leaves the field on the runway heading CIFP gives, off any MSP runway, and with no runway there is nothing to fly',
+        rv30 && rv30[0].field && rv30.rvec.hdg === D.RUNWAYS['30L'].brg && Math.abs(rvBrg(rv30) - D.RUNWAYS['30L'].brg) < 0.3
+        && rv4 && rv4.rvec.hdg === D.RUNWAYS['04'].brg && D.depTrackFor('RV.EAU', '30L') === rv30
+        && D.depTrackFor('RV.EAU', null) === null && D.depTrackFor('RV.EAU', '30L', 'KSTP') === null && D.rvecTrack('RV.XYZ', '30L') === null,
+        rv30 && JSON.stringify(rv30.rvec));
+      const rva = D.mkAc({ cs: 'DAL7', type: 'B738', role: 'departure', sid: 'RV.DLH', dep: 'KMSP', depRwy: '12R', fromStart: 2, alt: 3000, ias: 210 });
+      assert('an aircraft on it is on vectors from the start, holding runway heading, filing the fix, with no gate or scratchpad',
+        rva.nav === 'heading' && rva.hdgTo === D.RUNWAYS['12R'].brg && rva.filed === 'DLH'
+        && D.scratchpadFor('RV.DLH') === null && D.depProcSpoken(rva) === 'heading one two one',
+        JSON.stringify({ nav: rva.nav, hdgTo: rva.hdgTo, filed: rva.filed, said: D.depProcSpoken(rva) }));
+      assert('and nothing is drawn for it, because no track is published',
+        D.sidDrawGroups([{ key: 'RV.DLH', route: rva.route }]).length === 0);
+      assert('it says the coordination reminder once, citing 3-2-3.b, however often it is asked',
+        (() => { const n0 = D.sim.feed.length; D.rvecNote(rva); D.rvecNote(rva);
+          const got = D.sim.feed.slice(0).filter(e => /radar vectors to DLH/.test(String(e.html)) && /affected M98 sectors/.test(String(e.html)));
+          return rva.rvNoted === true && got.length === 1 && /3-2-3\.b/.test(got[0].html) && D.sim.feed.length === n0 + 1; })());
+      const rvOk = dv({ sid: 'RV.EAU', depRwy: '30R' }), rvNo = dv({ sid: 'RV.EAU' }), rvSat = dv({ sid: 'RV.EAU', dep: 'KSTP', depRwy: '14' });
+      assert('validation: off a stated MSP runway it builds, with the coordination named as a reminder',
+        !rvOk.errors.some(e => /RV\./.test(e)) && rvOk.warnings.some(w => w.includes('radar vectors to EAU off 30R') && w.includes('affected M98 sectors') && w.includes('3-2-3.b')),
+        rvOk.errors.concat(rvOk.warnings).join(' | '));
+      assert('with no runway it is refused, there being no heading to leave on, and off a satellite it is refused as MSP’s',
+        rvNo.errors.some(e => e.includes('needs a departure runway') && e.includes('3-2-3.b'))
+        && rvSat.errors.some(e => e.includes('radar vectors off MSP')), rvNo.errors.concat(rvSat.errors).join(' | '));
     }
     /* MSP1 out of the generator — issue #77, 2026-12-18. The order gives it to 30L and 30R
        only (MSP ATCT 7110.26H 3-2-3.b, MSP-M98 LOA 9.e), so it is drawn only in the
@@ -3341,11 +3376,62 @@ try {
       a.appr && a.appr.rwy === '12L' && a.appr.kind === 'ILS' && a.nav === 'heading' && a.rwy === '12L',
       JSON.stringify(a.appr));
 
+    /* WHICH ONE — issue #26, 2026-12-18. Five ends publish two RNAV approaches (Z and Y) and 35
+       two ILS (V and Z); 7110.65 4-8 clears a published approach by name and the letter is part
+       of it (claude_M98_7110_Reference.md, claude_MSP_Runway_Reference.md section 4). Until this
+       date "cleared RNAV runway 35 approach" was flown without asking which. */
+    assert('approachMatch: two RNAV to 35, one named by the letter or by GPS/RNP, and none by a letter it does not publish',
+      D.approachMatch('KMSP', '35', 'RNAV', null, null).named.length === 2
+      && D.approachMatch('KMSP', '35', 'RNAV', 'Z', null).named.map(p => p.id).join() === 'R35-Z'
+      && D.approachMatch('KMSP', '30L', 'RNAV', null, 'H').named.map(p => p.id).join() === 'H30LY'
+      && D.approachMatch('KMSP', '35', 'ILS', 'V', null).named.map(p => p.id).join() === 'I35-V'
+      && D.approachMatch('KMSP', '35', 'RNAV', 'V', null).named.length === 0
+      && D.approachMatch('KMSP', '12L', 'ILS', null, null).named.length === 1 && D.approachMatch('KSTP', '14', 'ILS', null, null) === null);
     a = fresh();
     say('DAL589 cleared RNAV runway 35 approach');
-    assert('an RNAV approach to 35 is accepted and flown',
-      a.appr && a.appr.rwy === '35' && a.appr.kind === 'RNAV' && a.nav === 'heading'
-      && feedText().indexOf('unable') < 0, JSON.stringify(a.appr));
+    assert('an RNAV to 35 with no letter is queried, not flown — 35 publishes RNAV (GPS) Zulu and RNAV (RNP) Yankee',
+      !a.appr && a.nav === 'route' && feedText().indexOf('say again the approach, RNAV (GPS) Zulu runway 35 or RNAV (RNP) Yankee runway 35') >= 0
+      && D.sim.feed.some(e => e.kind === 'flag' && e.item === 'turnon' && /by name/.test(String(e.html))),
+      feedText().slice(0, 400));
+    a = fresh();
+    say('DAL589 cleared RNAV Zulu runway 35 approach');
+    mustContain('RNAV Zulu to 35 is read back with the letter', 'cleared RNAV Zulu runway three five approach, DAL589');
+    assert('and flown as R35-Z', a.appr && a.appr.rwy === '35' && a.appr.kind === 'RNAV' && a.appr.id === 'R35-Z' && a.nav === 'heading',
+      JSON.stringify(a.appr));
+    a = fresh();
+    say('DAL589 cleared RNAV (RNP) Y runway 30L approach');
+    assert('RNP and a bare letter name H30LY', a.appr && a.appr.id === 'H30LY', JSON.stringify(a.appr));
+    a = fresh();
+    say('DAL589 cleared ILS runway 35 approach');
+    assert('an ILS to 35 with no letter is queried — it publishes Victor and Zulu',
+      !a.appr && feedText().indexOf('say again the approach, ILS Victor runway 35 or ILS Zulu runway 35') >= 0, feedText().slice(0, 300));
+    a = fresh();
+    say('DAL589 cleared ILS Victor runway 35 approach');
+    assert('ILS Victor to 35 is flown as I35-V', a.appr && a.appr.id === 'I35-V', JSON.stringify(a.appr));
+    a = fresh();
+    say('DAL589 cleared RNAV Victor runway 30L approach');
+    assert('a letter the runway does not publish is unable, naming what it does publish',
+      !a.appr && feedText().indexOf('unable, no RNAV Victor to runway three zero left') >= 0
+      && feedText().indexOf('RNAV (GPS) Zulu runway 30L and RNAV (RNP) Yankee runway 30L') >= 0, feedText().slice(0, 400));
+    a = fresh();
+    say('DAL589 cleared ILS runway 12L approach');
+    assert('a runway with one approach of the kind needs no letter, as before', a.appr && a.appr.id === 'I12L', JSON.stringify(a.appr));
+
+    /* A VISUAL NEEDS THE FIELD VFR — 7110.65BB 7-4-3 a, 7-4-2 (faa.gov, read 2026-12-18). The
+       weather comes from block 2 (DD.wxNow); a library drill carries none, so it answers null and
+       nothing is said. The check is exercised here with the weather stubbed, then restored. */
+    assert('a library drill states no stored weather, so the visual check has nothing to judge',
+      typeof D.wxNow === 'function' && (fresh(), D.wxNow()) === null);
+    const wxWas = D.wxNow;
+    const visWith = (wx) => { D.wxNow = () => wx; const v = fresh(); say('DAL589 cleared visual approach runway 12L'); D.wxNow = wxWas;
+      return { v, f: D.sim.feed.filter(e => e.kind === 'flag' && /cleared for a visual approach and the field is/.test(String(e.html))) }; };
+    const vIfr = visWith({ ceil: 800, vis: 2, cat: 'IFR' }), vMvfr = visWith({ ceil: 2500, vis: 5, cat: 'MVFR' }), vVfr = visWith({ ceil: 5000, vis: 10, cat: 'VFR' });
+    assert('a visual into an IFR field is flagged, citing 7-4-3 and 7-4-2, tagged turnon, and still flown as cleared',
+      vIfr.f.length === 1 && vIfr.f[0].item === 'turnon' && /7-4-3 a/.test(vIfr.f[0].html) && /7-4-2/.test(vIfr.f[0].html) && /IFR/.test(vIfr.f[0].html)
+      && vIfr.v.appr && vIfr.v.appr.kind === 'visual', vIfr.f.map(e => String(e.html).replace(/<[^>]+>/g, '')).join(' | '));
+    assert('MVFR and VFR say nothing — MVFR is still VFR to ATC, and the order gives VFR no numbers',
+      vMvfr.f.length === 0 && vVfr.f.length === 0);
+    assert('the stub is gone again', D.wxNow === wxWas);
 
     a = fresh();
     say('DAL589 cleared localizer runway 17 approach');

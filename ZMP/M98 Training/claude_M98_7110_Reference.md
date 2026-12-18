@@ -81,6 +81,7 @@ Distilled from **FAA JO 7110.65BB** — the national ATC order the M98 SOP and t
 
 - **Vector for a visual (7-4-2):** reported ceiling **≥ 500 ft above the MVA/MIA** AND visibility **≥ 3 SM.**
 - **Clear a visual (7-4-3):** airport weather is **VFR** (or the pilot is told weather is unavailable); the pilot reports **the airport/runway in sight OR the preceding aircraft in sight.** **Radar separation is held until visual separation is provided.** Not authorized when the lead is a Super. A visual approach has **no missed-approach segment** (unable to land → go-around on IFR separation).
+- **"VFR" in 7-4-3 has no numbers (read on faa.gov, 7110.65BB, 2026-12-18).** 7-4-3 a: *"ensure that weather conditions at the airport are VFR or that the pilot has been informed that weather is not available"*; the only figures in the section are 7-4-2's, for the vector. The deck therefore flags a visual only when the field is below 1,000 or under 3 miles (its NWS IFR or LIFR, not VFR by any reading) and says nothing in MVFR (issue #26).
 - **Contact approach (7-4-7):** **the pilot must request it** (never controller-initiated); **reported ground vis ≥ 1 SM**; a published IAP exists for the field; the pilot stays clear of clouds to the airport; clear "at or below" an altitude **≥ 1,000 ft below any IFR traffic.**
 
 ---

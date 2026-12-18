@@ -250,6 +250,9 @@ passes its Virtual Runway Intersection Point.
 | **9,000 or above** | **7,000** | **5,000** | **4,000** |
 | **8,000 or below** | **4,000** | **4,000** | **4,000** |
 
+**MSP1 takes this table too (owner, 2026-12-18, issue #77)** — the LOA does not single it out, so that it covers a
+Minneapolis One departure is the owner's reading rather than the document's words. `claude_MSP_SID_Reference.md`.
+
 The LOA annotates these `DRL` and `EGK`. **The tower order's 3-2-3 altitude paragraph is deleted in 26H, so
 the LOA is now the only place the table is stated.** **New in the November LOA, under the table:**
 *`*RWY 17 ZMB and TTZ Gates on 30/17 — 170° track and 5,000 E`* — read, with 8.h(4)(c), as a Runway 17

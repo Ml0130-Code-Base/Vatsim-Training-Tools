@@ -384,10 +384,25 @@ MSP9 reaches it.
   `smoke-test.mjs`. **The generator draws it since 2026-12-18 (issue #77)**, only in the
   configurations that depart 30L/30R (30, 30-17, 30-35) and off one of those two runways; how many
   in a hundred is the generator's own design (`MSP1_GEN.share`), not a figure from any document.
-  **Not done:** radar vectors to the first filed fix (the order's last fallback) are not modelled.
+- **Climb altitude — settled (owner, 2026-12-18, issue #77).** MSP1 takes the initial altitudes
+  of MSP-M98 LOA 8.i like any other MSP IFR departure (`claude_MSP_Tower_Reference.md`,
+  *Initial altitudes*): a jet requesting 9,000 or above gets 7,000, a turboprop 5,000, a piston
+  4,000; anything requesting 8,000 or below gets 4,000. The LOA does not single MSP1 out; that it
+  covers MSP1 is the owner's reading, and the deck still sets no altitude for it (the strip carries
+  the trainee's, as for every MSP departure — LOA 8.h).
+- **Radar vectors to the first filed fix — carried since 2026-12-18 (issue #77).** MSP ATCT
+  7110.26H 3-2-3.b's last fallback: unable a SID and unable MSP1, *radar vectors to the first
+  filed fix*, with coordination to the affected M98 sectors. The deck offers it at MSP as `RV.FAR`
+  … `RV.DLL` (`RVEC`, `RVEC_DEPS`, `rvecTrack`), **to the seven MSP1 fixes only — the deck's
+  choice, not the order's** — off **any** MSP runway, since the paragraph names none. The aircraft
+  leaves the field on the runway's CIFP 260903 bearing (`RUNWAYS[].brg`) **already on vectors**,
+  holds it until turned, files the fix, takes no gate or scratchpad, and checks in with its
+  heading. **None of the seven fixes has a position in the reference set, so nothing is drawn and
+  the turn toward the fix is not graded**; the coordination is a reminder in the feed, said once.
+  Refused with no runway (there is no heading to leave on) and at a satellite.
 - **Open on MSP1, for the owner:** how a controller says it on the frequency (the deck says
-  "Minneapolis One"); whether 12L and 12R use anything like it (the order gives it
-  to 30L and 30R only, and the deck refuses elsewhere); and the climb altitude it is assigned.
+  "Minneapolis One"); and whether 12L and 12R use anything like it (the order gives it
+  to 30L and 30R only, and the deck refuses elsewhere).
 - **Other fields.** Of the fields this repository works, only Salt Lake City (SLC4) and Boise (BOI3) code
   a radar-vector departure in CIFP 261001; both fly in the shared player as a stand-in line to a charted
   fix (`claude_Fly_Block_Reference.md`). Chicago O'Hare and Midway, Omaha and the Indiana, Kentucky and Ohio
