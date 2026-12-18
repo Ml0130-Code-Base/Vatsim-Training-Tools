@@ -238,12 +238,12 @@ the owner's machine**, so the harness was run through the browser runner (a copy
 over local HTTP, which rewrites four lines of the `.mjs` for the browser and prints `SMOKE PASS: N checks
 passed.` That is the same check in another engine, not `node smoke-test.mjs`.
 
-- **C90 - 109 checks passed.** Seven blocks; 17 positions with unique frequencies, symbols and callsigns; the
+- **C90 - 127 checks passed (2026-12-18; 109 before).** Seven blocks; 17 positions with unique frequencies, symbols and callsigns; the
   combining chain rooted at Z; 4 configurations, 4 MDW configurations and 4 Finals; 8 airports with null
   runway order; the slot states (gates, splits, handoff, ada, mva, zau and towers empty); the 35-point
   footprint under 15,000; CIFP 261001 (18 STAR and 27 SID records, 293 fixes, **O'Hare and Midway SID zero**);
   `STANDING` empty; the three page labels.
-- **AZO - 96 checks passed.** Eight blocks; the six West Wall positions and no `ownerOf`; the six East Wall
+- **AZO - 107 checks passed (2026-12-18; 96 before).** Eight blocks; the six West Wall positions and no `ownerOf`; the six East Wall
   neighbours (three without a frequency); the beacon conflict between the LOA and the SOP preserved; the
   boundary, TRSA, MVA, handoff and routes slots empty; the 32-point footprint under 10,000; **CIFP zero at
   every West Wall field**; `STANDING` empty.
@@ -251,9 +251,12 @@ passed.` That is the same check in another engine, not `node smoke-test.mjs`.
   own coordinates, the generator's determinism and legality, transmit parsing, handoff, a debrief that says
   no standing item is exercised, the *Position Setup* sub-panels by name, scheduled events and the start
   positions preview. Assertions were confirmed to bite by mutation.
-- **A defect the harness does not assert, found while writing it:** the shared drill generator can start an
-  arrival below its own ladder (25 of 64 strips at C90, for example FYTTE7 via BENNR at 11,000). It is in the
-  master `drill-block.html`, so it is not fixed here; it has its own issue.
+- **What the transmit box hears and where generated traffic starts** (section 13, 2026-12-18, issues #84, #79 and #85):
+  a table of phrases against the altitude, speed and heading expected, crossings at C90 (AZO codes no arrival), the
+  generated arrivals against their own ladder, and every generated overflight under the footprint ceiling the deck
+  already holds. The crossing sweep no longer sets aside the arrivals that started too far below a floor they had
+  passed, because the generator no longer builds them. At C90 it still sets aside one strip that starts too fast
+  for a speed limit just ahead (issue #87), and prints that it did.
 
 Say which of these was actually run rather than implying a suite passed. Layout is checked by driving the
 real page: sections mount, the page tabs switch, the combining chain resolves, a multi-clause transmission

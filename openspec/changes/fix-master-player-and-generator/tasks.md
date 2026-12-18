@@ -34,11 +34,11 @@ decks" are R90, C90, AZO, S56, Big Sky, IND, SDF and CVG. Harnesses run in the b
 
 ## 3. C90 and AZO (`ZAU/`)
 
-- [ ] 3.1 Copy both masters in; point each contract's ceiling at `FOOTPRINT.ceiling` and its source.
+- [x] 3.1 Copy both masters in; point each contract's ceiling at `FOOTPRINT.ceiling` and its source.
       Verify with `diff` that the copies match.
-- [ ] 3.2 Add the phrase table, the ladder checks (C90 only, since AZO has no arrivals) and the ceiling
+- [x] 3.2 Add the phrase table, the ladder checks (C90 only, since AZO has no arrivals) and the ceiling
       check. Verify both runners pass and no overflight starts at or above the ceiling over 40 seeds.
-- [ ] 3.3 Update `ZAU/CLAUDE.md`'s harness counts, commit, and comment on the issues with the counts.
+- [x] 3.3 Update `ZAU/CLAUDE.md`'s harness counts, commit, and comment on the issues with the counts.
 
 ## 4. S56 and Big Sky (`ZLC/`)
 
