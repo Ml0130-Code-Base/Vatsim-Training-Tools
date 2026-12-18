@@ -26,8 +26,9 @@ last thing a Final does either, which is the switch to MSP Tower.
 
 ## What Changes
 
-- **A Final seat flies Final traffic, and the trainee is the receiving sector.** With North Final
-  or South Final as the seat, a drill's MSP arrivals fly their ladders under a simulated Feeder.
+- **A Final seat flies Final traffic, and the trainee is the receiving sector.** With North Final,
+  South Final, or both combined as the seat (owner, 2026-12-18: an option for one side or
+  combined), a drill's MSP arrivals fly their ladders under a simulated Feeder.
   At some point before the boundary, the Feeder flashes each one to the trainee. Today they
   start on the trainee's own frequency at their gates.
 - **The trainee accepts the handoff, and the Feeder protects the airspace until they do.** Owner,

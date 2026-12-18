@@ -1,14 +1,12 @@
 # Tasks
 
 Plans #26 (Final half). One ZMP commit, then a repo-level archive commit. Every task is in
-`ZMP/M98 Training/` unless named. The owner answered three of the four design questions on
-2026-12-18. The fourth (a combined North + South Final) is still open, and design D5 allows both
-until it is answered.
+`ZMP/M98 Training/` unless named. The owner answered all four design questions on 2026-12-18, and
+they are folded into `design.md`.
 
 ## 1. Pick up
 
 - [ ] 1.1 Comment on #26: picking up the Final half, linking `openspec/changes/m98-final-seat-drill/`.
-- [ ] 1.2 If the owner has answered the combined-Final question, record it in `design.md` D5 first.
 
 ## 2. The Feeder's handoff and the boundary (block 1)
 
@@ -91,5 +89,5 @@ until it is answered.
 - [ ] 6.2 Archive the change in a repo-level commit (`openspec/specs/zmp/m98/` is created by the
       archive and belongs to the ZMP tree, so check the boundary with both §14 commands).
 - [ ] 6.3 Comment on #26 with the commits, the archive and what is left: the Satellite half (#27),
-      the West Final, the 4-7 turn-ons, and the combined-Final question if still open. #26 stays
+      the West Final and the 4-7 turn-ons. #26 stays
       open for the owner.

@@ -144,8 +144,11 @@ wrong here. In a Final drill, a "contact tower" transmission on an arrival is gr
   says "Tower has it" in a Final drill. It reports the missed switch instead.
 
 ### D5. What counts as a Final drill
-A drill is a Final drill when the seat set is exactly one of N or S (`seatIds()`).
-- With N and S both held, it's the combined MSP Final: arrivals from both sides.
+**Owner, 2026-12-18: an option for one side or combined.** A drill is a Final drill when the seat
+set is North Final alone, South Final alone, or both (`seatIds()`).
+- One side: only the arrivals that side receives.
+- Both held: the combined MSP Final, with arrivals from both sides. Each still resolves to N or S,
+  so a Tower switch and every check behave exactly as on one side.
 - Any seat set that includes a Feeder (H or I) keeps today's Feeder traffic. The Feeder's work
   comes first in that set, and the floor handoff becomes internal, which the panel already says.
 - A Final drill stores the flag on the drill record (`final: true`). A banked or saved drill
@@ -193,12 +196,9 @@ reads the deck.
 
 ## Open Questions (owner)
 
-Answered 2026-12-18, and folded in above:
+All four answered 2026-12-18, and folded in above:
 1. *Where the Feeder hands off*: whenever. Holding an aircraft out until the handoff is accepted is
    the sender's job (D1, D8, delay turns).
 2. *Tower frequency*: a combined/split toggle (D4).
 3. *The end of the ladder*: it keeps flying (D3).
-
-Still open:
-4. **N and S together.** Is a combined MSP Final drill wanted from the start, or only the single
-   Finals? Until answered, D5 allows both.
+4. *North and South together*: an option, one side or combined (D5).

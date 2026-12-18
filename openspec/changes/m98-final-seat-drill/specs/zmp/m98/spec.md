@@ -109,6 +109,11 @@ Final drill SHALL carry no departures, overflights or satellite traffic.
 - **THEN** every arrival in it resolves to North Final as its receiver, and none is a departure, an overflight or a satellite arrival
 - **PROOF** M98 harness: "a generated Final drill holds only arrivals the seat receives" (to be written)
 
+#### Scenario: Combined Final
+- **WHEN** a Final drill is generated with North Final and South Final both as the seat
+- **THEN** it carries arrivals for both sides, each resolving to one of the two Finals, and still none that is a far-gate crossover
+- **PROOF** M98 harness: "a combined Final drill holds both sides' arrivals" (to be written)
+
 #### Scenario: Spacing is not compressed
 - **WHEN** a Final drill is generated at a given pressure
 - **THEN** the arrivals are spaced as the generator spaces them at that pressure, measured at the handoff point, with no pair deliberately placed in conflict
