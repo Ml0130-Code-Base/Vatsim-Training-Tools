@@ -3678,6 +3678,249 @@ try {
   assert('open questions are rendered rather than guessed',
     H.OPEN_Q.length === 2 && H.OPEN_Q.every(o => !!o.q && !!o.why && !!o.close));
 
+  /* ============ 8. The Final seat — issue #26, openspec m98-final-seat-drill ============
+     One check per scenario in openspec/specs/zmp/m98/spec.md, named as its PROOF line names
+     it, then the faults found driving the page on 2026-12-18. The clock is advanced with
+     DD.tick so nothing here depends on the rate buttons. */
+  {
+    const D = globalThis.DD, B = globalThis.ddb;
+    const strip = e => e.html.replace(/<[^>]+>/g, '');
+    const lines = re => D.sim.feed.filter(e => re.test(strip(e)));
+    const run = n => { for (let i = 0; i < n; i++) D.tick(1); };
+    const seats = s => { B.state.pos.seats = {}; s.forEach(id => { B.state.pos.seats[id] = 1; B.state.pos.open[id] = 1; }); };
+    const clone = r => JSON.parse(JSON.stringify(r));
+    const by = cs => D.sim.ac.find(a => a.cs === cs);
+    /* a hand-built Final scenario on a 12s; the strips say only what the check is about */
+    const fly = (ac, twr) => {
+      D.setFlow('12');
+      for (let i = D.SCENARIOS.length - 1; i >= 0; i--) if (D.SCENARIOS[i].id === 'fdcheck') D.SCENARIOS.splice(i, 1);
+      D.SCENARIOS.push({ id: 'fdcheck', cfg: '12', name: 'fd', frame: '12s', brief: 'b', final: true, twr: twr || 'combined',
+        ac: () => ac.map(a => Object.assign({ type: 'B738', alt: 8000, ias: 230, spdMode: 'published', rwy: '12R', altim: true }, a)) });
+      globalThis.ddLoad('fdcheck');
+    };
+    /* put an accepted arrival `along` miles out, a mile left of the 12R localizer, and clear it */
+    const onto = (cs, along) => {
+      const a = by(cs), g = D.finalGeom('12R'), u = g.inbound * Math.PI / 180;
+      a.nav = 'heading'; a.alt = 3000; a.ias = 180; a.turnDir = null;
+      a.e = g.thr.e - along * Math.sin(u) - Math.cos(u); a.n = g.thr.n - along * Math.cos(u) + Math.sin(u);
+      a.hdg = (g.inbound + 20) % 360; a.hdgTo = a.hdg;
+      say(cs + ' cleared ILS runway 12R approach');
+      return a;
+    };
+    const until = (a, nm) => { for (let i = 0; i < 1500 && a.alive && !(a.apprEst && D.twrDist(a) <= nm); i++) D.tick(1); };
+    const N1 = { cs: 'DAL101', gate: 'NITZR', dtgEnd: 20, flashAt: 25 };
+    const T1 = { cs: 'DAL202', gate: 'TORGY', dtgEnd: 20, alt: 7000, flashAt: 17 };
+
+    /* ---- the seat makes the drill ---- */
+    const wasSeats = clone(B.state.pos.seats), wasOpen = clone(B.state.pos.open), wasTwr = B.state.pos.twr;
+    seats(['S']);
+    const sd = B.gen({ seed: 4242, cfg: '12', count: 4, pressure: 'routine', final: B.finalSeat(), twr: 'split' });
+    sd.name = 'Final check';
+    B.runDrill(clone(sd));
+    const started = D.sim.ac.every(a => a.withFeeder && !a.onFreq);
+    run(3);
+    assert("a Final seat's arrivals start with the Feeder",
+      sd.final && D.sim.ac.length === 4 && started && D.sim.ac.every(a => !a.onFreq) && !lines(/with information Juliet/).length,
+      D.sim.ac.map(a => a.cs + ':' + a.onFreq).join(' '));
+    seats(['H', 'S']);
+    const fdDrill = B.gen({ seed: 4242, cfg: '12', count: 4, pressure: 'routine', final: B.finalSeat() });
+    fdDrill.name = 'Feeder check';
+    B.runDrill(clone(fdDrill)); run(3);
+    assert('a seat set with a Feeder keeps the Feeder traffic',
+      !fdDrill.final && !D.sim.final && D.sim.ac.every(a => !a.fd) && D.sim.ac.some(a => a.onFreq));
+    seats(['H']);
+    B.runDrill(clone(sd));
+    assert('a Final drill replays as one whatever the seat',
+      D.sim.final && D.sim.twr === 'split' && D.sim.ac.every(a => a.fd && a.withFeeder));
+
+    /* ---- flash and accept ---- */
+    fly([N1]); let a = by('DAL101');
+    say('accept DAL101');
+    assert('accepting before the flash does nothing',
+      a.withFeeder && !a.onFreq && lines(/No handoff has been initiated on DAL101/).length === 1);
+    run(60);
+    assert('the fixture is flashed and short of its boundary', a.fdFlashed && !a.delay && a.dist < a.bndAt, a.dist + '/' + a.bndAt);
+    say('DAL101 descend and maintain 8000');
+    assert('an arrival still with its Feeder cannot hear you', a.withFeeder && lines(/cannot hear you/).length === 1);
+    say('accept DAL101');
+    assert('an accepted handoff checks in from its Feeder',
+      a.onFreq && !a.withFeeder && a.from === D.posName(D.feederFor('12', 'NITZR')) && a.identified && a.radar === 'established'
+      && lines(/^DAL101: .*Minneapolis Approach/).length === 1 && lines(/before the boundary/).length === 1,
+      [a.onFreq, a.from, a.identified, a.radar].join(' '));
+    const again = B.genFinal({ seed: 4242, cfg: '12', seats: ['S'], count: 4, pressure: 'routine', twr: 'split' });
+    const pts = sd.ac.map(x => x.flashAt);
+    B.runDrill(clone(sd));
+    assert('the flash points follow the seed and survive a save',
+      again.ac.every((x, i) => x.flashAt === pts[i]) && D.sim.ac.every((x, i) => Math.abs(x.flashAt - pts[i]) < 0.06)
+      && new Set(pts).size > 1, pts.join(' ') + ' | ' + D.sim.ac.map(x => x.flashAt).join(' '));
+
+    /* ---- hand-built and exported ---- */
+    const codeF = B.toCode(sd), pasted = eval('[' + codeF.trim().replace(/,$/, '') + ']')[0];
+    assert('the scenario code of a Final drill carries what makes it one',
+      pasted.final === true && pasted.twr === 'split' && pasted.cfg === '12' && pasted.ac().every((x, i) => x.flashAt === pts[i])
+      && !B.toCode(fdDrill).includes('final:true'), codeF.slice(0, 160));
+    seats(['S']); globalThis.ddbNew(); globalThis.ddbTwr();
+    const note = el('ddb-resolved').innerHTML;
+    assert('a Final seat is not told it flies the feeder problem',
+      note.includes('Final drill') && !note.includes('feeder problem') && !note.includes('internal transfer'));
+
+    fly([N1]); run(60); say('accept DAL101'); say('DAL101 flash');
+    assert('a Final does not flash its arrival to itself',
+      !by('DAL101').flashed && lines(/no Final to flash it to/).length === 1 && !lines(/takes the flash/).length);
+    assert("the frame line of a Final drill states the Tower setting",
+      B.toScenario(sd).frame.includes('MSP Tower split') && !B.toScenario(fdDrill).frame.includes('MSP Tower'), B.toScenario(sd).frame);
+
+    /* ---- two clocks ---- */
+    fly([N1]); a = by('DAL101'); run(60); say('accept DAL101');
+    const t1 = B.timingSummary();
+    run(10); say('DAL101 descend and maintain 8000');
+    const t2 = B.timingSummary();
+    assert('accept time is a separate timing kind',
+      t1.accepts === 1 && t1.n === 0 && t1.median === null && t1.acceptMedian > 0 && t2.n === 1 && t2.median <= 11
+      && B.timingHtml().includes('Handoffs accepted'), JSON.stringify([t1, t2]));
+
+    /* ---- the boundary stand-in ---- */
+    const bad = [];
+    ['12', '12-17', '30', '30-17', '30-35', '30/12'].forEach(cfg => Object.keys(D.LADDER).forEach(g => {
+      const tr = D.transitionFor(cfg, g), fl = D.floorFor(cfg, g), L = D.ladderFor(cfg, g, tr);
+      const want = L.find(p => (p.at != null ? p.at : p.aa) === fl), got = D.finalBoundaryFix(g, cfg, null);
+      if (!want || got.f !== want.f || got.floor !== fl) bad.push(cfg + ' ' + g + ' ' + got.f);
+    }));
+    D.setFlow('12');
+    assert("each gate's boundary is the first fix that crosses at its floor",
+      !bad.length && D.finalBoundaryFix('NITZR', '12').f === 'GREAK' && D.finalBoundaryFix('TORGY', '12').f === 'SPUKI'
+      && D.finalBoundaryFix('MUSCL', '12').f === 'CMMOE' && D.finalBoundaryFix('BAINY', '12').f === 'KAYQU', bad.join(', '));
+    const refused = cfg => { const r = B.genFinal({ seed: 5, cfg, seats: ['S'], count: 3 }); r.name = 'x'; return B.validate(r).errors.join(' '); };
+    const no1722 = refused('17-22'), no4 = refused('4');
+    D.setFlow('12');
+    assert('a Final drill with no floor or ladder is refused by name',
+      no1722.includes('4-4c') && no1722.includes('17-22') && no4.includes('Table 2 has no row') && no4.includes('the 4 configuration'),
+      no1722.slice(0, 120) + ' | ' + no4.slice(0, 120));
+    const tamper = f => { const r = clone(sd); f(r); return B.validate(r).errors.join(' '); };
+    assert('a Final drill refuses a departure, a satellite arrival and a flash past the boundary',
+      tamper(r => { r.ac[0] = { cs: 'DAL900', type: 'B738', role: 'departure', sid: 'BITEZ1.DKOTA', dep: 'KMSP', depRwy: '12R', rules: 'IFR', alt: 7000, ias: 250, fromStart: 5 }; }).includes('a departure is not the Final')
+      && tamper(r => { r.ac[0].dest = 'KSTP'; }).includes('is a satellite field')
+      && tamper(r => { r.ac[0].flashAt = 60; }).includes('is past its boundary stand-in')
+      && B.validate(clone(sd)).errors.length === 0);
+
+    /* ---- delay turns ---- */
+    fly([N1, T1]); a = by('DAL101');
+    for (let i = 0; i < 600 && !a.delay; i++) D.tick(1);
+    const p0 = { e: a.e, n: a.n, hdg: a.hdg, alt: a.alt, crs: a.delayCrs };
+    D.tick(1); const d1 = (p0.hdg - a.hdg + 360) % 360;
+    let far = 0, turned = 0, last = a.hdg;
+    for (let i = 0; i < 240; i++) { D.tick(1); far = Math.max(far, Math.hypot(a.e - p0.e, a.n - p0.n)); turned += (last - a.hdg + 360) % 360; last = a.hdg; }
+    assert('an unaccepted handoff turns delay 360s at the boundary',
+      a.delay && a.bndFix === 'GREAK' && d1 > 0 && d1 < 10 && Math.abs(turned - 720) < 12 && far < 4 && a.alt === p0.alt
+      && D.sim.feed.filter(e => e.kind === 'flag' && /turning DAL101 left three-sixties at GREAK/.test(strip(e))).length === 1,
+      [d1, turned, far, a.alt, p0.alt].join(' '));
+    run(40);                                  /* a third of a turn, so it is not already on course */
+    say('accept DAL101');
+    const onIt = a.onFreq && !a.delay && !a.withFeeder;
+    run(130);
+    const settled = a.hdg; run(5);
+    assert('accepting during delay turns rolls it out and switches it',
+      onIt && Math.abs(((settled - p0.crs + 540) % 360) - 180) <= 1 && a.hdg === settled
+      && lines(/^DAL101: .*Minneapolis Approach.*heading/).length === 1, settled + ' / ' + p0.crs);
+
+    /* ---- what the generator builds ---- */
+    const bads = [], spac = [];
+    ['12', '30', '12-17', '30-17'].forEach(cfg => [['N'], ['S'], ['N', 'S']].forEach(ids => ['routine', 'compressed', 'saturated'].forEach(pr => {
+      for (let seed = 1; seed <= 12; seed++) {
+        seats(ids);
+        const r = B.genFinal({ seed, cfg, seats: ids, count: 6, pressure: pr }); r.name = 'x';
+        const e = B.validate(r).errors;
+        if (e.length || r.ac.length !== 6) bads.push(cfg + ids + seed + ' ' + e[0]);
+        r.ac.forEach(x => {
+          const rec = D.receiverFor({ role: 'arrival', gate: x.gate, dest: 'KMSP', rwy: x.rwy, trans: x.rwy });
+          if (x.role && x.role !== 'arrival' || x.dest && x.dest !== 'KMSP' || x.sid || ids.indexOf(rec.pos) < 0 || rec.cross === 'far') bads.push(cfg + ids + ' ' + x.gate);
+        });
+        /* miles (or the same miles as seconds, for one that has not appeared yet) to the boundary */
+        const out = r.ac.map(x => { const b = B.finalBoundaryOn(x.gate, cfg, x.rwy); return b.cum - (b.total - x.dtg) + x.spawnAt * 280 / 3600; });
+        const lo = { routine: 11, compressed: 6, saturated: 4 }[pr], hi = { routine: 15, compressed: 9, saturated: 6 }[pr];
+        for (let i = 1; i < out.length; i++) { const g = out[i] - out[i - 1]; if (g < lo - 0.2 || g > hi + 0.2) spac.push(pr + ' ' + g.toFixed(1)); }
+      }
+    })));
+    const gatesOf = ids => { D.setFlow('12'); seats(ids); return B.finalGates('12', ids).gates.map(x => x.gate).sort().join(); };
+    assert('a generated Final drill holds only arrivals the seat receives',
+      !bads.length && gatesOf(['N']) === 'BAINY,MUSCL' && gatesOf(['S']) === 'BLUEM,KKILR,NITZR,TORGY', bads.slice(0, 3).join(' | '));
+    seats(['N', 'S']);
+    const both = B.genFinal({ seed: 9, cfg: '12', seats: ['N', 'S'], count: 12, pressure: 'routine' });
+    const recs = new Set(both.ac.map(x => D.receiverFor({ role: 'arrival', gate: x.gate, dest: 'KMSP', rwy: x.rwy, trans: x.rwy }).pos));
+    assert("a combined Final drill holds both sides' arrivals", recs.size === 2 && recs.has('N') && recs.has('S'), [...recs].join());
+    assert('Final drill spacing follows the pressure setting', !spac.length, spac.slice(0, 5).join(' | '));
+
+    /* ---- off the end of the ladder ---- */
+    fly([N1]); a = by('DAL101'); run(60); say('accept DAL101');
+    for (let i = 0; i < 900 && a.nav !== 'heading'; i++) D.tick(1);
+    const h0 = a.hdg, e0 = a.e, v0 = a.ias; run(60);
+    assert('a Final-drill arrival off the end of its ladder holds the last leg',
+      a.alive && a.nav === 'heading' && a.hdg === h0 && a.e !== e0 && lines(/off the end of its published ladder/).length === 1
+      && !lines(/handoff never happened/).length);
+    assert('off its ladder it holds its speed rather than speeding back up', Math.abs(a.ias - v0) < 1, v0 + ' -> ' + a.ias);
+
+    /* ---- the switch to Tower ---- */
+    const tagged = (kind, re) => D.sim.feed.filter(e => e.kind === kind && re.test(strip(e))).length;
+    const final1 = (nm, words, twr) => {
+      fly([N1], twr); run(60); say('accept DAL101');
+      const x = onto('DAL101', 14); until(x, nm); if (words) say(words);
+      return x;
+    };
+    a = final1(7.4, 'DAL101 contact tower 126.7');
+    assert('contact tower inside the window is good',
+      a.switched && a.twrSw && tagged('good', /switched to MSP Local Control South 7\.\d NM/) === 1 && tagged('crew', /over to tower, 126\.7/) === 1 && !tagged('flag', /Early|Late|Wrong/));
+    run(400);
+    assert('a switched arrival lands with Tower', !a.alive && tagged('good', /Tower has it/) === 1 && !tagged('crit', /still on your frequency/));
+    const tower = B.tallyFeed();
+    assert('the Tower switch counts toward post-handoff', tower.posthandoff.good >= 2, JSON.stringify(tower.posthandoff));
+    a = final1(9.5, 'DAL101 contact tower');
+    const early = tagged('flag', /Early\./);
+    a = final1(5.2, null);
+    const late = tagged('flag', /still on your frequency.*Late\./);
+    run(400);
+    assert('an early, late or missed tower switch is graded',
+      early === 1 && late === 1 && tagged('flag', /Late\./) === 1 && tagged('crit', /threshold still on your frequency/) === 1, [early, late].join());
+    const frq = (words, twr) => { const x = final1(7.4, 'DAL101 ' + words, twr); return (x.switched ? 'ok' : 'no') + tagged('flag', /Wrong frequency/); };
+    assert('combined tower accepts only the combined frequency',
+      frq('contact tower 126.7') === 'ok0' && frq('contact tower 123.95') === 'no1' && D.towerFor('30R', 'combined').frq === '126.7' && D.towerFor('17', 'combined').frq === '126.7');
+    const westWrong = frq('contact tower 123.675', 'split');
+    assert("split tower accepts only the runway's own Local Control",
+      westWrong === 'no1' && tagged('flag', /MSP Local Control South, 126\.7/) === 1 && frq('contact tower 126.7', 'split') === 'ok0'
+      && D.towerFor('12L', 'split').frq === '123.95' && D.towerFor('30R', 'split').frq === '123.95' && D.towerFor('35', 'split').frq === '123.675' && D.towerFor('22', 'split').frq === '126.7');
+    assert('the frequency is read from the switch clause, in digits or words',
+      frq('contact tower one two six point seven') === 'ok0' && frq('contact tower one two three point niner five') === 'no1'
+      && frq('cleared ILS runway 12R approach, contact tower') === 'ok0');
+
+    /* ---- and nobody else ---- */
+    globalThis.ddLoad('resume10r');
+    say('DAL589 contact tower 126.7');
+    const feederSw = lines(/MSP-M98 LOA 7|Local Control/).length;
+    D.SCENARIOS.push({ id: 'fddep', cfg: '12', name: 'dep', frame: '12s', brief: 'b',
+      ac: () => [{ cs: 'DAL303', type: 'B738', role: 'departure', sid: 'BITEZ1.DKOTA', dep: 'KMSP', depRwy: '12R', rules: 'IFR', alt: 9000, ias: 250, fromStart: 10, ckdIn: true }] });
+    globalThis.ddLoad('fddep');
+    say('DAL303 contact tower 126.7');
+    assert('the tower window touches only Final-drill arrivals',
+      !!by('DAL303') && !feederSw && !lines(/MSP-M98 LOA 7|Local Control|no runway yet/).length, D.sim.feed.slice(0, 3).map(strip).join(' | '));
+    D.SCENARIOS.pop();
+
+    /* ---- the in-trail check against an arrival that has left its ladder (found 2026-12-18) ---- */
+    fly([{ cs: 'DAL101', gate: 'NITZR', dtgEnd: 14, flashAt: 0 }, { cs: 'DAL404', gate: 'NITZR', dtgEnd: 26, flashAt: 0 }]);
+    run(1); say('accept DAL101'); say('accept DAL404');
+    run(520);
+    const [x1, x2] = [by('DAL101'), by('DAL404')];
+    assert('two twelve miles in trail never read as a loss once the first is off its ladder',
+      x1.nav === 'heading' && x2.nav === 'heading' && !D.sim.losFlag && !lines(/Loss of separation/).length);
+
+    const cov = id => B.coverageFor(id);
+    assert('the coverage lines match what the engine flies',
+      cov('N').k === 'good' && cov('S').k === 'good' && cov('N').t.includes('flies Final traffic from this seat') && cov('S').t.includes('flies Final traffic from this seat')
+      && cov('J').t.includes('not in the engine') && !cov('I').t.includes('not in the reference set') && cov('I').t.includes('4-4d'));
+
+    for (let i = D.SCENARIOS.length - 1; i >= 0; i--) if (D.SCENARIOS[i].id === 'fdcheck') D.SCENARIOS.splice(i, 1);
+    B.state.pos.seats = wasSeats; B.state.pos.open = wasOpen; B.state.pos.twr = wasTwr;
+  }
+
+
   console.log('\nSMOKE PASS — ' + path + ' — ' + checks + ' checks');
 } catch (e) {
   console.error('FAIL: exception —', e.message);

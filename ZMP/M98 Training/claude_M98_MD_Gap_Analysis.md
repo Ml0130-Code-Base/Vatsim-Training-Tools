@@ -52,6 +52,17 @@ These map directly onto the standing coaching items. **Item 0 is the exception a
 
 **Why this is an ask and not work.** Both mechanical paths are closed, re-checked **2026-09-08**: there is no rasteriser on the machine to carve the remaining chart images — `pdftoppm`, `pdfimages`, ImageMagick and Ghostscript are all absent, `python` resolves to the Microsoft Store stub and `convert` to `C:\Windows\system32\convert.exe`, the FAT-to-NTFS tool. And **community geometry does not close it either**, checked 2026-09-02: VATGlasses has no ZMP dataset at all, and SimAware carries a lateral footprint with no altitudes, which cannot describe a cutout or an extension.
 
+### 0c. Where the Feeder's airspace ends and the Final's begins — M98 7110.26B Appendix A (added 2026-12-18, issue #26)
+
+The order draws this line in Appendix A, which is an image nobody has read, and gives no words for it.
+The Final drills need a point by which the Feeder must have the handoff accepted, so the deck stands
+one in: the first fix on each gate's own ladder that crosses at its SOP 4-4c handoff floor. On a 12s
+that is GREAK for NITZR, BLUEM and KKILR, SPUKI for TORGY, CMMOE for MUSCL and KAYQU for BAINY. **It is
+derived, not published, and the page says so.**
+
+**What would close it:** the line as MSP radial/DME points, per configuration, the way the M98 ring was
+supplied, or simply whether those fixes are about right. One flow is enough to start.
+
 ### 1. Departure Dispersal Area vertical ownership — MSP-M98 LOA 5.a(3)–(5)
 The number-one recurring issue (losses of separation in sessions 3, 5, 6) and the markdown layer never states what the Departure Dispersal Area actually *is* vertically:
 
