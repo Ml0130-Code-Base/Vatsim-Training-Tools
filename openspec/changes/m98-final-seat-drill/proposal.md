@@ -26,30 +26,41 @@ last thing a Final does either, which is the switch to MSP Tower.
 
 ## What Changes
 
-- **A Final seat flies Final traffic.** With North Final or South Final as the only seat, a drill's
-  MSP arrivals start where the Feeder hands them off, already handed off by the Feeder, and check
-  in on the Final's frequency. Today they start at their gates.
-- **The handoff point is the 4-4c floor, on the arrival's own published ladder.** An arrival
-  starts where its ladder first reaches the floor M98 7110.26B 4-4c gives its gate in the loaded
-  configuration. It is at that altitude and has left the descend-via. No position is invented. A
-  configuration whose floor the order does not give, or whose ladder the deck does not carry, gets
-  no Final traffic, and the builder says so.
+- **A Final seat flies Final traffic, and the trainee is the receiving sector.** With North Final
+  or South Final as the seat, a drill's MSP arrivals fly their ladders under a simulated Feeder.
+  At some point before the boundary, the Feeder flashes each one to the trainee. Today they
+  start on the trainee's own frequency at their gates.
+- **The trainee accepts the handoff, and the Feeder protects the airspace until they do.** Owner,
+  2026-12-18: a handoff can happen whenever, and it is on the sending sector to make sure airspace
+  is respected. If the handoff isn't accepted by the boundary, the aircraft has to be given
+  instructions to remain outside the next sector. Once the trainee accepts, the Feeder switches the
+  aircraft and it checks in on the Final's frequency. If the trainee hasn't accepted by the
+  boundary, the Feeder keeps it out with **delay turns** (owner's choice): left 360s on the spot
+  until accepted. That is flagged. The time from flash to accept is measured on its own clock.
+- **The boundary is a stand-in, and it says so.** The Feeder/Final airspace is in M98 7110.26B
+  Appendix A, which is an image nobody has read. So the deck stands the boundary in at the fix
+  where the arrival's own ladder first reaches the handoff altitude 4-4c gives its gate in the
+  loaded configuration. No position is invented. A configuration whose floor the order does not
+  give, or whose ladder the deck does not carry, gets no Final traffic, and the builder says so.
 - **Only the seat's own arrivals.** A Final drill carries the arrivals whose receiver is that
   Final. 4-2 splits the ACDA on the localizer, and the deck already resolves that split, crossovers
   included. The 17/35 West Final (J) is not in scope.
 - **The switch to Tower is graded.** MSP-M98 LOA 7 says to send each arrival to MSP Local Control
   between 6 and 8 miles from the runway (`claude_MSP_Tower_Reference.md` §3). Three outcomes:
   switched inside the window, switched early, and never switched by the time the window has
-  passed. A frequency given is checked against the Local Control position the runway belongs to,
-  or its combined position (MSP ATCT 7110.26H 2-1-3, the same file §2). A "contact tower" verb
-  is added for arrivals.
+  passed. A "contact tower" verb is added for arrivals. **A drill setting says whether MSP Tower is
+  combined or split** (owner, 2026-12-18). Combined, every arrival goes to the combined Local
+  Control position. Split, each runway's own Local Control (MSP ATCT 7110.26H 2-1-3,
+  `claude_MSP_Tower_Reference.md` §2). Only the frequency matching the setting is accepted.
+- **An arrival nobody vectors keeps flying its last track** past the end of its ladder (owner,
+  2026-12-18). It is not removed and graded as a missed Feeder handoff, as it would be today.
 - **The generator can build a Final drill**: arrivals only, for the seat's side, with spacing from
   the existing pressure setting. Conflicts are not manufactured.
 - **The seat panel stops saying the player does not fly the Finals.** The coverage line for N and
   S changes. J's stays.
-- **No new standing item** (invariant 4). The tower switch is tagged `posthandoff`, which already
-  carries the 4.c release and the 15 NM far-gate transfer, the same shape. The approach checks
-  keep the tags they have.
+- **No new standing item** (invariant 4). The tower switch and a handoff not accepted by the
+  boundary are tagged `posthandoff`, which already carries the 4.c release and the 15 NM far-gate
+  transfer. The approach checks keep the tags they have.
 
 ## Capabilities
 
@@ -67,8 +78,9 @@ None. The masters and `deck-shell` are untouched.
 ## Impact
 
 - `ZMP/M98 Training/m98-drill-deck.html`:
-  - block 1: where an arrival starts, the tower switch, and the coverage text;
-  - block 2: the generator and validation.
+  - block 1: the simulated Feeder's flash, accepting a handoff, delay turns, the end of the
+    ladder, and the tower switch;
+  - block 2: the generator, the tower setting, validation, the accept timing and the coverage text.
   - The paste files are regenerated from it.
 - `ZMP/M98 Training/smoke-test.mjs`: new checks, run through `smoke-test-browser.html`.
 - `ZMP/M98 Training/CLAUDE.md`: the engine section ("Every seat sets the frame … the arrival

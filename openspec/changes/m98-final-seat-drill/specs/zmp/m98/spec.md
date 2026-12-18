@@ -11,20 +11,20 @@ markdown named beside it.
 
 ### Requirement: A Final seat flies Final traffic
 When the seat set is exactly North Final, exactly South Final, or both of them, a drill's MSP
-arrivals SHALL start where the Feeder hands them to the Final, not at their arrival gates. Any seat
-set that includes a Feeder SHALL keep the Feeder traffic the deck flies today. Whether a drill is a
-Final drill SHALL travel with the drill, so a saved or banked drill replays the same way whatever
-seat is picked later.
+arrivals SHALL fly their ladders on a simulated Feeder's frequency and SHALL be handed off to the
+trainee, rather than starting on the trainee's frequency. Any seat set that includes a Feeder SHALL
+keep the Feeder traffic the deck flies today. Whether a drill is a Final drill SHALL travel with the
+drill, so a saved or banked drill replays the same way whatever seat is picked later.
 
 #### Scenario: A single Final seat
 - **GIVEN** the seat set is South Final alone, in a configuration whose landing flow the deck carries
 - **WHEN** a drill is loaded
-- **THEN** every MSP arrival in it starts at its Feeder-to-Final handoff point and checks in on South Final's frequency from `claude_M98_SOP_Reference.md` 2-1
-- **PROOF** M98 harness: "a Final seat starts its arrivals at the handoff, not the gate" (to be written)
+- **THEN** every MSP arrival in it starts with the Feeder, not on South Final's frequency, and none checks in until its handoff is accepted
+- **PROOF** M98 harness: "a Final seat's arrivals start with the Feeder" (to be written)
 
 #### Scenario: A Feeder in the seat set
 - **WHEN** the seat set includes South Feeder, with or without a Final
-- **THEN** arrivals start at their gates as they do today
+- **THEN** arrivals start on the trainee's frequency at their gates, as they do today
 - **PROOF** M98 harness: "a seat set with a Feeder keeps the Feeder traffic" (to be written)
 
 #### Scenario: A saved Final drill under another seat
@@ -33,31 +33,70 @@ seat is picked later.
 - **THEN** it still flies as a Final drill
 - **PROOF** M98 harness: "a Final drill replays as one whatever the seat" (to be written)
 
-### Requirement: The handoff point is derived from the floor and the published ladder
-A Final-drill arrival SHALL start at the first fix on its own published ladder whose crossing equals
-the Feeder-to-Arrival handoff altitude M98 7110.26B 4-4c gives its gate in the loaded configuration
-(`claude_M98_SOP_Reference.md`), level at that altitude. The strip SHALL say the point is derived
-from 4-4c, not published.
+### Requirement: The Feeder flashes each arrival, and the trainee accepts
+The simulated Feeder SHALL initiate a handoff on each Final-drill arrival at a point drawn from the
+drill's seed, between the strip's start and the boundary stand-in, and the point SHALL be stored
+with the strip. The trainee SHALL accept by a control on the strip or by a typed accept naming the
+callsign. On acceptance the Feeder SHALL switch the aircraft, which checks in on the Final's
+frequency with radar service established, handed off by the Feeder that owns its gate under 4-4d.
+
+#### Scenario: Accepted before the boundary
+- **WHEN** the trainee accepts a flashed handoff before the aircraft reaches the boundary stand-in
+- **THEN** the aircraft checks in on the Final's frequency, its strip names its gate's Feeder as the position that handed it off, and no radar-identification item is owed
+- **PROOF** M98 harness: "an accepted handoff checks in from its Feeder" (to be written)
+
+#### Scenario: Nothing to accept yet
+- **WHEN** the trainee tries to accept an arrival that has not been flashed
+- **THEN** nothing changes and the feed says no handoff has been initiated on it
+- **PROOF** M98 harness: "accepting before the flash does nothing" (to be written)
+
+#### Scenario: The same seed flashes at the same points
+- **WHEN** a Final drill is built twice from one seed, or saved and reloaded
+- **THEN** every strip is flashed at the same point along its route both times
+- **PROOF** M98 harness: "the flash points follow the seed and survive a save" (to be written)
+
+### Requirement: Accept time is measured on its own clock
+The time from a flash to its acceptance SHALL be measured and reported separately from the aircraft
+response time, and SHALL NOT enter the aircraft response-time median.
+
+#### Scenario: Two clocks
+- **WHEN** a drill has both handoffs accepted and aircraft calls answered
+- **THEN** the debrief reports accept times under their own heading and the aircraft median is unchanged by them
+- **PROOF** M98 harness: "accept time is a separate timing kind" (to be written)
+
+### Requirement: The boundary stand-in is derived from the floor and the published ladder
+Until the Feeder/Final boundary is carried, the deck SHALL stand it in at the first fix on the
+arrival's own published ladder whose crossing equals the Feeder-to-Arrival handoff altitude
+M98 7110.26B 4-4c gives its gate in the loaded configuration (`claude_M98_SOP_Reference.md`). Every
+place that uses it SHALL say it is derived from 4-4c, not published.
 
 #### Scenario: A far gate
 - **GIVEN** a loaded configuration whose ZMP-M98 LOA Table 2 row the deck carries, and an arrival from a gate that is far in that flow
 - **WHEN** the Final drill is loaded
-- **THEN** the arrival starts at the first fix of its ladder that crosses at the far-gate floor, at that altitude, handed off by its gate's Feeder
-- **PROOF** M98 harness: "each gate starts at the first fix that crosses at its floor" (to be written)
+- **THEN** that arrival's boundary stand-in is the first fix of its ladder that crosses at the far-gate floor
+- **PROOF** M98 harness: "each gate's boundary is the first fix that crosses at its floor" (to be written)
 
 #### Scenario: No floor, no Final traffic
 - **WHEN** a Final drill is built in a configuration for which the order assigns no near or far gates, or for which ZMP-M98 LOA Table 2 has no row
 - **THEN** the builder refuses the drill and names the reason; it does not use another flow's floor or ladder
 - **PROOF** M98 harness: "a Final drill with no floor or ladder is refused by name" (to be written)
 
-### Requirement: A Final-drill arrival arrives already handed off
-A Final-drill arrival SHALL arrive handed off by the Feeder that owns its gate under 4-4d, folded
-through the combining chain, with radar service established.
+### Requirement: An unaccepted handoff is held out with delay turns
+When a Final-drill arrival reaches its boundary stand-in with its handoff not yet accepted, the
+Feeder SHALL keep it out of the Final's airspace with left 360-degree turns on the spot at the
+engine's standard turn rate, holding altitude, until the trainee accepts. The feed SHALL carry the
+Feeder saying so once, flagged with the existing post-handoff tag. On acceptance the aircraft SHALL
+roll out on the course it had when it began turning, on a heading, and be switched.
 
-#### Scenario: Who it came from
-- **WHEN** a Final-drill arrival checks in
-- **THEN** its strip names its gate's Feeder as the position that handed it off, and no radar-identification item is owed
-- **PROOF** M98 harness: "a Final-drill arrival arrives handed off by its Feeder" (to be written)
+#### Scenario: Not accepted by the boundary
+- **WHEN** a flashed arrival reaches its boundary stand-in unaccepted
+- **THEN** it begins turning left in place at its altitude, the Feeder's message appears once, and it is flagged once
+- **PROOF** M98 harness: "an unaccepted handoff turns delay 360s at the boundary" (to be written)
+
+#### Scenario: Accepted mid-turn
+- **WHEN** the trainee accepts while the aircraft is turning
+- **THEN** it rolls out on its pre-turn course, on a heading, checks in on the Final's frequency, and stops turning
+- **PROOF** M98 harness: "accepting during delay turns rolls it out and switches it" (to be written)
 
 ### Requirement: A Final drill carries only the seat's own arrivals
 A Final drill SHALL carry only MSP arrivals whose receiver, resolved through the 4-2 localizer split,
@@ -101,15 +140,24 @@ post-handoff tag, and no standing item is added. Any other transmission SHALL pa
 - **THEN** the early switch is flagged once, the late one is flagged once when the window closes, and an arrival still on frequency at the threshold is critical
 - **PROOF** M98 harness: "an early, late or missed tower switch is graded" (to be written)
 
-### Requirement: The Tower frequency is the runway's Local Control or its combined position
-A frequency given in a Final-drill switch to Tower SHALL be checked against the Local Control
-position responsible for the arrival's runway and the position it combines to
-(`claude_MSP_Tower_Reference.md` §2). Both SHALL be accepted.
+### Requirement: The Tower frequency follows a combined or split setting
+A Final drill SHALL carry a setting saying whether MSP Tower is combined or split, stated in the
+frame brief and saved with the drill. Combined, every runway SHALL answer on the combined Local
+Control position. Split, each runway SHALL answer on the Local Control position responsible for it
+(`claude_MSP_Tower_Reference.md` §2). A frequency given in a switch to Tower SHALL be checked
+against that one position, and any other SHALL be flagged.
 
-#### Scenario: Wrong tower frequency
-- **WHEN** the switch names a frequency that is neither the runway's Local Control nor its combined position
-- **THEN** the switch is flagged, naming the frequencies that would have been right
-- **PROOF** M98 harness: "a wrong Local Control frequency is flagged" (to be written)
+#### Scenario: Combined
+- **GIVEN** the drill's Tower setting is combined
+- **WHEN** an arrival to any runway is switched to the combined Local Control frequency
+- **THEN** the frequency is accepted, and a split position's frequency would have been flagged
+- **PROOF** M98 harness: "combined tower accepts only the combined frequency" (to be written)
+
+#### Scenario: Split
+- **GIVEN** the drill's Tower setting is split
+- **WHEN** an arrival is switched to the Local Control position responsible for its runway
+- **THEN** the frequency is accepted, and another runway's Local Control would have been flagged, naming the right one
+- **PROOF** M98 harness: "split tower accepts only the runway's own Local Control" (to be written)
 
 #### Scenario: Other switches unchanged
 - **WHEN** a departure or overflight is switched, or an arrival is switched outside a Final drill

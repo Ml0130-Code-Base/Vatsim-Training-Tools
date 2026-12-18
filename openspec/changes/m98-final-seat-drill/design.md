@@ -33,10 +33,11 @@ No master block is touched. M98 carries none of the five masters (root `CLAUDE.m
 ## Goals / Non-Goals
 
 **Goals**
-- A North or South Final seat gets the traffic a Final works: MSP arrivals handed off by the
-  Feeder at the 4-4c floor, on that Final's side of the ACDA.
-- The deck grades the one Final duty it doesn't yet grade: the switch to MSP Local Control at
-  6 to 8 miles.
+- A North or South Final seat gets the traffic a Final works: MSP arrivals on that Final's side
+  of the ACDA, flashed to the trainee by a simulated Feeder, and held out with delay turns if the
+  handoff isn't accepted by the boundary.
+- The deck grades the Final duties it doesn't yet grade: accepting a handoff before the boundary,
+  and the switch to MSP Local Control at 6 to 8 miles.
 - Every position the drill uses comes from data the deck already carries (ladders, floors,
   receivers, runway thresholds). None is invented.
 
@@ -50,32 +51,62 @@ No master block is touched. M98 carries none of the five masters (root `CLAUDE.m
 
 ## Decisions
 
-### D1. The drill starts at the 4-4c floor, at the fix where the ladder first reaches it
-`floorFor(gate)` already gives the floor for the loaded flow. The deck carries this check (data
-section, "three independent checks"): every gate's floor equals the lowest published altitude on
-its own ladder. So the start point is exact: walk `ladderFor(cfg, gate, trans)` and take the first
-fix whose crossing equals the floor. For a far gate on a 12s that is GREAK/TIETN (or CMMOE/FSCOT
-for MUSCL). For a near gate it is KRUGG or KAYQU.
-- The strip starts there, at the floor, `radar: 'established'`, with `from` set to the Feeder that
-  owns the gate (`FEEDER_POS` through the combining chain), and checks in on the Final.
-- *Why not a mileage before the floor?* SOP 4-1 gives Arrival "control for descent in Feeder
-  airspace". But the Feeder airspace and its routes are Appendix A, which is an image nobody has
-  read. Any earlier point would be a number with no source.
-- *Alternative rejected:* starting on final, or at a fixed distance from the threshold. That skips
-  the sequencing, which is the Final's actual work.
+### D1. The trainee is the receiving sector, and a simulated Feeder sends
+**Owner, 2026-12-18:** *"Handoffs can happen whenever, but it's on the sector sending the handoff
+to make sure airspace is respected. That means if not accepted by the boundary the aircraft has to
+be issued instructions to remain outside of the next sector."* So a Final drill doesn't start the
+traffic already handed off. It hands it off.
+- **Where a strip starts.** On its own ladder, wherever the strip's distance to go (`dtg`, as
+  today) puts it. It is still descending via the STAR, on the Feeder's frequency, not the
+  trainee's. The simulated Feeder works it, which in this engine means flying the published
+  ladder.
+- **When the Feeder flashes it.** At a point drawn from the drill's seed, anywhere between the
+  strip's start and the boundary stand-in (D2). It is stored on the strip (`flashAt`, NM along the
+  route) so a saved drill flashes at the same points. It is not tied to pressure, because the owner
+  said a handoff can happen whenever.
+- **Accepting.** An accept control on the strip, or a typed "accept" with the callsign. Before
+  the flash there is nothing to accept, and the attempt says so. On acceptance the Feeder switches
+  the aircraft (`from` is the Feeder that owns the gate under 4-4d, through the combining chain),
+  and it checks in on the Final's frequency with radar service established.
+- **Timing.** Flash to accept is measured under its own `TIMING` kind, the way a landline answer
+  is (issue #25), so it never enters the aircraft response-time median.
+- *Alternative rejected:* starting each strip already handed off at the floor fix (this change's
+  first draft). It skipped the receiving controller's first duty, which the owner's answer makes
+  the point.
+
+### D2. The boundary is a stand-in: the fix where the ladder reaches the 4-4c floor
+The Feeder/Final boundary is M98 7110.26B Appendix A, an image nobody has read. `floorFor(gate)`
+gives the 4-4c handoff altitude for the loaded flow. The deck carries this check (data section,
+"three independent checks"): every gate's floor equals the lowest published altitude on its own
+ladder. So the stand-in is exact and derived, not invented: walk `ladderFor(cfg, gate, trans)` and
+take the first fix whose crossing equals the floor. For a far gate on a 12s that is GREAK/TIETN
+(or CMMOE/FSCOT for MUSCL). For a near gate it is KRUGG or KAYQU.
+- The strip, the scope label and the delay-turn message all say the boundary is derived from
+  4-4c, not published.
+- The handoff altitude is a floor the Feeder descends to (4-4c). SOP 4-1 gives Arrival control for
+  descent in Feeder airspace, so an accepted arrival is the trainee's to descend from the moment
+  it checks in.
 - **A configuration with no floor or no ladder gets no Final traffic.** The order assigns no gates
   for 4/22 and the 35s, so `floorFor` returns null there. Table 2 has no row for 4, 22 or 4-35.
   The builder refuses such a Final drill by name instead of borrowing another flow's numbers.
 
-### D2. An arrival keeps its lateral path but has left the descend-via
-The floor is the lowest published altitude on the ladder, so a descend-via would hold the floor
-anyway. The strip still starts with `hardAlt` set to the floor. The handoff was a level-off at
-the floor (4-4c), and a Final that says "descend via" afterwards should be querying something
-real, not a no-op. It stays on its route (`nav: 'route'`) until vectored. So does the gate's
-published speed, unless the trainee changes it.
+### D8. A handoff not accepted by the boundary is held out with delay turns
+**Owner's choice, 2026-12-18, over stopping the aircraft at the boundary.** When an arrival
+reaches the stand-in (D2) with its handoff still not accepted:
+- the Feeder turns it into **left 360s** on the spot, at the engine's standard-rate turn
+  (`TURN_RATE`), holding its altitude, and keeps turning until the trainee accepts;
+- the feed carries the Feeder's line, once, saying it is keeping the aircraft out of the Final's
+  airspace and asking the trainee to take the handoff;
+- that is flagged once, tagged `posthandoff`.
+
+On acceptance the Feeder rolls it out on the course it was on when it started turning, and
+switches it. It is now on a heading (`nav: 'heading'`), so the Final vectors it from there. The
+turns cost the sequence the time they take. That cost is the lesson, and nothing else grades it.
+- *Why left:* the owner said delay turns. Left is the standard direction for a 360. Nothing in the
+  reference set orders a direction, so the message doesn't claim one is required.
 
 ### D3. The end of the ladder is not a Feeder handoff in a Final drill
-In a Final drill, an arrival that reaches the end of its ladder without being vectored:
+**Owner, 2026-12-18: it should keep flying.** In a Final drill, an arrival that reaches the end of its ladder without being vectored:
 - goes onto a heading, the course of its last leg (`beginVector`);
 - logs one info line saying it is off the end of its published ladder and holding the last leg's
   track.
@@ -87,12 +118,17 @@ still catches one that is left to fly out. The Feeder behaviour is unchanged for
 `receiverFor(a)` returns the Final for an arrival, which is correct for the Feeder problem and
 wrong here. In a Final drill, a "contact tower" transmission on an arrival is graded against a new
 `towerFor(rwy)`.
-- **The frequency.** `towerFor` reads the Local Control table already carried in the deck
-  (`twrFrq` beside MSP's airport record) and the responsibilities in `claude_MSP_Tower_Reference.md`
-  §2: LCN for 30R/12L, LCS for 30L/12R and 4/22, LCW for 17/35. LCW and LCN both combine to LCS.
-  The deck doesn't model which tower positions are open, so the runway's own Local Control and LCS
-  are both accepted. This is the same rule as Rochester's two frequencies (LOA 5.b(3)). A
-  frequency that is neither is flagged.
+- **The frequency follows a tower setting** (owner, 2026-12-18): *MSP Tower: combined / split*, a
+  frame setting saved with the drill (`twr`), defaulting to combined. `towerFor(rwy)` reads the
+  Local Control table already carried in the deck (`twrFrq` beside MSP's airport record) and the
+  responsibilities in `claude_MSP_Tower_Reference.md` §2: LCN for 30R/12L, LCS for 30L/12R and
+  4/22, LCW for 17/35. LCW and LCN both combine to LCS, the primary combined frequency.
+  - Combined: every runway answers on LCS.
+  - Split: each runway answers on its own Local Control.
+  - Only the matching frequency is accepted. Any other is flagged, naming the right one. A switch
+    with no frequency is graded on timing alone, as today.
+  - *Default combined*, because LCS is what the order connects first. The frame brief states the
+    setting so the trainee knows it before traffic.
 - **The window.** Distance to the threshold comes from `finalOffset(a, rwy).along` once
   established. Before that, the straight-line distance to the threshold is used. Then:
   - switched at 6 to 8 NM: good;
@@ -123,16 +159,21 @@ drill's traffic. That is correct: by the time it reaches a Final it has come thr
 Feeder.
 
 ### D7. Spacing comes from the existing pressure setting, never compressed on purpose
-The generator already spaces arrivals by pressure. A Final drill uses the same spacing, measured
-at the floor fix instead of the gate. Root `CLAUDE.md` §8: do not manufacture conflicts. Wake
+The generator already spaces arrivals by pressure. A Final drill uses the same spacing, and draws
+each strip's start no further back than its gate and its flash point between that start and the
+stand-in boundary. Root `CLAUDE.md` §8: do not manufacture conflicts. Wake
 pairs come from the type mix as they do now.
 
 ## Risks / Trade-offs
 
-- **[The floor fix is not the real handoff point]** → The Feeder may hand off earlier, and Appendix
-  A, unread, may say where. Mitigation: the strip's context line says the start point is derived
-  from 4-4c, not published. If the owner later supplies points, they replace it (an owner-supplied
-  value outranks a derived one).
+- **[The floor fix is not the real boundary]** → The Feeder/Final line is in Appendix A, unread,
+  and an aircraft turning delay 360s at the stand-in may really be inside or short of the Final's
+  airspace. Mitigation: everything that uses the stand-in says it is derived from 4-4c. If the
+  owner later supplies boundary points, they replace it (an owner-supplied value outranks a
+  derived one).
+- **[Delay turns near other traffic]** A 360 at the stand-in can cross another stream's ladder. The
+  engine's separation checks still run on it, so a conflict it causes is called, not hidden. Being
+  late to accept has that cost in the room too.
 - **[Two near-gate streams share one ladder]** On a 12s, TORGY and BAINY each publish one ladder
   for both parallels, so a Final drill's near-gate arrivals start on a track that serves both
   runways. That is real. It is the point of a near gate.
@@ -145,17 +186,19 @@ pairs come from the type mix as they do now.
 
 ## Migration Plan
 
-Nothing stored changes shape except the optional `final` flag on a drill. A drill without it
-replays exactly as before. Rollback is reverting the ZMP commit. Nothing outside the M98 folder
+Nothing stored changes shape except three optional fields: `final` and `twr` on a drill, and
+`flashAt` on a strip. A drill without them replays exactly as before. A Final drill strip with no
+`flashAt` (one built by hand) is flashed at its start. Rollback is reverting the ZMP commit. Nothing outside the M98 folder
 reads the deck.
 
 ## Open Questions (owner)
 
-1. **Is the floor fix the right place to start?** Or does the Feeder hand off earlier in
-   practice? (Appendix A would say; it is an image.)
-2. **Tower frequency.** Is accepting the runway's own Local Control *or* LCS right, or should the
-   frame state which tower positions are open?
-3. **The end of the ladder.** Does holding the last leg's track until vectored match how the
-   aircraft would behave, or should it hold at the last fix?
+Answered 2026-12-18, and folded in above:
+1. *Where the Feeder hands off*: whenever. Holding an aircraft out until the handoff is accepted is
+   the sender's job (D1, D8, delay turns).
+2. *Tower frequency*: a combined/split toggle (D4).
+3. *The end of the ladder*: it keeps flying (D3).
+
+Still open:
 4. **N and S together.** Is a combined MSP Final drill wanted from the start, or only the single
-   Finals?
+   Finals? Until answered, D5 allows both.
