@@ -1635,6 +1635,51 @@ var DEP_RELEASE = {dme:25, alt:11000};
    same shape, and two more calls flag an aircraft that left the airspace still
    on frequency. No new standing item is invented for it (invariant 4). */
 var FARGATE_XFER = {dme:15, src:'M98 7110.26B 4-5d(1)'};
+/* ---------- The switch to MSP Tower — issue #26, the Final seat ----------
+   MSP-M98 LOA 7: M98 instructs an arrival to contact MSP on the appropriate Local Control
+   frequency between 6 and 8 miles from the runway (claude_MSP_Tower_Reference.md section 3).
+   That is the COMMUNICATIONS transfer. The transfer of CONTROL is the FAF for an instrument
+   approach and the lateral boundary for a visual — a different event, at points the deck cannot
+   locate, so it is not graded. */
+var TWR_XFER = {min:6, max:8, src:'MSP-M98 LOA 7'};
+/* Which Local Control position is responsible for each MSP runway — MSP ATCT 7110.26H 2-1-3
+   (claude_MSP_Tower_Reference.md section 2): LCN 30R/12L, LCS 30L/12R and 4/22, LCW 17/35, and
+   LCN and LCW both combine to LCS, the primary combined frequency. The frequencies are read off
+   AIRPORTS.KMSP.twrFrq by the position's name, so there is still one copy of each. */
+var LOCAL_FOR_RWY = {'12L':'North','30R':'North','12R':'South','30L':'South','4':'South','22':'South','17':'West','35':'West'};
+var LOCAL_COMBINED = 'South';
+/* The Local Control position an arrival to `rwy` is switched to, with MSP Tower combined (the
+   default, and what the order connects first) or split. Null for a runway MSP does not have. */
+function towerFor(rwy, twr){
+ var key=String(rwy||'').toUpperCase().replace(/^0/,'');
+ if(!LOCAL_FOR_RWY[key]) return null;
+ var side=(twr==='split') ? LOCAL_FOR_RWY[key] : LOCAL_COMBINED;
+ var row=(AIRPORTS.KMSP.twrFrq||[]).filter(function(s){ return s.indexOf(side+' Local')>=0; })[0];
+ if(!row) return null;
+ return {pos:'LC'+side.charAt(0), name:'MSP Local Control '+side, frq:row.split(' ')[0],
+         combined:(twr!=='split'), rwy:key};
+}
+/* ---------- The Feeder/Final boundary stand-in — issue #26, design D2 ----------
+   THE REAL LINE IS M98 7110.26B APPENDIX A, AN IMAGE NOBODY HAS READ. What the deck does carry is
+   the 4-4c Feeder-to-Arrival handoff floor for each gate in each flow, and the check in the data
+   section that every gate's floor is the lowest published altitude on its own ladder. So the
+   boundary is stood in at the FIRST FIX ON THE GATE'S OWN LADDER WHOSE CROSSING EQUALS ITS FLOOR:
+   derived from 4-4c and CIFP, not published, and everything that shows it says so. An owner-
+   supplied boundary would replace it.
+   Returns {f, floor} or {f:null, why} — no floor (the order assigns no gates for 4/22 and the
+   35s) or no ladder (Table 2 has no row) is a refusal, never another flow's numbers. */
+function finalBoundaryFix(gate, cfg, trans){
+ var fl=floorFor(cfg, gate);
+ if(fl==null) return {f:null, why:'M98 7110.26B 4-4c gives '+gate+' no handoff floor in the '+cfg+' configuration, so there is no Feeder/Final boundary to stand in'};
+ var tr=trans || transitionFor(cfg, gate);
+ var L=tr ? ladderFor(cfg, gate, tr) : null;
+ if(!L || !L.length) return {f:null, why:'ZMP-M98 LOA Table 2 carries no '+gate+' ladder in the '+cfg+' configuration'};
+ for(var i=0;i<L.length;i++){
+  var x=(L[i].at!=null) ? L[i].at : L[i].aa;
+  if(x===fl) return {f:L[i].f, floor:fl};
+ }
+ return {f:null, why:'no fix on the '+gate+' '+tr+' ladder crosses at its 4-4c floor of '+fl};
+}
 
 /* ---------- Feeder north/south gate split — M98 7110.26B 4-4d ----------
    Which gates belong to North Feeder and which to South, by configuration. The
@@ -2049,7 +2094,7 @@ buildRoutes('12');
 var RECEIVER = {'12R':{pos:'S', frq:'126.95'}, '12L':{pos:'N', frq:'119.3'}};
 
 /* ---------- 3. Sim state ---------- */
-var sim = {t:0, rate:0, ac:[], feed:[], sel:null, scen:null, losFlag:false, ended:false, timer:null};
+var sim = {t:0, rate:0, ac:[], feed:[], sel:null, scen:null, losFlag:false, ended:false, timer:null, final:false, twr:'combined'};
 
 function fmtAlt(a){ return (Math.round(a/100)*100).toLocaleString(); }
 function clock(){ var m=Math.floor(sim.t/60), s=Math.floor(sim.t%60); return (m<10?'0':'')+m+':'+(s<10?'0':'')+s; }
@@ -2207,6 +2252,21 @@ function mkAc(o){
  /* radar vectors to the first filed fix (issue #77): on vectors from the field, holding the
     runway heading until it is turned */
  if(role==='departure' && route && route.rvec) beginVector(a, route.rvec.hdg, null);
+ /* A FINAL DRILL'S ARRIVAL STARTS WITH THE FEEDER — issue #26, design D1. It flies its ladder on
+    the simulated Feeder's frequency, not the trainee's, and is flashed at `flashAt` (NM along the
+    route, drawn from the drill's seed and stored on the strip). Nothing checks in until the
+    trainee accepts. A hand-built strip with no flash point is flashed where it starts. */
+ if(sim.final && role==='arrival' && (o.dest||'KMSP')==='KMSP' && route){
+  var fb=finalBoundaryFix(a.gate, ROUTE_CFG, a.trans);
+  var bp=fb.f ? route.find(function(p){ return p.f===fb.f && p.cum>=a.dist-0.05; }) : null;
+  a.fd=true; a.withFeeder=true; a.ckdIn=false; a.onFreq=false; a.itemsClock=null;
+  a.feeder=feederFor(cfgFlow(ROUTE_CFG), a.gate) || feederFor(ROUTE_CFG, a.gate);
+  a.bndFix=bp ? bp.f : null; a.bndAt=bp ? bp.cum : route.total;
+  var fa=(o.flashAt!=null && isFinite(+o.flashAt)) ? +o.flashAt : a.dist;
+  a.flashAt=Math.max(a.dist, Math.min(a.bndAt, fa));
+  a.fdFlashed=false; a.offerT=null; a.acceptT=null; a.delay=false; a.delayCrs=null;
+  a.twrSw=false; a.twrLate=false;
+ }
  return a;
 }
 function segOf(a){ var r=a.route; for(var i=1;i<r.length;i++){ if(a.dist<=r[i].cum) return i; } return r.length-1; }
@@ -2264,6 +2324,107 @@ function beginVector(a, want, dir){
  return a;
 }
 function onVector(a){ return a.nav==='heading'; }
+/* ---------- The Final seat: a simulated Feeder hands off — issue #26 ----------
+   Owner, 2026-12-18: a handoff can happen whenever, and keeping airspace respected is the
+   sending sector's job — not accepted by the boundary, the aircraft is told to remain outside the
+   next sector. So the Feeder flashes each arrival at its seed-drawn point and, if the trainee has
+   not taken it by the boundary stand-in (finalBoundaryFix), turns it in LEFT 360s on the spot,
+   at the standard rate, holding its altitude. Left is the usual direction for a 360; nothing in
+   the reference set orders one, and the message does not claim it is required. */
+function isFinalDrill(){ return !!sim.final; }
+/* What the frame brief says before traffic in a Final drill: who hands off, where the boundary
+   stand-in comes from, and the Tower setting with the frequencies it implies (read through
+   towerFor, so nothing here is a second copy). */
+function finalFrameLine(){
+ var rw=['12L','12R','30L','30R','17','35','4','22'], seen={}, parts=[];
+ rw.forEach(function(r){ var t=towerFor(r, sim.twr); if(!t) return;
+  var k=t.name; if(!seen[k]){ seen[k]=[]; parts.push(k); } seen[k].push(r); });
+ return 'Final drill. Every arrival starts with its Feeder (M98 7110.26B 4-4d) and is flashed to you; accept it on the strip or with “accept” and the callsign. '
+  +'Not accepted by the boundary, the Feeder holds it in left 360s — the boundary is a stand-in at the fix where its ladder reaches the 4-4c floor, derived and not published. '
+  +'MSP Tower is <b>'+(sim.twr==='split'?'split':'combined')+'</b>: '
+  +parts.map(function(k){ var t=towerFor(seen[k][0], sim.twr); return (sim.twr==='split'?(seen[k].join(', ')+' on '):'every runway on ')+k+' '+t.frq; }).join('; ')
+  +' (MSP ATCT 7110.26H 2-1-3). Switch each arrival to Tower between '+TWR_XFER.min+' and '+TWR_XFER.max+' miles from the runway ('+TWR_XFER.src+').';
+}
+function feederTick(a){
+ var fdr=posName(a.feeder);
+ if(!a.fdFlashed && a.dist>=a.flashAt-0.05){
+  a.fdFlashed=true; a.offerT=sim.t;
+  log('info','<span class="dd-chip info">handoff</span><b>'+fdr+'</b> is flashing <b>'+a.cs+'</b> to you — '
+   +a.gate+(a.trans?(' '+a.trans+' transition'):'')+', '+fmtAlt(a.alt)+', descending via. Accept it on the strip, or type <span class="dd-mono">accept '+a.cs+'</span>.');
+ }
+ if(!a.delay && a.nav!=='heading' && a.dist>=a.bndAt-0.05){
+  a.delay=true; a.delayCrs=trackAt(a);
+  beginVector(a, (a.delayCrs+270)%360, 'L');
+  log('flag','<span class="dd-chip flag">flag</span><b>'+fdr+':</b> “I’m turning '+a.cs+' left three-sixties at '
+   +(a.bndFix||'the end of its ladder')+', '+fmtAlt(a.alt)+'. I can’t put it into your airspace without the handoff — take it when you can.”'
+   +' <span class="coach">The boundary here is a stand-in: the first fix on the '+a.gate+' ladder that crosses at its M98 7110.26B 4-4c handoff floor, derived by the deck and not published — the real Feeder/Final line is Appendix A, an image. Every turn costs the sequence the time it takes.</span>', 'posthandoff');
+ }
+ /* keep the turn going: always ninety degrees further left than it is pointing */
+ if(a.delay){ a.hdgTo=(a.hdg+270)%360; a.turnDir='L'; }
+}
+/* The trainee takes the handoff. The Feeder that owns the gate under 4-4d switches it, it checks
+   in on the Final's frequency with radar service established, and a delay turn rolls out on the
+   course it had when it started turning. */
+function acceptHandoff(a){
+ if(!a){ log('coach','<span class="coach">No strip selected and no callsign heard — click a strip or lead with the callsign.</span>'); return false; }
+ if(!a.fd){ log('coach','<span class="coach">'+a.cs+' is not a handoff to you — there is nothing to accept on it.</span>'); return false; }
+ if(!a.withFeeder){ log('coach','<span class="coach">'+a.cs+' is already yours.</span>'); return false; }
+ if(!a.fdFlashed){ log('coach','<span class="coach">No handoff has been initiated on '+a.cs+' — '+posName(a.feeder)+' has not flashed it yet. There is nothing to accept.</span>'); return false; }
+ a.acceptT=sim.t;
+ var lag=Math.max(0, a.acceptT-a.offerT), wasTurning=a.delay;
+ if(a.delay){ a.delay=false; a.hdgTo=Math.round(a.delayCrs)%360; a.turnDir=null; }
+ a.withFeeder=false; a.from=posName(a.feeder); a.onFreq=true;
+ if(wasTurning){
+  log('info','<span class="dd-chip info">handoff</span>You accepted <b>'+a.cs+'</b> from '+a.from+' in its delay turns, '+Math.round(lag)
+   +' seconds after the flash. The Feeder rolls it out heading '+sayHdg(a.hdgTo||360)+', the course it was on, and switches it to you — it is on a heading now, so it is yours to vector.');
+ } else {
+  log('good','<span class="dd-chip good">good</span>You accepted <b>'+a.cs+'</b> from '+a.from+' before the boundary, '+Math.round(lag)+' seconds after the flash. It is switched to you.', 'posthandoff');
+ }
+ checkIn(a);
+ if(window.DD && typeof DD.onAccept==='function'){ try{ DD.onAccept(a, lag, sim.rate===0); }catch(e){} }
+ return true;
+}
+/* NM from the landing runway's threshold: along the final once established, a straight line
+   before that. Null with no runway to measure to. */
+function twrDist(a){
+ var rw=(a.appr && a.appr.rwy) || a.rwy; if(!rw) return null;
+ if(a.appr && a.apprEst){ var o=finalOffset(a, a.appr.rwy); return o ? o.along : null; }
+ var g=finalGeom(rw); if(!g) return null;
+ var p=posOf(a), de=p.e-g.thr.e, dn=p.n-g.thr.n;
+ return Math.sqrt(de*de+dn*dn);
+}
+/* "contact tower" on a Final drill's arrival: the frequency against the combined/split setting,
+   the distance against the LOA 7 window. Tagged posthandoff, like every handoff outcome. */
+function towerSwitch(a, t){
+ if(a.withFeeder){ log('coach','<span class="coach">'+a.cs+' is still with '+posName(a.feeder)+' — accept the handoff before you work it.</span>'); return; }
+ if(a.switched){ log('coach','<span class="coach">'+a.cs+' is already with Tower.</span>'); return; }
+ var rw=(a.appr && a.appr.rwy) || a.rwy;
+ var tw=towerFor(rw, sim.twr);
+ if(!tw){ log('coach','<span class="coach">'+a.cs+' has no runway yet, and the Local Control position follows the runway. Give it one first.</span>'); return; }
+ var said=/\d/.test(t.replace(new RegExp(a.cs.toLowerCase(),'g'),''));
+ var ok=!said || t.indexOf(tw.frq)>=0 || t.replace(/\s|point/g,'').indexOf(tw.frq.replace('.',''))>=0;
+ if(!ok){
+  log('flag','<span class="dd-chip flag">flag</span>Wrong frequency for <b>'+a.cs+'</b>. With MSP Tower '+(tw.combined?'combined':'split')
+   +', runway '+rw+' answers on '+tw.name+', '+tw.frq+' (MSP ATCT 7110.26H 2-1-3). The crew comes back confused.', 'posthandoff');
+  return;
+ }
+ var d=twrDist(a);
+ a.switched=true; a.twrSw=true; a.twrAt=d;
+ if(d==null){
+  log('info','<span class="dd-chip info">note</span><b>'+a.cs+'</b> switched to '+tw.name+'.');
+ } else if(d>TWR_XFER.max+0.05){
+  log('flag','<span class="dd-chip flag">flag</span><b>'+a.cs+'</b> went to '+tw.name+' '+d.toFixed(1)+' NM from the '+rw+' threshold. '
+   +TWR_XFER.src+' has the switch between '+TWR_XFER.min+' and '+TWR_XFER.max+' miles from the runway. Early.', 'posthandoff');
+ } else if(d<TWR_XFER.min-0.05){
+  if(!a.twrLate){ a.twrLate=true;
+   log('flag','<span class="dd-chip flag">flag</span><b>'+a.cs+'</b> went to '+tw.name+' '+d.toFixed(1)+' NM from the '+rw+' threshold. '
+    +TWR_XFER.src+' has the switch between '+TWR_XFER.min+' and '+TWR_XFER.max+' miles from the runway. Late.', 'posthandoff');
+  } else log('info','<span class="dd-chip info">note</span><b>'+a.cs+'</b> switched to '+tw.name+' at '+d.toFixed(1)+' NM — late, already flagged.');
+ } else {
+  log('good','<span class="dd-chip good">good</span><b>'+a.cs+'</b> switched to '+tw.name+' '+d.toFixed(1)+' NM from the '+rw+' threshold — inside '+TWR_XFER.src+'’s '+TWR_XFER.min+' to '+TWR_XFER.max+' miles.', 'posthandoff');
+ }
+ log('crew','<b>'+a.cs+':</b> “over to tower, '+tw.frq+', '+a.cs+'.”');
+}
 /* ---------- The final approach course as geometry — issue #26 ----------
    The extended centreline of a runway, in the same east/north NM frame a
    vectored aircraft flies in. The threshold comes from CIFP 260903 and the
@@ -2572,8 +2733,13 @@ function tick(dt){
  sim.t+=dt;
  sim.ac.forEach(function(a){
   if(!a.alive) return;
-  if(!a.onFreq && sim.t>=a.spawned){ a.onFreq=true; checkIn(a); }
-  if(!a.onFreq) return;
+  /* a Final drill's arrival flies on the Feeder's frequency until it is accepted, and checks in
+     only then (issue #26, design D1) */
+  if(a.fd && a.withFeeder){ if(sim.t<a.spawned) return; }
+  else {
+   if(!a.onFreq && sim.t>=a.spawned){ a.onFreq=true; checkIn(a); }
+   if(!a.onFreq) return;
+  }
   /* speed target */
   var tgt;
   if(a.spdMode==='assigned' && a.iasAsg!=null) tgt=a.iasAsg;
@@ -2584,7 +2750,8 @@ function tick(dt){
   else tgt=pubSpeedAt(a)||280;
   if(a.alt<10000 && tgt>250){ tgt=250;
    if(!a.capNoted){ a.capNoted=true;
-    log('crew','<b>'+a.cs+':</b> "'+(a.role==='departure'
+    /* said on the Feeder's frequency, not the trainee's, while a Final drill's arrival is still there */
+    if(!a.withFeeder) log('crew','<b>'+a.cs+':</b> "'+(a.role==='departure'
       ? 'two five zero til one zero thousand, '
       : 'reaching one zero thousand, two five zero, ')+a.cs+'."');
     if(a.spdMode==='assigned'&&a.iasAsg>250){a.iasAsg=250;} } }
@@ -2635,6 +2802,14 @@ function tick(dt){
       a.hdgTo=off.geom.inbound;
       if(off.along<=0.2 && !a.landed){
        a.landed=true; a.alive=false;
+       /* in a Final drill the arrival was the trainee's to switch to Tower, and "Tower has it" is
+          only true if that happened (issue #26, design D4) */
+       if(a.fd && !a.switched){
+        var twc=towerFor(a.appr.rwy, sim.twr);
+        log('crit','<span class="dd-chip crit">crit</span><b>'+a.cs+'</b> crossed the '+a.appr.rwy
+         +' threshold still on your frequency. Nobody switched it to MSP Local Control'+(twc?(' ('+twc.name+', '+twc.frq+')'):'')
+         +' — '+TWR_XFER.src+' puts that between '+TWR_XFER.min+' and '+TWR_XFER.max+' miles from the runway. It landed without a landing clearance.', 'posthandoff');
+       } else
        log('good','<span class="dd-chip good">good</span><b>'+a.cs+'</b> crossed the '+a.appr.rwy
         +' threshold. Tower has it \u2014 the engine flies no landing roll and no missed approach.', 'turnon');
       }
@@ -2644,13 +2819,29 @@ function tick(dt){
    /* An aircraft vectored out of M98 is a real event and the engine says it
       once. It does not stop flying — it is not the tool's place to take it
       back — but somebody else owns that airspace now. */
-   if(!a.outNoted && !inM98(a.e, a.n)){
+   if(!a.outNoted && !a.withFeeder && !inM98(a.e, a.n)){
     a.outNoted=true;
     var nbo=neighbourAt((Math.atan2(a.e,a.n)*180/Math.PI+360)%360, a.alt);
     log('crit','<span class="dd-chip crit">crit</span><b>'+a.cs+'</b> has been vectored outside the M98 boundary on heading '+Math.round(a.hdg)+' at '+fmtAlt(a.alt)+'. That is '+((nbo&&nbo.name)||'the neighbouring facility')+'’s airspace and nobody has coordinated it.', 'posthandoff');
    }
   } else {
    a.dist=Math.min(a.route.total, a.dist+gs/3600*dt);
+  }
+  /* A FINAL DRILL'S ARRIVAL STILL WITH THE FEEDER is the Feeder's to work: it is flashed, and held
+     out with delay turns at the boundary stand-in, and nothing below grades the trainee on it. */
+  if(a.fd && a.withFeeder){ feederTick(a); return; }
+  /* the switch to Tower, once the LOA 7 window has closed (issue #26, design D4). Graded on an
+     aircraft established on the final, where the distance is the distance along it: a straight
+     line to the threshold from a downwind would call a switch late that the room would not. */
+  if(a.fd && !a.switched && !a.twrLate && a.appr && a.apprEst && !a.landed){
+   var tdl=twrDist(a);
+   if(tdl!=null && tdl<TWR_XFER.min){
+    a.twrLate=true;
+    var twl=towerFor(a.appr.rwy, sim.twr);
+    log('flag','<span class="dd-chip flag">flag</span><b>'+a.cs+'</b> is '+tdl.toFixed(1)+' NM from the '+a.appr.rwy
+     +' threshold and still on your frequency. '+TWR_XFER.src+' has it talking to MSP Local Control between '
+     +TWR_XFER.min+' and '+TWR_XFER.max+' miles from the runway'+(twl?(' — '+twl.name+', '+twl.frq):'')+'. Late.', 'posthandoff');
+   }
   }
   /* departures: the release to Center, ZMP-M98 LOA 4.c */
   if(a.role==='departure' && !a.relChecked){
@@ -2712,6 +2903,15 @@ function tick(dt){
      reach: a.dist stops advancing the moment it comes off the ladder, so this
      is guarded rather than left to depend on that. What ends a vectored
      aircraft is leaving the boundary, which is flagged where it happens. */
+  /* IN A FINAL DRILL THE END OF THE LADDER IS NOT A FEEDER HANDOFF (owner, 2026-12-18: it keeps
+     flying). It goes on holding the last leg's track and the feed says it needs a vector; the
+     M98 boundary check still catches one left to fly out (issue #26, design D3). */
+  if(a.fd && a.nav!=='heading' && a.dist>=a.route.total-0.05){
+   beginVector(a, trackAt(a), null);
+   log('info','<span class="dd-chip info">note</span><b>'+a.cs+'</b> is off the end of its published ladder at '
+    +a.route[a.route.length-1].f+' and holding the last leg’s track, heading '+sayHdg(Math.round(a.hdg)%360||360)
+    +', at '+fmtAlt(a.alt)+'. It needs a vector.');
+  }
   if(a.nav!=='heading' && a.dist>=a.route.total-0.05){
    a.alive=false;
    var rec=receiverFor(a);
@@ -2727,7 +2927,8 @@ function tick(dt){
     actually merged, so compare on the longest tail the pair genuinely shares
     — which is the whole route for two off the same gate, GREAK inbound for a
     KKILR against a NITZR, and nothing at all for a TORGY against a BAINY. */
- var live = sim.ac.filter(function(a){ return a.alive && a.onFreq && a.route && a.route.length>1; });
+ /* an arrival still with the Feeder in a Final drill is in the same sky, so it is in this check too */
+ var live = sim.ac.filter(function(a){ return a.alive && (a.onFreq || (a.withFeeder && sim.t>=a.spawned)) && a.route && a.route.length>1; });
  for(var i=0;i<live.length;i++) for(var j=i+1;j<live.length;j++){
   var A=live[i], B=live[j];
   var sh=sharedTail(A.route,B.route);
@@ -2851,8 +3052,10 @@ function checkIn(a){
   log('crew','<b>'+a.cs+':</b> "Minneapolis Approach, '+a.cs+', '+lvl+', requesting transit of your airspace."');
  } else {
   var rw = a.rwy? (', runway '+sayRunway(a.rwy)+' transition') : '';
+  /* one the Feeder rolled out of delay turns is on a heading, not descending via anything */
   log('crew','<b>'+a.cs+':</b> "Minneapolis Approach, '+a.cs+', '+lvl+
-    ', descending via the '+a.gate+' arrival'+rw+', with information Juliet."');
+    (a.nav==='heading' ? (', heading '+sayHdg(Math.round(a.hdgTo!=null?a.hdgTo:a.hdg)%360||360))
+                       : (', descending via the '+a.gate+' arrival'+rw))+', with information Juliet."');
   /* the only reason an optimized profile descent is not on published speeds */
   if(a.ctrSpeed && a.iasAsg){
    log('info','<span class="dd-chip info">note</span>Center advised <b>'+a.cs+'</b> is assigned '+Math.round(a.iasAsg)
@@ -2902,6 +3105,11 @@ function transmit(){
  log('info','<span class="dd-chip info">you</span><span class="dd-mono">'+raw.replace(/</g,'&lt;')+'</span>');
  if(!a){ log('coach','<span class="coach">No strip selected and no callsign heard — click a strip or lead with the callsign.</span>'); return; }
  if(!a.alive){ log('coach','<span class="coach">'+a.cs+' is no longer on your frequency.</span>'); return; }
+ /* THE FINAL'S ACCEPT, caught before the parser (issue #26): "accept DAL589" takes the Feeder's
+    handoff. An arrival still with the Feeder cannot hear anything else, and the coach says so. */
+ if(a.fd && /\baccept(ed)?\b/.test(t)){ acceptHandoff(a); return; }
+ if(a.fd && a.withFeeder){ log('coach','<span class="coach">'+a.cs+' is still on '+posName(a.feeder)+'’s frequency and cannot hear you. Accept the handoff first.</span>'); return; }
+ if(a.fd && a.twrSw){ log('coach','<span class="coach">'+a.cs+' is on Tower’s frequency now.</span>'); return; }
  var acted=false;
  /* One transmission can carry several instructions, the way a real one does on
     initial contact — runway, altimeter, a descent and a speed all in a breath.
@@ -3276,8 +3484,15 @@ function transmit(){
      +((recF.cross&&recF.cross!=='none')?' — '+recF.why:'')+'.', 'posthandoff');
   }
  }
+ /* a Final drill's arrival goes to MSP Tower, and only "contact tower" sends it there; any
+    other switch on it is coached rather than graded against a Final it is already on */
+ var fdSw = a.fd && a.role==='arrival' && /contact|switch/.test(t) && !/say/.test(t);
+ if(fdSw){ acted=true;
+  if(/\btower\b/.test(t)) towerSwitch(a, t);
+  else log('coach','<span class="coach">'+a.cs+' is yours to the runway — the next frequency is MSP Tower. Say “contact tower”.</span>');
+ }
  /* switch */
- if(/contact|switch/.test(t) && !/say/.test(t)){ acted=true;
+ if(!fdSw && /contact|switch/.test(t) && !/say/.test(t)){ acted=true;
   var rec=receiverFor(a);
   /* Center has no published sector frequency in the reference set, so a
      departure or an overflight is graded on the timing, not the number. */
@@ -3703,6 +3918,20 @@ function scopeSvg(){
   s+='<circle cx="'+CX+'" cy="'+CY+'" r="'+(FARGATE_XFER.dme*SC).toFixed(1)+'" fill="none" stroke="var(--red)" stroke-width="0.9" opacity="0.4" stroke-dasharray="2 4"/>';
   s+='<text x="'+(CX-FARGATE_XFER.dme*SC*0.72).toFixed(1)+'" y="'+(CY+FARGATE_XFER.dme*SC*0.72).toFixed(1)+'" fill="var(--red)" font-family="IBM Plex Mono" font-size="9" opacity="0.75" text-anchor="end">'+FARGATE_XFER.dme+' NM COMMS</text>';
  }
+ /* A FINAL DRILL'S BOUNDARY STAND-INS (issue #26): the fix on each gate's ladder that crosses at
+    the 4-4c floor, marked once per fix while an arrival is still with its Feeder, and labelled as
+    derived, because the Feeder/Final line is a picture the documents do not give in words. */
+ if(LAYERS!=='off' && sim.final){
+  var bndSeen={};
+  sim.ac.forEach(function(a){
+   if(!a.fd || !a.alive || !a.withFeeder || !a.bndFix || bndSeen[a.bndFix] || !a.route) return;
+   var bp=a.route.find(function(p){ return p.f===a.bndFix; });
+   if(!bp) return;
+   bndSeen[a.bndFix]=1;
+   s+='<rect x="'+(bp.x-4).toFixed(1)+'" y="'+(bp.y-4).toFixed(1)+'" width="8" height="8" fill="none" stroke="var(--amber)" stroke-width="1" opacity="0.8" stroke-dasharray="2 2"/>';
+   s+='<text x="'+(bp.x+7).toFixed(1)+'" y="'+(bp.y+12).toFixed(1)+'" fill="var(--amber)" font-family="IBM Plex Mono" font-size="9" opacity="0.8">'+a.bndFix+' boundary (derived)</text>';
+  });
+ }
  /* overflight tracks — the aircraft's own crossing, not a published route */
  sim.ac.forEach(function(a){
   if(a.role!=='overflight' || LAYERS==='off') return;
@@ -3909,6 +4138,22 @@ window.ddLayers=function(m){
 function selAc(){ return sim.ac.find(function(a){return a.cs===sim.sel;}); }
 function stripHtml(a){
  var warn=[], job;
+ /* A FINAL DRILL'S ARRIVAL STILL WITH THE FEEDER: not yours yet, so it owes you nothing, and the
+    strip says where the Feeder will start holding it and that the point is derived (issue #26) */
+ if(a.fd && a.withFeeder){
+  if(sim.t<a.spawned) return '';
+  var fdr=posName(a.feeder);
+  var st = !a.fdFlashed ? '<span style="color:var(--dim2)">with '+fdr+' — not flashed yet</span>'
+         : (a.delay ? '<span style="color:var(--red)">'+fdr+' is holding it in left 360s at '+(a.bndFix||'the end of its ladder')+'</span>'
+                    : '<span class="warn">'+fdr+' is flashing it to you</span>');
+  return '<div class="dd-strip '+(a.cs===sim.sel?'sel':'')+'" onclick="ddSel(\''+a.cs+'\')">'
+   +'<b>'+a.cs+'</b> '+a.type+((a.wk && a.wk.cls!=='large')?(' — '+a.wk.label):'')
+   +' <span style="color:var(--dim2)">'+a.rules+'</span><br>'
+   +a.gate+(a.trans?(' '+a.trans+' transition'):'')+' · boundary '+(a.bndFix||'end of ladder')
+   +' <span style="color:var(--dim2)">(stand-in, derived from the 4-4c floor)</span> · '+fmtAlt(a.alt)+' · '+Math.round(a.ias)+' kt<br>'
+   +st+(a.fdFlashed?' <button class="dd-btn" onclick="event.stopPropagation();ddAccept(\''+a.cs+'\')">accept</button>':'')
+   +'</div>';
+ }
  if(a.role==='departure'){
   job = a.sid+' departure \u00b7 '+Math.round(dmeOf(a))+' DME';
   if(a.alive && !a.flashed && (dmeOf(a)>DEP_RELEASE.dme-8 || a.alt>DEP_RELEASE.alt-2000)) warn.push('release');
@@ -3942,7 +4187,10 @@ function stripHtml(a){
   }
   if(a.onFreq&&!a.altim) warn.push('altimeter');
   if(a.onFreq&&!a.rwy) warn.push('runway');
-  if(a.alive&&(a.route.total-a.dist)<10&&!a.flashed) warn.push('flash');
+  /* a Final drill's arrival is not flashed onward: its next frequency is MSP Tower, inside the
+     LOA 7 window (issue #26) */
+  if(a.fd){ var tdw=twrDist(a); if(a.alive && a.appr && !a.switched && tdw!=null && tdw<=TWR_XFER.max+2) warn.push('contact tower by '+TWR_XFER.min+' NM'); }
+  else if(a.alive&&(a.route.total-a.dist)<10&&!a.flashed) warn.push('flash');
  }
  /* ON A VECTOR THE JOB LINE STOPS QUOTING THE LADDER. "18 NM to go" is a
     distance along a route the aircraft is no longer flying, and leaving it
@@ -3956,6 +4204,8 @@ function stripHtml(a){
       + ' · '+Math.round(dmeOf(a))+' DME';
   if(a.alive && a.role==='arrival' && !a.rwy) warn.push('runway');
  }
+ /* who handed it to you — in a Final drill, the Feeder that owns the gate under 4-4d */
+ if(a.fd && a.from) job += ' · from '+a.from;
  return '<div class="dd-strip '+(a.cs===sim.sel?'sel':'')+' '+(a.alive?'':'gone')+'" onclick="ddSel(\''+a.cs+'\')">'
   +'<b>'+a.cs+'</b> '+a.type+((a.wk && a.wk.cls!=='large')?(' \u2014 '+a.wk.label):'')
   +' <span style="color:'+(a.rules==='VFR'?'var(--amber)':'var(--dim2)')+'">'+a.rules+'</span>'
@@ -3965,7 +4215,7 @@ function stripHtml(a){
   +(a.filed?('<span style="color:var(--dim2)">'+a.filed+'</span><br>'):'')
   +job+' \u00b7 '+fmtAlt(a.alt)+' \u00b7 '+Math.round(a.ias)+' kt<br>'
   +(a.alive? (warn.length?'<span class="warn">owes: '+warn.join(' + ')+'</span>':'<span style="color:var(--dim2)">items \u2713'+(a.flashed?' \u00b7 flashed '+a.flashed:'')+'</span>')
-           : (a.switched?'with '+receiverFor(a).pos:'off scope'))
+           : (a.switched?'with '+(a.fd ? ((towerFor((a.appr&&a.appr.rwy)||a.rwy, sim.twr)||{name:'MSP Tower'}).name) : receiverFor(a).pos):'off scope'))
   +'</div>';
 }
 function renderFeed(){
@@ -3978,6 +4228,12 @@ function render(){
  var ck=document.getElementById('dd-clock'); if(ck) ck.textContent='T+'+clock()+' \u00b7 '+(sim.rate===0?'paused':sim.rate+'\u00d7');
 }
 window.ddSel=function(cs){ sim.sel=cs; render(); };
+/* the accept control on a Final drill's strip (issue #26) — the same as typing "accept" */
+window.ddAccept=function(cs){
+ var a=sim.ac.find(function(x){ return x.cs===cs; });
+ log('info','<span class="dd-chip info">you</span><span class="dd-mono">accept '+cs+'</span> (on the strip)');
+ acceptHandoff(a); render();
+};
 window.ddRate=function(r){ sim.rate=r;
  document.querySelectorAll('#dd-ratebar button').forEach(function(b){b.classList.toggle('on',+b.dataset.r===r);});
 };
@@ -3988,6 +4244,16 @@ window.ddEnd=function(){
  if(sim.ended) return; sim.ended=true; sim.rate=0;
  var open=[], good=[];
  sim.ac.forEach(function(a){
+  /* a Final drill's arrival is accepted from the Feeder and switched to MSP Tower (issue #26) */
+  if(a.fd){
+   var twd=towerFor((a.appr&&a.appr.rwy)||a.rwy, sim.twr);
+   if(a.withFeeder) open.push(a.cs+' was never accepted — still with '+posName(a.feeder)+(a.delay?', in delay turns':''));
+   else if(a.switched) good.push(a.cs+' accepted from '+a.from+' and switched to '+(twd?twd.name:'MSP Tower')
+     +(a.twrAt!=null?(' at '+a.twrAt.toFixed(1)+' NM'):''));
+   else if(!a.alive) open.push(a.cs+' reached the threshold still on your frequency — never switched to Tower');
+   else open.push(a.cs+' still on your frequency — not yet switched to Tower');
+   return;
+  }
   if(a.switched) good.push(a.cs+' delivered to '+receiverFor(a).name+(a.flashed?' flashed-then-switched':''));
   else if(!a.alive) open.push(a.cs+' reached the end of the tail unswitched \u2014 the floor handoff never closed');
   else open.push(a.cs+' still on frequency \u2014 handoff not yet closed');
@@ -4024,12 +4290,16 @@ window.ddLoad=function(id){
   if((o.role||'arrival')==='departure' && !depTrackFor(o.sid, o.depRwy, o.dep)){ dropped.push(o); return false; }
   return true;
  });
+ /* A FINAL DRILL IS A PROPERTY OF THE DRILL, not of the seat picked today (issue #26, design D5),
+    and mkAc reads it, so it is set before the strips are built. The Tower setting goes with it. */
+ sim.final=!!sc.final; sim.twr=(sc.twr==='split') ? 'split' : 'combined';
  sim.ac=specs.map(mkAc); sim.feed=[]; sim.sel=null; sim.losFlag=false; sim.ended=false; sim.scen=sc;
  /* the altimeter the drill is running, so a wrong setting can be caught */
  if(!sc.altim && sc.frame){ var fa=sc.frame.match(/A(\d{4})/); if(fa) sc.altim=fa[1]; }
  document.getElementById('dd-debriefbox').innerHTML='';
  document.getElementById('dd-scentitle').textContent=sc.name+' \u2014 '+sc.frame;
  log('info','<span class="dd-chip info">frame</span>'+sc.brief);
+ if(sim.final) log('info','<span class="dd-chip info">frame</span>'+finalFrameLine());
  /* a strip that starts the drill already on frequency never runs checkIn, so say its radar-vector
     coordination reminder here, once (issue #77) */
  sim.ac.forEach(function(a){ if(a.ckdIn) rvecNote(a); });
@@ -4227,6 +4497,8 @@ window.DD = {
  SID_HUES:SID_HUES, SID_LANE:SID_LANE, sidColor:sidColor, sidTrackSvg:sidTrackSvg, sidLegendSvg:sidLegendSvg, RW17_HDG:RW17_HDG, rw17Stub:rw17Stub,
  materialize:materialize, TURN_RATE:TURN_RATE, beginVector:beginVector, onVector:onVector, trackAt:trackAt,
  turnStep:turnStep, inPoly:inPoly, inM98:inM98, sayHdg:sayHdg, receiverFor:receiverFor, dmeOf:dmeOf,
+ isFinalDrill:isFinalDrill, finalBoundaryFix:finalBoundaryFix, acceptHandoff:acceptHandoff, towerFor:towerFor, twrDist:twrDist,
+ TWR_XFER:TWR_XFER, LOCAL_FOR_RWY:LOCAL_FOR_RWY, finalFrameLine:finalFrameLine, tick:tick,
  POS_NAME:POS_NAME, posName:posName, sideOfPos:sideOfPos, arrivalSideFor:arrivalSideFor,
  FEEDER_POS:FEEDER_POS, NEAR_GATES:NEAR_GATES, HANDOFF_ALT:HANDOFF_ALT,
  AIRPORTS:AIRPORTS, airportOf:airportOf, runwaysAt:runwaysAt, initAltAt:initAltAt,
@@ -4910,10 +5182,10 @@ var DUTIES={
 /* what the live player can actually fly today — stated plainly rather than implied */
 var COVERAGE={
  H:{k:'good', t:'flown by the live player — this is the seat the engine models'},
- I:{k:'flag', t:'the engine flies the same feeder job, but which gates belong to North rather than South Feeder is SOP 4-4d and is not in the reference set — treat the gate split as yours to confirm'},
- N:{k:'info', t:'the player hands off to this seat; it does not fly it'},
- S:{k:'info', t:'the player hands off to this seat; it does not fly it'},
- J:{k:'info', t:'the 17/35 finals are not in the engine'},
+ I:{k:'good', t:'flown by the live player — the same feeder job as H, on the gates M98 7110.26B 4-4d gives North Feeder in the loaded configuration'},
+ N:{k:'good', t:'the engine flies Final traffic from this seat — its Feeder flashes each arrival, you accept it, vector it to the final and switch it to MSP Tower (issue #26); held with South Final, it is the combined Final'},
+ S:{k:'good', t:'the engine flies Final traffic from this seat — its Feeder flashes each arrival, you accept it, vector it to the final and switch it to MSP Tower (issue #26)'},
+ J:{k:'info', t:'the 17/35 finals are not in the engine — a Final drill is North or South Final, one or both'},
  D:{k:'info', t:'departures are not in the engine'},
  R:{k:'info', t:'departures are not in the engine'},
  L:{k:'info', t:'departures are not in the engine'},
@@ -5217,6 +5489,13 @@ function resetTiming(){
  TIMING.lastTxSim=null; TIMING.lastTxWall=null; TIMING.worst=0;
 }
 function lags(){ return TIMING.events.filter(function(e){return e.kind==='ack';}).map(function(e){return e.lag;}); }
+/* THE FINAL'S ACCEPT TIME, flash to accept (issue #26): recorded under its own kind, like a
+   landline answer, so it never enters the aircraft median above. The deck calls this hook. */
+function acceptLags(){ return TIMING.events.filter(function(e){return e.kind==='accept';}).map(function(e){return e.lag;}); }
+DD.onAccept=function(a, lag, paused){
+ TIMING.events.push({cs:a.cs, kind:'accept', t:DD.sim.t, lag:Math.round(lag), paused:!!paused});
+ renderTiming();
+};
 function median(a){ if(!a.length) return null; var s=a.slice().sort(function(x,y){return x-y;}); var m=Math.floor(s.length/2); return s.length%2?s[m]:Math.round((s[m-1]+s[m])/2); }
 function oldestOwed(){
  var worst=null;
@@ -5376,13 +5655,16 @@ function renderTiming(){
   '<span>Key-up target <b>'+state.target+'s</b></span>'
   +'<span>Since last transmission <b>'+(since==null?'—':since+'s')+'</b></span>'
   +'<span>Median acknowledgement <b>'+(med==null?'—':med+'s')+'</b></span>'
+ +(acceptLags().length?'<span>Median handoff accept <b>'+median(acceptLags())+'s</b></span>':'')
   +'<span class="'+owedCls+'">Oldest unanswered '+(owed?('<b>'+owed.cs+' '+Math.round(owed.age)+'s</b>'):'<b>none</b>')+'</span>'
   +(state.hot?'<span class="hot">running hot — pause disabled</span>':'')
   +(TIMING.txPaused?'<span>'+TIMING.txPaused+' transmission'+(TIMING.txPaused>1?'s':'')+' issued paused</span>':'');
 }
 function timingSummary(){
  var lg=lags(), med=median(lg), worst=lg.length?Math.max.apply(null,lg):null;
+ var al=acceptLags();
  return {n:lg.length, median:med, worst:worst, pauses:TIMING.pauses,
+         accepts:al.length, acceptMedian:median(al), acceptWorst:(al.length?Math.max.apply(null,al):null),
          pausedSim:Math.round(TIMING.pausedSim), txPaused:TIMING.txPaused, txHot:TIMING.txHot,
          target:state.target, late:lg.filter(function(x){return x>state.target;}).length};
 }
@@ -5702,6 +5984,8 @@ function pushMix(key, total){
 }
 function gen(o){
  o=o||{};
+ /* a seat set of North Final, South Final or both builds the Final's traffic instead (issue #26) */
+ if(o.final) return genFinal(o);
  var seed = (o.seed!=null) ? (o.seed|0) : Math.floor(Math.random()*100000);
  var rnd=lcg(seed);
  /* a push (General mode) never weights anything, whatever focus was passed with it */
@@ -5928,6 +6212,106 @@ function gen(o){
   brief:(pk?pk.line:fc.line)+(pk?' Generated at '+press.label+' pressure, ':' Generated '+press.label+' push, ')+mixN.flights+' strip'+(mixN.flights===1?'':'s')+' — '+mixWords(mixN)+', seed '+seed+' — same seed rebuilds the same drill.',
   focus:focus, push:(pk?o.push:undefined), seed:seed, rate:1, hot:!!o.hot,
   speci:{on:!!o.speci, at:ri(rnd,150,300), ceil:1800, vis:3, wind:o.wind||'150/12', cfg:''}, events:[], ac:ac
+ };
+}
+
+/* ---------- 7b. A Final drill — issue #26 ----------
+   WHEN THE SEAT IS NORTH FINAL, SOUTH FINAL, OR BOTH AND NOTHING ELSE, the drill is the Final's
+   traffic (design D5): MSP arrivals whose receiver — 4-2's localizer split, 4-5's crossover rules
+   and the combining chain, all through DD.receiverFor — is one of the seat's Finals. A far-gate
+   crossover is a Feeder handoff under 4-5 and never a Final's, and there are no departures,
+   overflights or satellites in it (D6). Each arrival starts on its own ladder short of the
+   boundary stand-in, still with its Feeder, and is flashed at a point drawn from the seed and
+   stored on the strip, so the same seed and a saved drill flash where they always did (D1).
+   Spacing is the pressure's, measured at the handoff point; nothing is placed in conflict (D7). */
+var FINAL_SEATS=['N','S'];
+function finalSeat(ids){
+ ids=ids||seatIds();
+ return ids.length>0 && ids.every(function(id){ return FINAL_SEATS.indexOf(id)>=0; });
+}
+function twrSetting(){ return state.pos.twr==='split' ? 'split' : 'combined'; }
+/* where on a gate's loaded ladder its Final-drill boundary stand-in sits: {f, cum} or {why} */
+function finalBoundaryOn(gate, cfg, trans){
+ var fb=DD.finalBoundaryFix(gate, cfg, trans || DD.transitionFor(cfg, gate));
+ if(!fb.f) return {why:fb.why};
+ var r=routeFor({gate:gate, trans:trans||null});
+ var p=r ? r.find(function(x){ return x.f===fb.f; }) : null;
+ return p ? {f:fb.f, cum:p.cum, floor:fb.floor, total:r.total} : {why:'the '+gate+' track loaded here does not pass '+fb.f};
+}
+/* the gates whose arrivals a Final seat set receives in `cfg`, each with its boundary — and,
+   for the refusal, why each other gate is not one */
+function finalGates(cfg, ids){
+ ids=ids||seatIds();
+ var out=[], why=[];
+ Object.keys(DD.ROUTES).forEach(function(g){
+  var tr=DD.transitionFor(cfg, g);
+  if(!tr){ why.push(g+': ZMP-M98 LOA Table 2 assigns it no transition in the '+cfg); return; }
+  var rec=DD.receiverFor({role:'arrival', gate:g, dest:'KMSP', rwy:tr, trans:tr});
+  if(rec.cross==='far'){ why.push(g+': a far-gate crossover, which is a Feeder handoff (SOP 4-5)'); return; }
+  if(ids.indexOf(rec.pos)<0){ why.push(g+': '+rec.name+'’s'); return; }
+  var b=finalBoundaryOn(g, cfg, tr);
+  if(!b.f){ why.push(g+': '+b.why); return; }
+  out.push({gate:g, trans:tr, rwy:tr, bnd:b});
+ });
+ return {gates:out, why:why};
+}
+function genFinal(o){
+ o=o||{};
+ var seed = (o.seed!=null) ? (o.seed|0) : Math.floor(Math.random()*100000);
+ var rnd=lcg(seed);
+ var cfg=o.cfg||'12';
+ if(DD.routeCfg()!==cfg) DD.setFlow(cfg);
+ var press=PRESS[o.pressure]||PRESS.compressed;
+ var ids=o.seats||seatIds();
+ var fg=finalGates(cfg, ids), gates=fg.gates.slice();
+ for(var mi=gates.length-1; mi>0; mi--){
+  var mj=Math.floor(rnd()*(mi+1)), mt=gates[mi]; gates[mi]=gates[mj]; gates[mj]=mt;
+ }
+ var n=Math.max(1, Math.min(STRIP_MAX, (o.count|0)||4));
+ var ac=[], used={}, toBnd=0;
+ for(var i=0; i<n && gates.length; i++){
+  var G=gates[i%gates.length], g=G.gate, total=G.bnd.total, bc=G.bnd.cum;
+  /* a heavy jet is assigned the 12R/30L transition (ZMP-M98 LOA 5.b(c)), so on any other one the
+     type is drawn again rather than the strip being built in breach */
+  var ft, cs;
+  do{ ft=pick(rnd,FLEET); }while(DD.wakeOf(ft.t).heavy && !/^(12R|30L)$/.test(G.trans));
+  do{ cs=ft.c+ri(rnd,120,2980); }while(used[cs]);
+  used[cs]=1;
+  var fdr=DD.feederFor(DD.cfgFlow(cfg), g);
+  var r={cs:cs, type:ft.t, gate:g, rules:'IFR', route:'', radar:'established',
+         from:DD.posName(fdr), rwy:G.rwy, ckdIn:false, altim:true, spawnAt:0,
+         mode:'published', asg:230};
+  /* EVERY STRIP IS SPACED BY THE PRESSURE'S IN-TRAIL GAP, MEASURED AT THE HANDOFF POINT: the first
+     a few miles out from its boundary, each after it a gap further back. One that would start
+     further back than its gate starts at the gate instead, later by the time those miles take
+     at the 280 knots the generator gives an arrival at its gate — so two off one gate never
+     appear on top of each other, which the generator's seconds-apart spawn would do. */
+  toBnd = (i===0) ? ri(rnd,6,14) : toBnd + ri(rnd,press.gap[0],press.gap[1]);
+  var startAlong = bc - toBnd;
+  if(startAlong < 0){ r.spawnAt = Math.round(-startAlong/(280/3600)); startAlong = 0; }
+  startAlong = Math.round(startAlong*10)/10;
+  r.dtg = Math.round((total-startAlong)*10)/10;
+  var pub = capAt(g, startAlong);
+  r.alt = Math.max(DD.FLOORS[g], Math.round((pub==null?DD.FLOORS[g]:pub)/100)*100);
+  r.ias = Math.round(pubSpdAt(g, startAlong)||280);
+  /* the flash point, anywhere between where it starts and its boundary — the owner's "whenever" */
+  r.flashAt = Math.round((startAlong + rnd()*Math.max(0, bc-startAlong))*10)/10;
+  r.route = DD.routeTextFor(r);
+  ac.push(r);
+ }
+ var twr = (o.twr==='split'||o.twr==='combined') ? o.twr : twrSetting();
+ var seatTxt = o.seat || seatLabel();
+ return {
+  id:'u'+seed+'-final',
+  name:'Built — Final drill · seed '+seed,
+  cfg:cfg, wind:o.wind||'150/9', ceil:(o.ceil==null?5000:o.ceil), vis:(o.vis==null?10:o.vis),
+  atis:'J', altim:'2980', seat:seatTxt, towers:state.pos.towers,
+  open:openLabel(), rstOpen:rstOpen(), midnight:midnightOn(),
+  brief:'Final drill for '+seatTxt+': '+ac.length+' arrival'+(ac.length===1?'':'s')+', each flashed to you by its Feeder. Accept them, sequence and vector them to the final, clear the approach and switch each to MSP Tower ('+twr+'). '
+    +'Generated '+press.label+' pressure, seed '+seed+' — same seed rebuilds the same drill, flash points included.',
+  focus:'free', seed:seed, rate:1, hot:!!o.hot,
+  speci:{on:!!o.speci, at:ri(rnd,150,300), ceil:1800, vis:3, wind:o.wind||'150/12', cfg:''}, events:[], ac:ac,
+  final:true, twr:twr, finalWhy:(ac.length?null:fg.why)
  };
 }
 
@@ -6258,6 +6642,36 @@ function validate(rec){
     errs.push('The special observation re-configures to '+sc2.id+', which needs '+sc2.min.ceil.toLocaleString()+' and '+sc2.min.vis+' ('+sc2.src+') — and the observation it arrives with does not meet that. The configuration it changes to cannot stand either.');
   }
  }
+ /* A FINAL DRILL (issue #26). MSP arrivals only; each needs a 4-4c floor and a Table 2 ladder in
+    this configuration, or there is no boundary to hand it off at — refused by name, never
+    borrowed from another flow; and it has to start short of that boundary, with its flash point
+    no further along than it. */
+ if(rec.final){
+  var fFlow=DD.cfgFlow(rec.cfg||'12');
+  if(!DD.TABLE2[fFlow])
+   errs.push('A Final drill needs Final traffic, and ZMP-M98 LOA Table 2 has no row for the '+rec.cfg+' configuration, so no arrival ladder is carried there. It is not borrowed from another flow.');
+  else if(!Object.keys(DD.LADDER).some(function(g){ return DD.floorFor(rec.cfg, g)!=null; }))
+   errs.push('A Final drill needs Final traffic, and M98 7110.26B 4-4c assigns no near or far gates in the '+rec.cfg+' configuration, so there is no Feeder-to-Final handoff altitude to stand the boundary in at.');
+  if(!(rec.ac||[]).length && rec.finalWhy && rec.finalWhy.length)
+   errs.push('No arrival in the '+rec.cfg+' configuration is this seat’s: '+rec.finalWhy.join('; ')+'.');
+  (rec.ac||[]).forEach(function(a,i){
+   var tag='Strip '+(i+1)+(a.cs?' ('+a.cs+')':''), role=roleOf(a);
+   if(role!=='arrival'){ errs.push(tag+': a Final drill carries MSP arrivals only — '+(role==='departure'?'a departure':'an overflight')+' is not the Final’s traffic.'); return; }
+   if((a.dest||'KMSP')!=='KMSP'){ errs.push(tag+': a Final drill carries MSP arrivals only — '+a.dest+' is a satellite field, and its arrivals are a satellite seat’s (SOP 6-2).'); return; }
+   if(!DD.LADDER[a.gate]){ errs.push(tag+': a Final drill carries arrivals off the six MSP gates only, and '+a.gate+' is not one of them.'); return; }
+   var fb=DD.finalBoundaryFix(a.gate, rec.cfg||'12', a.trans||null);
+   if(!fb.f){ errs.push(tag+': no Final handoff here — '+fb.why+'.'); return; }
+   var b=finalBoundaryOn(a.gate, rec.cfg||'12', a.trans||null);
+   if(!b.f){ errs.push(tag+': no Final handoff here — '+b.why+'.'); return; }
+   var start=Math.max(0, b.total-(a.dtg||0));
+   if(start>=b.cum-0.05)
+    errs.push(tag+': starts at or past its boundary stand-in, '+b.f+' ('+b.cum.toFixed(1)+' NM along the '+a.gate+' ladder; derived from the 4-4c floor), so it would never be the Feeder’s to hand off. Start it further back.');
+   if(a.flashAt!=null && a.flashAt>b.cum+0.05)
+    errs.push(tag+': its flash point, '+a.flashAt+' NM along, is past its boundary stand-in at '+b.f+' ('+b.cum.toFixed(1)+' NM). The Feeder flashes before the boundary, never after.');
+   else if(a.flashAt!=null && a.flashAt<start-0.05)
+    warns.push(tag+': its flash point is behind where it starts, so it is flashed the moment it appears.');
+  });
+ }
  /* Landline events. The callsign has to be a strip in this drill, because the
     call names an aircraft the trainee is supposed to find on the scope, and a
     call about an aircraft that is not there teaches nothing. */
@@ -6298,6 +6712,9 @@ function toScenario(rec){
      pasteable SCENARIOS entry is a whole drill rather than one with its
      landlines silently missing (issue #25). */
   events:(rec.events||[]).slice(),
+  /* a Final drill flies as one whatever seat is picked when it is replayed, with its Tower
+     setting (issue #26, design D5) */
+  final:!!rec.final, twr:(rec.twr==='split'?'split':'combined'),
   brief:[rec.brief||'', openLine(rec), configById(rec.cfg).note+'. '+TOOLBOX[category(rec.ceil, rec.vis)]].filter(Boolean).join(' '),
   ac:function(){
    return rec.ac.map(function(a){
@@ -6312,6 +6729,7 @@ function toScenario(rec){
    if(role==='departure'){ o.sid=a.sid; o.fromStart=a.fromStart; o.spdMode='free'; o.iasAsg=null; }
    else if(role==='overflight'){ o.entry={r:a.entryR,d:a.entryD}; o.exit={r:a.exitR,d:a.exitD}; o.spdMode='free'; o.iasAsg=null; }
    else { o.gate=a.gate; o.dtgEnd=a.dtg; o.rwy=a.rwy||null; o.trans=a.trans||null; o.engine=a.engine||'jet';
+          if(rec.final && a.flashAt!=null) o.flashAt=a.flashAt;
           if(DD.SAT_DIRECT[a.gate]) o.entry={r:a.entryR, d:a.entryD}; }
    return o;
    });
@@ -6352,6 +6770,9 @@ function runDrill(rec){
   applyReceivers();
  }
  var mn=document.getElementById('ddb-midnight'); if(mn) mn.checked=midnightOn();
+ /* a Final drill carries its Tower setting, the way it carries Rochester (issue #26) */
+ if(rec.final && (rec.twr==='split'||rec.twr==='combined')) state.pos.twr=rec.twr;
+ var ts=document.getElementById('ddb-twrsplit'); if(ts) ts.checked=(twrSetting()==='split');
  publish(rec);
  activeRec=rec; speciFired=false;
  window.ddLoad(rec.id);
@@ -7060,11 +7481,16 @@ function renderPos(){
  msgs+='<div>'+(rstOpen()
    ? 'South of the Rochester line — MSP 185/038, 158/041, 149/040 — <b>RST</b> owns 9,000 and below and <b>ZMP</b> owns above it. Everywhere else around M98 is ZMP.'
    : '<b>Rochester is closed</b>, so ZMP owns that corner top to bottom. Nothing goes to RST while it is shut.')+'</div>';
+ /* a Final seat set makes a Final drill (issue #26), and the Tower setting is part of its frame */
+ if(finalSeat())
+  msgs+='<div>A Final seat: Generate builds a <b>Final drill</b> — the MSP arrivals '+(seatIds().length>1?'both Finals receive':'this Final receives')
+   +', each flashed to you by its Feeder, held in delay turns if you have not taken it by the boundary, and switched to MSP Tower, which is <b>'+twrSetting()+'</b>.</div>';
  msgs+='<div class="k">frame — '+esc(seatLabel())+' · open around you: '+esc(openLabel())+(rstOpen()?'':' · RST closed')+'</div>';
  setHtml('ddb-resolved', rows.join('')+msgs);
  var tw=document.getElementById('ddb-towers'); if(tw && tw.value!==state.pos.towers) tw.value=state.pos.towers;
  var ro=document.getElementById('ddb-rstopen'); if(ro) ro.checked=rstOpen();
  var mn=document.getElementById('ddb-midnight'); if(mn) mn.checked=midnightOn();
+ var ts=document.getElementById('ddb-twrsplit'); if(ts) ts.checked=(twrSetting()==='split');
 }
 
 function renderSaved(){
@@ -7127,12 +7553,16 @@ function renderEntries(){
 }
 function timingHtml(){
  var t=timingSummary();
- if(!t.n && !t.pauses) return '';
+ if(!t.n && !t.pauses && !t.accepts) return '';
  return '<div class="dd-panel"><div class="dd-sub a">Response timing — the airplanes kept moving</div><ul style="margin:0;padding-left:18px;">'
  +(t.n?'<li style="font-size:13.5px;margin-bottom:6px;">Check-in to your first word: median <b>'+t.median+'s</b>, worst <b>'+t.worst+'s</b>, against your <b>'+t.target+'s</b> target — '+(t.late?t.late+' over the line.':'all inside.')+'</li>':'')
  +'<li style="font-size:13.5px;margin-bottom:6px;">Transmissions with the sim running: <b>'+t.txHot+'</b>'+(t.txPaused?', composed while paused: <b>'+t.txPaused+'</b> across '+t.pauses+' pause'+(t.pauses===1?'':'s')+' — real thinking time the scope does not give you.':'.')+'</li>'
  +'<li style="font-size:13.5px;">Set the drill to run hot in the builder and the pause goes away entirely.</li>'
- +'</ul></div>';
+ +'</ul>'
+ /* the Final's handoffs, on their own clock and under their own heading (issue #26) */
+ +(t.accepts?'<div class="dd-sub" style="margin-top:10px;">Handoffs accepted \u2014 flash to accept, a separate clock</div><ul style="margin:0;padding-left:18px;">'
+   +'<li style="font-size:13.5px;">'+t.accepts+' accepted: median <b>'+t.acceptMedian+'s</b>, longest <b>'+t.acceptWorst+'s</b>. Not counted in the check-in median above.</li></ul>':'')
+ +'</div>';
 }
 function captureHtml(){
  var d=draftFromSim();
@@ -7425,7 +7855,7 @@ window.ddbGenerate=function(){
     HTDSH swap, MSP1 off 30L/30R, issue #77) could never fire from the page. The weather goes
     with the configuration because the configuration follows the wind (MSP-M98 LOA 9). */
  var fr=draft||{};
- draft=gen({seed: seedRaw===''?null:parseInt(seedRaw,10),
+ draft=gen({seed: seedRaw===''?null:parseInt(seedRaw,10), final:finalSeat(), twr:twrSetting(),
             cfg:fr.cfg, wind:fr.wind, ceil:fr.ceil, vis:fr.vis,
             focus:(general?'free':(g('ddb-focus')||'free')), push:(general?(PUSH[g('ddb-focus')]?g('ddb-focus'):state.genPush):undefined),
             mixGates:(general?generalGates():mixGates(g('ddb-mix'))),
@@ -7558,6 +7988,15 @@ window.ddbMidnight=function(){
     off leaves whatever is open alone; that is the daytime chain's problem. */
  if(state.pos.midnight) state.pos.open[MIDNIGHT.base]=1;
  save(); applyReceivers(); renderPos(); syncDraftFrame();
+};
+/* MSP Tower combined or split — the frame a Final drill switches its arrivals to Tower in
+   (issue #26, design D4). Combined is the default: LCS is what the order connects first. A
+   draft that is a Final drill takes the setting with it. */
+window.ddbTwr=function(){
+ var e=document.getElementById('ddb-twrsplit');
+ state.pos.twr = (e && e.checked) ? 'split' : 'combined';
+ if(draft && draft.final) draft.twr=state.pos.twr;
+ save(); renderPos(); if(draft) renderEditor();
 };
 window.ddbRst=function(){
  var e=document.getElementById('ddb-rstopen');
@@ -7779,6 +8218,7 @@ function posHtml(){
  +'<div class="dd-grid" style="margin-top:12px;">'
  +f("Towers",'<input class="dd-in" id="ddb-towers" onchange="ddbTowers()">')
  +'<label class="dd-chk"><input type="checkbox" id="ddb-rstopen" onchange="ddbRst()">Rochester approach open</label>'
+ +'<label class="dd-chk"><input type="checkbox" id="ddb-twrsplit" onchange="ddbTwr()">MSP Tower split — each runway on its own Local Control (where a Final drill switches its arrivals)</label>'
  +'<label class="dd-chk"><input type="checkbox" id="ddb-midnight" onchange="ddbMidnight()">Midnight operations — all of M98 on E</label>'
  +'</div>'
  +'<div class="dd-hint">Midnight operations is the ZMP-M98 LOA para 5 regime, 2230–0530 local when coordinated. It moves the base of the combining chain from H to E and puts E on 124.7 instead of 134.7, and it changes what ZMP hands you: direct to the destination airport, pilot discretion descent to 10,000, and anything at or below 10,000 left at altitude. <b>The player does not fly that arrival handling</b> — the traffic still flies its ladder from the gate — so it is yours to brief. Rochester is not a 24-hour facility. With it closed, the segment below stops mattering and Center owns that corner top to bottom — so the same aircraft that would have gone to RST at 6,000 goes to Center instead. Its hours are not in the reference set, so this is yours to state with the rest of the frame, the same way towers open or closed is.</div></div>'
@@ -7879,6 +8319,8 @@ function mount(){
 window.ddb = {
  state:state, gen:gen, genMix:genMix, MSP1_GEN:MSP1_GEN, PUSH:PUSH, pushMix:pushMix, generalGates:generalGates, STRIP_MAX:STRIP_MAX, validate:validate, saveDrill:saveDrill, deleteDrill:deleteDrill,
  runDrill:runDrill, publish:publish, toScenario:toScenario, toCode:toCode, toMd:toMd,
+ genFinal:genFinal, finalSeat:finalSeat, finalGates:finalGates, finalBoundaryOn:finalBoundaryOn, twrSetting:twrSetting,
+ acceptLags:acceptLags, timingHtml:timingHtml,
  draftFromSim:draftFromSim, bank:bank, tallyFeed:tallyFeed, itemStats:itemStats,
  statusOf:statusOf, pertinence:pertinence, ranked:ranked, timing:TIMING,
  PRIOR:PRIOR, hist:hist, priorCard:priorCard,
