@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: A generated aircraft can meet its own published profile
-A generated arrival SHALL start between the generator's distance bounds from the end of its track. It SHALL never start below the next published floor ahead, never so high that it cannot make the lowest ceiling ahead, and never lower than it could have descended since a published floor it has passed. A ceiling ahead outranks a floor already passed, and the next floor ahead outranks both. A departure SHALL be generated only where it can reach the highest published floor ahead, or else be swapped to a type that can, or skipped.
+A generated arrival SHALL start within the generator's distance bounds and, in this order of precedence, no lower than the next published floor ahead, no higher than it can descend from to the lowest ceiling ahead, and no lower than it could have descended since a floor it has passed. A departure SHALL be generated only where it can reach the highest published floor ahead, or else be swapped to a type that can, or skipped.
 
 #### Scenario: Starting altitudes against the ladder
 - **WHEN** an arrival is generated

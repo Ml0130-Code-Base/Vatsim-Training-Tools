@@ -57,9 +57,9 @@ decks" are R90, C90, AZO, S56, Big Sky, IND, SDF and CVG. Harnesses run in the b
 
 ## 6. Across the trees
 
-- [ ] 6.1 Verify both masters are identical in all eight decks with `diff`, and that all eight harnesses
+- [x] 6.1 Verify both masters are identical in all eight decks with `diff`, and that all eight harnesses
       pass on the final commit. Record the counts on #84.
-- [ ] 6.2 Verify in the page, in one deck per tree: type "descend and maintain one zero thousand", see
+- [x] 6.2 Verify in the page, in one deck per tree: type "descend and maintain one zero thousand", see
       10,000 assigned and read back, and end the drill to a debrief.
 
 ## Workflow follow-up

@@ -42,12 +42,17 @@ In a mixed draw, a kind for which the deck has no procedure at any field SHALL b
 - **PROOF** checked by driving the page (2026-10-27, AZO)
 
 ### Requirement: A generated aircraft can meet its own published profile
-A generated arrival SHALL start between the generator's distance bounds from the end of its track. It SHALL never start below the next published floor ahead, and never so high that it cannot make the lowest ceiling ahead at a descent gradient it can fly. A departure SHALL be generated only where it can reach the highest published floor ahead, or else be swapped to a type that can, or skipped.
+A generated arrival SHALL start within the generator's distance bounds and, in this order of precedence, no lower than the next published floor ahead, no higher than it can descend from to the lowest ceiling ahead, and no lower than it could have descended since a floor it has passed. A departure SHALL be generated only where it can reach the highest published floor ahead, or else be swapped to a type that can, or skipped.
 
 #### Scenario: Starting altitudes against the ladder
 - **WHEN** an arrival is generated
 - **THEN** its starting altitude lies inside what its published ladder allows from that point
-- **PROOF** contradicted: open issue #79 reports the generator can start an arrival below its own published ladder. The related check, "an untouched generated drill never misses a published crossing or speed limit", passes on the seeds it runs.
+- **PROOF** every harness of a deck with arrivals: "no generated arrival starts below the next floor, or above the ceiling path unless that floor needs it"
+
+#### Scenario: A floor just passed
+- **WHEN** an arrival is generated a short way past a fix with a published floor
+- **THEN** it starts no lower than the engine's own descent path from that floor allows, unless a ceiling ahead needs it lower
+- **PROOF** every harness of a deck with arrivals: "no generated arrival starts lower than it could have descended from the last floor"
 
 ### Requirement: A callsign at a field comes only from that field's cited operators
 Where the drill contract lists operators for a field, a callsign there SHALL be drawn only from the operators that fly it, with equal chance per brand. What the source names but cannot fly, and what it does not hold, SHALL be printed. A field with no entry keeps the flat carrier list, and the Generate panel says so field by field. Equal chance is not a claim about traffic.
@@ -93,3 +98,16 @@ With `STANDING` empty, the builder SHALL NOT build M98's panel naming the standi
 - **WHEN** a drill's events are scheduled
 - **THEN** `STANDING` is still empty, and no event text names a standing item
 - **PROOF** ZID harnesses: "no event is graded: STANDING is still empty and no event text claims a standing item"
+
+### Requirement: A generated overflight stays under the deck's cited ceiling
+Where the drill contract names an airspace ceiling and its source, every generated overflight SHALL start below it, at a speed that suits that altitude. Where it names none, the Generate panel SHALL say the deck carries no ceiling, so the altitude is a drill choice and may be above the facility's airspace. No ceiling SHALL be supplied by the block itself.
+
+#### Scenario: A deck that cites a ceiling
+- **WHEN** overflights are generated at a deck whose contract names a ceiling
+- **THEN** every one starts below it, and the Generate panel prints the ceiling and its source
+- **PROOF** R90, C90, AZO, S56 and Big Sky harnesses: "every generated overflight starts under the ceiling this deck cites"
+
+#### Scenario: A deck with no ceiling
+- **WHEN** the Generate panel is drawn at a deck whose contract names no ceiling
+- **THEN** it says no ceiling is carried, and names none
+- **PROOF** ZID harnesses: "with no ceiling in the contract, the panel says so and invents none"
