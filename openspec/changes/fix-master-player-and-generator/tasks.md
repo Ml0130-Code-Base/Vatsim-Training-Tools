@@ -50,9 +50,9 @@ decks" are R90, C90, AZO, S56, Big Sky, IND, SDF and CVG. Harnesses run in the b
 
 ## 5. R90 (`ZMP/`)
 
-- [ ] 5.1 Copy both masters in and point the contract's ceiling at the lowest of `CEILING`, citing
+- [x] 5.1 Copy both masters in and point the contract's ceiling at the lowest of `CEILING`, citing
       ZMP-R90 LOA paragraph 3. Verify with `diff`.
-- [ ] 5.2 Add the same checks as 3.2. Run the harness through the ZID runner, update
+- [x] 5.2 Add the same checks as 3.2. Run the harness through the ZID runner, update
       `ZMP/R90/CLAUDE.md`'s count, commit, and comment on the issues.
 
 ## 6. Across the trees
