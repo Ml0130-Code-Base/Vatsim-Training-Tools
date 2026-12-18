@@ -3308,6 +3308,14 @@ if(NS.hooks && NS.hooks.push) NS.hooks.push(function(){
    fallback: the line is left out, never guessed.
 
    ---------------------------------------------------------------
+   WHAT THE TRANSMIT BOX HEARS. Altitude, speed, heading, a turn in
+   degrees, direct, a crossing at a fix ahead on the track, expect runway,
+   descend via, an approach clearance (read back only), altimeter, squawk,
+   radar contact, ident, flash, contact. Several in one transmission. A
+   number is never taken as a different one: what cannot be read is
+   refused aloud, and an at-or-above crossing is queried, not read as at.
+
+   ---------------------------------------------------------------
    WHAT IT EXPORTS
 
    window.fly = { load(drill), validate(drill), step(dt), transmit(text),
@@ -3644,7 +3652,7 @@ function mkAc(s, i){
   engine:eng, alive:true, onFreq:false, handed:null, handedAt:0, flashed:false, flashTo:null,
   spawnAt:(s.ckdIn ? 0 : Math.max(0, parseNum(s.spawnAt) || 0)), checkT:null, checkReal:0, distAtCheck:0, firstWord:null,
   track:tr, dist:0, nav:'track', hdg:0, hdgTgt:null, turn:null, directTo:null, next:0,
-  alt:parseAlt(s.alt) || 0, altAsg:null, via:false,
+  alt:parseAlt(s.alt) || 0, altAsg:null, via:false, cross:null,
   ias:ias || ({jet:250, turboprop:180, piston:110}[eng] || 250), spdAsg:null, pubLimit:null, pubOn:true,
   gs:0, x:0, y:0, trail:[], endT:null, notes:{}, wasInside:null, rwy:s.rwy || '', appr:null, altim:!!s.altim};
  a.iasNorm = a.ias;
@@ -3703,6 +3711,7 @@ function climbTarget(a){
  return top;
 }
 function altTarget(a){
+ if(a.cross && a.nav === 'track') return crossTarget(a);
  if(a.altAsg != null) return a.altAsg;
  if(a.role === 'departure' && a.nav === 'track') return climbTarget(a);
  if(a.via && a.nav === 'track') return viaTarget(a);
@@ -3753,6 +3762,13 @@ function onWhat(a){
 
 function crossed(a, pt){
  var bad = null;
+ if(a.cross && a.cross.cum === pt.cum){
+  var x = a.cross, off = Math.abs(a.alt - x.alt) > 100, wasVia = a.via;
+  a.cross = null; a.altAsg = x.alt; a.altFrom = 'you'; a.via = false;
+  log(off ? 'flag' : 'good', chip(off ? 'flag' : 'good') + '<b>' + esc(a.cs) + '</b> crossed ' + esc(x.fix) + ' at ' + fmtAlt(a.alt) + ' - you assigned ' + fmtAlt(x.alt)
+   + (conText(pt) ? ', in place of the published ' + esc(conText(pt)) + ' (' + esc(cycleTag()) + ')' : '') + '. It holds ' + fmtAlt(x.alt)
+   + (wasVia ? ' and is no longer descending via the arrival; say “descend via” to put it back' : '') + '. Reminder, not a judgement.');
+ } else {
  if(pt.hi != null && a.alt > pt.hi + 100) bad = 'above';
  if(pt.lo != null && a.alt < pt.lo - 100) bad = 'below';
  var con = conText(pt);
@@ -3766,6 +3782,7 @@ function crossed(a, pt){
    log('good', chip('good') + '<b>' + esc(a.cs) + '</b> crossed ' + esc(pt.fix) + ' at ' + fmtAlt(a.alt) + ' - ' + esc(con) + ': met.');
   }
  }
+ }
  if(pt.spd != null && a.ias > pt.spd + 10){
   log('flag', chip('flag') + '<b>' + esc(a.cs) + '</b> crossed ' + esc(pt.fix) + ' at ' + Math.round(a.ias)
    + ' kt - the published limit is ' + pt.spd + ' (' + esc(cycleTag()) + ').'
@@ -3774,6 +3791,7 @@ function crossed(a, pt){
  if(pt.spd != null) a.pubLimit = pt.spd;
 }
 function toVector(a, why){
+ a.cross = null;                       /* a crossing belongs to the track it was given on */
  if(a.nav === 'track'){
   var p = pointAt(a.track, a.dist);
   if(p){ a.x = p.x; a.y = p.y; a.hdg = a.hdg || p.hdg; }
@@ -3958,30 +3976,76 @@ function putOnFreq(a){
 /* ---------- 6. the transmission ---------- */
 var UNITS = {zero:0, oh:null, one:1, two:2, three:3, tree:3, four:4, fower:4, five:5, fife:5, six:6, seven:7, eight:8, nine:9, niner:9};
 var TEENS = {ten:10, eleven:11, twelve:12, thirteen:13, fourteen:14, fifteen:15, sixteen:16, seventeen:17, eighteen:18, nineteen:19};
-var TENS  = {twenty:20, thirty:30, forty:40, fifty:50, sixty:60};
+var TENS  = {twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90};
+var NUMWORD = Object.keys(UNITS).filter(function(k){ return UNITS[k] != null; }).concat(Object.keys(TEENS), Object.keys(TENS)).join('|');
 /* Spoken to written, so "descend and maintain one one thousand" and
-   "contact tower one one eight point seven" read the way the digits do. */
+   "contact tower one one eight point seven" read the way the digits do.
+   Word by word, because the one thing this must never do is turn a number
+   into a different one:
+     - number WORDS said together are one number ("two seven zero", "two ten");
+     - typed single digits are too ("2 7 0"); a whole typed number never joins
+       the next, so "5000 210" stays two numbers;
+     - a comma, or a full stop after a number, ends the number;
+     - digits are joined BEFORE "thousand" is read, so "one zero thousand" is
+       10,000 and not 1,000. */
 function despell(t){
- t = ' ' + String(t).toLowerCase().replace(/[,;]/g, ' ') + ' ';
- t = t.replace(/\b(twenty|thirty|forty|fifty|sixty)[\s-]+(one|two|three|four|five|six|seven|eight|nine)\b/g, function(m, a, b){ return String(TENS[a] + UNITS[b]); });
- t = t.replace(/\b(ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)\b/g, function(m){ return String(TEENS[m]); });
- t = t.replace(/\b(twenty|thirty|forty|fifty|sixty)\b/g, function(m){ return String(TENS[m]); });
- t = t.replace(/\b(zero|one|two|three|tree|four|fower|five|fife|six|seven|eight|nine|niner)\b/g, function(m){ return String(UNITS[m]); });
- t = t.replace(/\b(point|decimal)\b/g, '.');
- t = t.replace(/(\d+)\s*thousand(?:\s+(\d)\s*hundred)?/g, function(m, a, b){ return String(+a * 1000 + (b ? +b * 100 : 0)); });
- t = t.replace(/(\d)\s*hundred/g, function(m, a){ return String(+a * 100); });
- t = t.replace(/(\d)\s+(?=\d)/g, '$1').replace(/(\d)\s*\.\s*(?=\d)/g, '$1.');
- return t.replace(/\s+/g, ' ').trim();
+ var s = ' ' + String(t).toLowerCase() + ' ';
+ s = s.replace(/(^|[^\d.,])(\d{1,3}),(\d{3})(?![\d.]|\s*(?:knots?|kts?)\b)/g, '$1$2$3');
+ s = s.replace(new RegExp('(\\d|\\b(?:' + NUMWORD + '|thousand|hundred))\\.(?=\\s)', 'g'), '$1 , ');
+ s = s.replace(/[,;]/g, ' , ').replace(/(\d)(thousand|hundred)\b/g, '$1 $2');
+ s = s.replace(new RegExp('\\b(' + NUMWORD + '|\\d+)-(?=(?:' + NUMWORD + '|thousand|hundred)\\b)', 'g'), '$1 ');
+ var w = s.trim().split(/\s+/), k = [], i, p;
+ /* 1. tokens: n is the digits, say is true for a number word, one is a single digit */
+ for(i = 0; i < w.length; i++){
+  if(TENS[w[i]] != null){
+   p = UNITS[w[i + 1]];
+   if(p > 0){ k.push({n:String(TENS[w[i]] + p), say:true}); i++; }
+   else k.push({n:String(TENS[w[i]]), say:true});
+  }
+  else if(TEENS[w[i]] != null) k.push({n:String(TEENS[w[i]]), say:true});
+  else if(UNITS[w[i]] != null) k.push({n:String(UNITS[w[i]]), say:true, one:true});
+  else if(/^\d+$/.test(w[i])) k.push({n:w[i], say:false, one:w[i].length === 1});
+  else k.push({t:(w[i] === 'point' || w[i] === 'decimal') ? '.' : w[i]});
+ }
+ /* 2. join the digits of one number */
+ var j = [];
+ k.forEach(function(x){
+  var l = j[j.length - 1];
+  if(x.n != null && l && l.n != null && ((l.say && x.say) || (l.one && x.one))){ l.n += x.n; l.say = l.say && x.say; l.one = l.one && x.one; }
+  else j.push(x);
+ });
+ /* 3. thousand and hundred, with what follows them when it is part of the same number */
+ var out = [];
+ function is(q, word){ return !!j[q] && j[q].t === word; }
+ function knots(q){ return !!j[q] && /^(?:knots?|kts?)$/.test(j[q].t || ''); }
+ for(i = 0; i < j.length; i++){
+  if(j[i].n == null || !(is(i + 1, 'thousand') || is(i + 1, 'hundred'))){ out.push(j[i].n != null ? j[i].n : j[i].t); continue; }
+  var v = +j[i].n, big = is(i + 1, 'thousand'), q = i + 2;
+  if(big){
+   v *= 1000;
+   var h = is(q, ',') ? q + 1 : q;
+   if(j[h] && j[h].n != null && is(h + 1, 'hundred') && +j[h].n < 10 && !knots(h + 2)){ v += +j[h].n * 100; q = h + 2; }
+   else if(j[q] && /^[1-9]00$/.test(j[q].n || '') && !knots(q + 1)){ v += +j[q].n; q++; }
+  } else {
+   v *= 100;
+   var e = is(q, 'and') ? q + 1 : q;
+   if(j[e] && j[e].say && /^[1-9]\d$/.test(j[e].n)){ v += +j[e].n; q = e + 1; }
+  }
+  out.push(String(v)); i = q - 1;
+ }
+ return out.join(' ').replace(/(\d) \. (?=\d)/g, '$1.').replace(/\s*,/g, '').replace(/\s+/g, ' ').trim();
 }
 function normCs(s){ return String(s).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+/* a callsign matches however its digits were grouped: "delta 1234", "delta twelve thirty four" */
+function csText(s){ return despell(s).replace(/(\d)\s+(?=\d)/g, '$1'); }
 function findAc(raw){
- var up = normCs(raw), found = null, dt = despell(raw);
+ var up = normCs(raw), found = null, dt = csText(raw);
  sim.ac.forEach(function(a){
   if(found || !a.cs) return;
   if(up.indexOf(normCs(a.cs)) >= 0) found = a;
   else if(typeof F.spoken === 'function'){
    var sp = F.spoken(a.cs);
-   if(sp && dt.indexOf(despell(sp)) >= 0) found = a;
+   if(sp && dt.indexOf(csText(sp)) >= 0) found = a;
   }
  });
  if(found) return found;
@@ -4081,20 +4145,22 @@ function transmit(raw){
   log('info', chip('info', 'approach') + '<b>' + esc(a.cs) + '</b> is cleared. The engine flies no intercept - the final approach course and the threshold are not carried for every field - so there is no localizer to join and nothing to grade. Hand it to the tower.');
  }
 
+ /* Every number is cut out of tt once it is read, so no clause after it can take it for its own. */
+ var tt = t;
+
  /* altimeter - read back and nothing else, there is no setting to check it against */
- var mAl = /altimeter\s*(\d{4})/.exec(t);
- if(mAl){ acted = true; a.altim = true; acks.push('altimeter ' + sayDigits(mAl[1])); }
+ var mAl = /altimeter\s*(?:is\s+)?(\d{2})[.\s]?(\d{2})(?!\d)/.exec(tt);
+ if(mAl){ acted = true; a.altim = true; acks.push('altimeter ' + sayDigits(mAl[1] + mAl[2])); tt = tt.replace(mAl[0], ' ; '); }
 
  /* descend via the arrival */
  if(/\b(descend|resume)\s+(via|the (?:arrival|descent|profile))|\bdescend via\b/.test(t) && a.track.ok && a.role === 'arrival'){
   acted = true; control = true;
-  a.via = true; a.altAsg = null;
+  a.via = true; a.altAsg = null; a.cross = null;
   if(a.nav !== 'track'){ log('flag', chip('flag') + '<b>' + esc(a.cs) + '</b> is off the arrival, so there is no published profile to descend via. Give it an altitude.'); acks.push('unable, not on the arrival'); a.via = false; }
   else acks.push('descend via the ' + (a.track.id || 'arrival') + ' arrival');
  }
 
  /* speed - keyword-gated, and its match cut out of the text so altitude and speed can share a breath */
- var tt = t;
  /* A speed is a speed verb or the word speed before the number, or a number with knots after it.
     "maintain" alone is an altitude verb: it only counts here with knots behind it, and the number is
     never cut short of a digit, so 11,000 can never be read as 110. */
@@ -4105,7 +4171,7 @@ function transmit(raw){
    acted = true; control = true;
    a.spdAsg = sv; a.pubOn = false;
    acks.push(String(sv).split('').join(' ') + ' on the speed');
-   tt = tt.replace(mSp[0], ' ');
+   tt = tt.replace(mSp[0], ' ; ');
    if(sv > 250 && a.alt < 10000) log('flag', chip('flag') + '<b>' + esc(a.cs) + '</b> is below 10,000 and the crew holds 250 there regardless of what is assigned. It will fly 250.');
   }
  }
@@ -4117,13 +4183,37 @@ function transmit(raw){
  }
  if(/delete (?:speed|all speed)|speed restrictions? (?:deleted|cancel)|no speed restriction/.test(t)){ acted = true; control = true; a.spdAsg = null; a.pubOn = false; a.iasNorm = Math.max(a.iasNorm, 250); acks.push('speed restrictions deleted'); }
 
- /* altitude */
- var mAlt = /(descend|climb|maintain)(?:\s+and\s+maintain|\s+and)?\s*(?:fl|flight level)?\s*(\d{1,5})/.exec(tt);
- if(mAlt && !mAl){
-  var raw2 = parseInt(mAlt[2], 10), isFl = /\b(?:fl|flight level)\b/.test(tt.slice(Math.max(0, mAlt.index - 2), mAlt.index + mAlt[0].length + 2));
-  var val = isFl ? raw2 * 100 : (raw2 < 1000 ? raw2 * 100 : raw2);
-  if(val >= 100 && val <= 60000){
-   acted = true; control = true;
+ /* a turn in degrees - read here so its number is out of the way, flown below with the headings */
+ var mRel = /\b(left|right)\s+(\d{1,3})\s*deg(?:rees?)?\b|(?:^|[^\d.])(\d{1,3})\s*deg(?:rees?)?\s+(?:to the\s+)?(left|right)\b/.exec(tt);
+ if(mRel) tt = tt.replace(mRel[0], ' ; ');
+
+ /* a crossing - read here so its altitude is not taken for a plain one, flown below once the
+    transmission's own heading or direct has said whether the aircraft is still on its track */
+ var cross = null;
+ if(/\bcross(?:ing)?\b/.test(tt) && !/\b(?:until|after|before|when|upon) crossing\b/.test(tt)){
+  var mX = /\bcross(?:ing)?\s+([a-z]{3,5})\s+at\s+(or (?:above|below|higher|lower)\s+)?(?:and maintain\s+)?(fl|flight level)?\s*(\d+(?:\.\d+)?)(?:\s*(?:feet|ft)\b)?(\s+or (?:above|below|higher|lower)\b)?/.exec(tt);
+  if(mX){
+   var xn = /\./.test(mX[4]) ? NaN : +mX[4];
+   cross = {fix:mX[1].toUpperCase(), alt:(mX[3] || xn < 1000) ? xn * 100 : xn, vague:(mX[2] || mX[5] || '').trim()};
+   if(!(cross.alt >= 100 && cross.alt <= 60000)) cross.alt = null;
+   tt = tt.replace(mX[0], ' ; ');
+  } else { cross = {fix:null, alt:null, vague:''}; tt = tt.replace(/\bcross(?:ing)?\b.*?(?=;|$)/, ' ; '); }
+ }
+
+ /* altitude. One that cannot be read as it was said - too many digits, a decimal, another bare number
+    run on behind it - is refused aloud, never trimmed to the part that fits. */
+ var mAlt = /\b(descend|climb|maintain)(?:\s+and\s+maintain|\s+and)?\s*(fl|flight level)?\s*(\d+(?:\.\d+)?)(\s+\d+(?![\d.]*\s*(?:miles?|nm|mi)\b))?/.exec(tt);
+ if(mAlt && cross){
+  acted = true; control = true; cross = null;
+  acks.push('say again, one altitude at a time');
+  log('flag', chip('flag') + 'A crossing and another altitude in one transmission to <b>' + esc(a.cs) + '</b>. This player flies one or the other, so it took neither: give the crossing, then the altitude after the fix.');
+ } else if(mAlt){
+  var raw2 = parseInt(mAlt[3], 10), val = (mAlt[2] || raw2 < 1000) ? raw2 * 100 : raw2;
+  acted = true; control = true;
+  if(/\./.test(mAlt[3]) || mAlt[4] || !(val >= 100 && val <= 60000)){
+   acks.push('say again the altitude');
+   log('flag', chip('flag') + '<b>' + esc(a.cs) + '</b> could not read an altitude out of that, so nothing was assigned. Say it as digits, thousands and hundreds, or a flight level.');
+  } else {
    var verb = mAlt[1];
    if(verb === 'maintain' && !/descend|climb/.test(tt) && Math.abs(val - a.alt) > 1000){
     log('flag', chip('flag') + 'Bare “maintain” ' + fmtAlt(val) + ' is ' + Math.round(Math.abs(val - a.alt)).toLocaleString('en-US') + ' ft from where <b>' + esc(a.cs) + '</b> is. Say climb or descend. The crew queries it.');
@@ -4131,14 +4221,14 @@ function transmit(raw){
    } else {
     if(verb === 'descend' && val > a.alt + 50) log('flag', chip('flag') + 'You said descend, ' + fmtAlt(val) + ' is above <b>' + esc(a.cs) + '</b> at ' + fmtAlt(a.alt) + '. The crew reads back a climb.');
     if(verb === 'climb' && val < a.alt - 50) log('flag', chip('flag') + 'You said climb, ' + fmtAlt(val) + ' is below <b>' + esc(a.cs) + '</b> at ' + fmtAlt(a.alt) + '. The crew reads back a descent.');
-    a.altAsg = val; a.altFrom = 'you'; a.via = false;
+    a.altAsg = val; a.altFrom = 'you'; a.via = false; a.cross = null;
     acks.push((val < a.alt ? 'descend and maintain ' : 'climb and maintain ') + fmtAlt(val));
    }
   }
  }
 
  /* heading */
- var mH = /(?:turn\s+(left|right)\s+)?(?:fly\s+)?(?:heading|hdg)\s*(\d{1,3})/.exec(tt);
+ var mH = /(?:turn\s+(left|right)\s+)?(?:fly\s+)?(?:heading|hdg)\s*(\d{1,3})(?!\d)/.exec(tt);
  if(/fly present heading|present heading/.test(t)){
   acted = true; control = true; toVector(a, 'hdg'); a.hdgTgt = null; a.turn = null;
   acks.push('present heading ' + sayDigits(pad3(Math.round(a.hdg))));
@@ -4149,6 +4239,15 @@ function transmit(raw){
    a.hdgTgt = hv % 360; a.turn = mH[1] ? mH[1][0].toUpperCase() : null; a.directTo = null;
    acks.push((mH[1] ? 'turn ' + mH[1] + ' ' : 'fly ') + 'heading ' + sayDigits(pad3(hv)));
   }
+ } else if(mRel){
+  var side = mRel[1] || mRel[4], deg = parseInt(mRel[2] || mRel[3], 10);
+  acted = true; control = true;
+  if(deg >= 1 && deg < 360){
+   toVector(a, 'hdg'); a.directTo = null;
+   a.hdgTgt = (Math.round(a.hdg) + (side === 'left' ? -deg : deg) + 720) % 360;
+   a.turn = side[0].toUpperCase();
+   acks.push('turn ' + side + ' ' + sayDigits(deg) + ' degrees');
+  } else acks.push('say again the turn');
  }
 
  /* direct to a fix the deck knows */
@@ -4178,6 +4277,8 @@ function transmit(raw){
   }
  }
 
+ if(cross){ acted = true; control = true; acks.push(takeCrossing(a, cross)); }
+
  /* radar service */
  var mSq = /squawk\s*(\d{4})/.exec(t);
  if(mSq){ acted = true; a.code = true; a.squawk = mSq[1]; acks.push('squawk ' + sayDigits(mSq[1])); }
@@ -4193,9 +4294,11 @@ function transmit(raw){
  }
 
  /* handoff: flash, then contact */
- var mFl = /\b(flash|handoff|hand off|initiate)\b/.test(t);
- var mCt = /\b(contact|switch|frequency change|change to|go to|monitor)\b/.test(t);
- var rcv = (mFl || mCt) ? findReceiver(t, a) : null;
+ /* "radar contact" is an identification, so it is out of the text before a switch is looked for */
+ var tc = t.replace(/\bradar contact\b/g, ' ');
+ var mFl = /\b(flash|handoff|hand off|initiate)\b/.test(tc);
+ var mCt = /\b(contact|switch|frequency change|change to|go to|monitor)\b/.test(tc);
+ var rcv = (mFl || mCt) ? findReceiver(tc, a) : null;
  if(mFl && !mCt){
   acted = true; a.flashed = true; a.flashTo = rcv && !rcv.unknown ? rcv : null;
   log('info', chip('info', 'flash') + 'Handoff of <b>' + esc(a.cs) + '</b> initiated' + (a.flashTo ? ' to ' + esc(a.flashTo.name) + ' ' + esc(a.flashTo.freq) : '') + '. It stays with you until you switch it.');
@@ -4229,12 +4332,52 @@ function transmit(raw){
  if(acks.length){
   log('coach', '<span class="crew">' + esc(acks.join(', ')) + ', ' + esc(a.cs) + '.</span>');
  } else if(!acted){
-  log('coach', '<span class="coach">' + esc(a.cs) + ' did not take that as an instruction. Try an altitude, speed, heading, direct, a runway, “descend via”, “flash” or “contact <position> <frequency>”.</span>');
+  log('coach', '<span class="coach">' + esc(a.cs) + ' did not take that as an instruction. Try an altitude, speed, heading, a turn in degrees, direct, a crossing, a runway, “descend via”, “flash” or “contact <position> <frequency>”.</span>');
  }
  render();
  return {ac:a, acks:acks, acted:acted};
 }
 function pad3(n){ return (n < 10 ? '00' : n < 100 ? '0' : '') + n; }
+
+/* A crossing the trainee assigned: at a fix, at one altitude. It is held on the aircraft beside its
+   track and never written into the track, so the published table and the next drill never see it.
+   Returns what the crew says. Refused, with the last clearance standing, when the fix is not ahead
+   on the published track being flown, when a published floor on the way is in the way, or when this
+   engine cannot make the altitude by then. */
+function takeCrossing(a, c){
+ var i, pt = null, p = a.track.pts || [];
+ if(!c.fix || c.alt == null) return 'say again the crossing';
+ if(c.vague){
+  log('flag', chip('flag') + 'This player flies a crossing at one altitude, not ' + esc(c.vague) + ' it, so it took nothing rather than read it as “at”. Say “cross ' + esc(c.fix) + ' at ' + fmtAlt(c.alt) + '” if that is what you want.');
+  return 'say again, cross ' + c.fix + ' at ' + fmtAlt(c.alt) + '?';
+ }
+ for(i = 0; i < p.length; i++){ if(p[i].fix === c.fix && !p[i].field) pt = p[i]; }
+ if(a.nav !== 'track' || !a.track.ok || a.track.vectored || a.role === 'overflight') return 'unable to cross ' + c.fix + ', not on a published procedure';
+ if(!pt) return 'unable to cross ' + c.fix + ', it is not on the ' + a.track.id;
+ if(pt.cum <= a.dist) return 'unable to cross ' + c.fix + ', already past it';
+ var dd = pt.cum - a.dist, gs = Math.max(a.gs || a.ias, a.spdAsg || 0, 150), up = c.alt > a.alt;
+ var can = ((up ? CLIMB : DESC)[a.engine] || 1500) / (gs / 60) * 0.9;
+ if(Math.abs(c.alt - a.alt) > can * dd + 50) return 'unable to cross ' + c.fix + ' at ' + fmtAlt(c.alt) + ', ' + dd.toFixed(0) + ' miles is too soon';
+ if(a.via && !up){
+  for(i = 0; i < p.length; i++){
+   if(p[i].cum > a.dist && p[i].cum < pt.cum && p[i].lo != null && p[i].lo - c.alt > can * (pt.cum - p[i].cum) + 50)
+    return 'unable to cross ' + c.fix + ' at ' + fmtAlt(c.alt) + ', ' + p[i].fix + ' is published at or above ' + fmtAlt(p[i].lo);
+  }
+ }
+ a.cross = {cum:pt.cum, fix:c.fix, alt:c.alt};
+ return 'cross ' + c.fix + ' at ' + fmtAlt(c.alt);
+}
+/* Where that aircraft should be now: up at once for a crossing above it; for one below, what it was
+   already doing, held under the path down to the fix and never below the crossing altitude. */
+function crossTarget(a){
+ var c = a.cross;
+ if(a.alt <= c.alt) return c.alt;
+ var gs = Math.max(a.gs || a.ias, 150), g = Math.min(GRAD, ((DESC[a.engine] || 2000) / (gs / 60)) * 0.85);
+ var base = a.altAsg;
+ if(base == null && a.via) base = viaTarget(a);
+ if(base == null) base = a.alt;
+ return Math.max(c.alt, Math.min(base, c.alt + g * Math.max(0, c.cum - a.dist)));
+}
 
 /* ---------- 7. drills ---------- */
 /* A drill is flown only if every strip can be: a field this facility works, a
@@ -4733,6 +4876,13 @@ window.DRILL_FACILITY = {
  rows:function(next){ return window.bskstRows(next); },
  page:function(id){ if(window.zlcPage) window.zlcPage(id); },
  configs:function(){ var f = (window.ZLC && window.ZLC.flowsFor) ? window.ZLC.flowsFor(window.ZLC.state.area) : []; return f.map(function(x){ return {id:x.id, name:x.label}; }); },
+ /* the highest block any sector of the area in play carries, read from SECTORS: "not above all of it", and no more than that */
+ ceiling:function(){
+  var Z = window.ZLC, top = 0, names = [];
+  if(!Z || !Z.SECTORS) return null;
+  Z.SECTORS.forEach(function(s){ if(s.area !== Z.state.area) return; names.push(s.name); Object.keys(s.blocks || {}).forEach(function(k){ s.blocks[k].forEach(function(b){ if(b.c > top) top = b.c; }); }); });
+  return top ? {ft:top * 100, src:Z.CREDIT.project + ', ' + Z.CREDIT.dataset + ', ' + Z.CREDIT.commit + ', ' + Z.CREDIT.licence + '. It is the top of the highest block carried for this area (' + names.join(', ') + ').'} : null;
+ },
  note:'The generator draws only on the published CIFP procedures this deck carries at the one field of the area you picked, and on the runways of the flow in force. BOI3 is a radar-vectored SID with no fix, so it is flown as a straight stand-in line to a charted exit fix of the other KBOI SIDs, and Bozeman has no runway gate, so a Bozeman drill has no flow and its strips carry no runway. Nothing is graded.'
 };
 })();
@@ -4793,6 +4943,13 @@ window.DRILL_FACILITY = {
      note:     ''                     // OPTIONAL. Plain text the Generate panel
                                       //   adds to its note: what this deck's
                                       //   generator cannot build, and why
+     ceiling:  {ft:0, src:''},        // OPTIONAL, or a function returning it. The
+                                      //   top of the airspace and the document it
+                                      //   comes from: overflights start under it
+                                      //   and the panel prints both. Leave it out
+                                      //   when no document gives one; the panel
+                                      //   then says so. Read the value the deck
+                                      //   already holds, never a second copy.
      operators: {                     // OPTIONAL. Which operators fly each field:
        KXXX: {                        //   a callsign at KXXX is drawn from flown[],
          src:   '',                   //   never from the flat list below. src is the
@@ -4893,9 +5050,23 @@ function callsign(R, used, piston, apt){
  }
  return (opsAt(apt) ? carrierAt(R, apt) : 'DAL') + between(R, 1000, 9999);
 }
+/* The lowest an aircraft at this point could be: down the engine's steepest path from each published
+   floor it has already passed, and no higher than a ceiling it passed since. Null with no floor behind. */
+function lowestHere(track, from){
+ var pts = track.pts, low = null, at = 0;
+ for(var i = 0; i < pts.length && pts[i].cum < from; i++){
+  if(low != null) low -= FL.GRAD * (pts[i].cum - at);
+  at = pts[i].cum;
+  if(pts[i].lo != null && (low == null || pts[i].lo > low)) low = pts[i].lo;
+  if(low != null && pts[i].hi != null && pts[i].hi < low) low = pts[i].hi;
+ }
+ return low == null ? null : low - FL.GRAD * (from - at);
+}
 /* The altitude an arrival starts at: what its first published ceiling ahead allows on the
    engine's descent path, rounded to a thousand; with no ceiling anywhere on the track, a
-   fixture. Said so on the strip. */
+   fixture. Raised where that is lower than it could have descended since a floor it passed
+   (issue #79). Order when they conflict: the next floor ahead, then a ceiling ahead, then a
+   floor behind. The start POINT never moves, so a seed keeps its spacing. Said so on the strip. */
 function startAlt(track, from){
  var G = 240, pts = track.pts, best = null;     /* ft per NM, below what any aircraft here can descend at, so the start is on or under the path */
  /* the LOWEST allowance over every ceiling ahead, not the first: a nearer, lower ceiling is the one that binds */
@@ -4907,9 +5078,15 @@ function startAlt(track, from){
  }
  var firstLo = null;
  for(var j = 0; j < pts.length && firstLo == null; j++){ if(pts[j].cum >= from && pts[j].lo != null) firstLo = pts[j].lo; }
- if(best == null) return firstLo != null ? Math.ceil(firstLo / 1000) * 1000 : 12000;
+ var low = lowestHere(track, from), up = low == null ? null : Math.ceil(low / 1000) * 1000;
+ if(best == null){
+  var b0 = firstLo != null ? Math.ceil(firstLo / 1000) * 1000 : 12000;
+  return (up != null && up > b0) ? up : b0;
+ }
  /* rounded DOWN: a start above the path could not get back onto it before the ceiling */
  var a0 = clamp(Math.floor(best / 1000) * 1000, 3000, 24000);
+ /* a whole thousand if the ceiling ahead still allows it, otherwise as high as that ceiling allows */
+ if(low != null && a0 < low) a0 = up <= best ? up : Math.max(a0, Math.floor(best / 100) * 100);
  /* ...but never under the next published floor, which an arrival descending via cannot climb back to */
  if(firstLo != null && a0 < firstLo) a0 = Math.ceil(firstLo / 1000) * 1000;
  return a0;
@@ -4995,6 +5172,20 @@ function genDeparture(R, used, fl){
  }
  return null;
 }
+/* The top of the airspace, as the deck cites it (D.ceiling). Null when the deck cites none, and then
+   the panel says so: this block supplies no ceiling of its own. */
+function ceilingNow(){
+ var c = (typeof D.ceiling === 'function') ? D.ceiling() : D.ceiling;
+ return (c && c.ft > 0 && c.src) ? c : null;
+}
+/* Jets cross in the top three whole thousands under that ceiling, or at the fixture altitudes with none */
+function overAlts(piston){
+ var c = ceilingNow(), top, fix = piston ? [4000, 6000, 8000] : [24000, 28000, 34000];
+ if(!c) return fix;
+ if(piston){ fix = fix.filter(function(a){ return a < c.ft; }); if(fix.length) return fix; }
+ top = Math.ceil(c.ft / 1000) * 1000 - 1000;
+ return [top - 2000, top - 1000, top].filter(function(a){ return a > 0; });
+}
 function genOverflight(R, used){
  var type = pick(R, R() < 0.5 ? PISTONS : JETS), eng = engineOf(type);
  var s = ST.blank();
@@ -5003,8 +5194,8 @@ function genOverflight(R, used){
  s.cs = callsign(R, used, eng === 'piston');
  var er = between(R, 0, 359), xr = (er + 180 + between(R, -40, 40) + 360) % 360;
  s.entryR = String(er); s.entryD = '40'; s.exitR = String(xr); s.exitD = '40';
- s.alt = eng === 'piston' ? String(pick(R, [4000, 6000, 8000])) : String(pick(R, [24000, 28000, 34000]));
- s.ias = eng === 'piston' ? '110' : '420';
+ s.alt = String(pick(R, overAlts(eng === 'piston')));
+ s.ias = eng === 'piston' ? '110' : (!ceilingNow() ? '420' : (+s.alt >= 10000 ? '280' : '250'));
  s.radar = ST.normRadar(eng === 'piston' ? 'following' : 'established', s.rules, 'overflight');
  return s;
 }
@@ -5152,6 +5343,12 @@ function opsHtml(){
  return '<details class="' + PFX + '-note"><summary>Operators at these fields: ' + have + ' of ' + apts.length + ' have a list</summary>'
   + lines.join('') + '<div class="' + PFX + '-hint">Overflights keep the flat list. The aircraft type is drawn independently of the operator; no source gives a fleet. Reminder, not a judgement.</div></details>';
 }
+/* What the overflights stay under, and where that comes from; or that the deck cites nothing. */
+function ceilHtml(){
+ var c = ceilingNow();
+ return c ? '<b>Overflights start under ' + c.ft.toLocaleString('en-US') + '</b>, the airspace ceiling this deck cites: ' + esc(c.src)
+  : '<b>This deck carries no airspace ceiling.</b> A jet overflight\'s altitude is a drill choice and may be above the facility\'s airspace.';
+}
 function genPanel(){
  var body;
  if(hasFlyable){
@@ -5168,6 +5365,7 @@ function genPanel(){
    + '<span class="' + PFX + '-hint" style="margin:0;">Same seed, same drill - write the number in your notes and you can fly it again cold.</span>'
    + '</div>'
    + '<div class="' + PFX + '-note">The generator picks procedures, runways and transitions this deck carries and the configuration in force allows. <b>The start altitude, cleared altitude, speed, callsign, type and check-in time are drill parameters, not published data</b> - each is a box on the strip you can change.' + (D.note ? ' ' + esc(D.note) : '') + '</div>'
+   + '<div class="' + PFX + '-hint" id="' + PFX + '-ceil">' + ceilHtml() + '</div>'
    + opsHtml();
  } else {
   body = '<div class="' + PFX + '-note">This deck carries no published procedures to fly, so there is nothing to generate from: build overflights below by radial and distance.</div>'
@@ -5317,6 +5515,7 @@ function paintFrame(){
  var t = frameText();
  if(t === lastFrame) return;
  lastFrame = t; e.innerHTML = frameInner(t);
+ var c = document.getElementById(PFX + '-ceil'); if(c) c.innerHTML = ceilHtml();   /* a ceiling can follow the area picked */
 }
 /* repaint only the flown-on panel and the start positions, so typing in the head never loses focus */
 function paintDetails(){
@@ -5518,7 +5717,7 @@ if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoad
 else { mount(); }
 
 window.drill = {store:function(){ return store; }, generate:generate, rng:rng, collect:collect, flyIt:flyIt, KEY:KEY, storeOk:function(){ return storeOk; },
- events:eventsOut, ui:function(){ return ui; }, refresh:paintDetails};
+ events:eventsOut, ceiling:ceilingNow, panel:genPanel, ui:function(){ return ui; }, refresh:paintDetails};
 })();
 </script>
 <script>

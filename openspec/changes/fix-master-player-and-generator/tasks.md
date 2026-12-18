@@ -42,11 +42,11 @@ decks" are R90, C90, AZO, S56, Big Sky, IND, SDF and CVG. Harnesses run in the b
 
 ## 4. S56 and Big Sky (`ZLC/`)
 
-- [ ] 4.1 Copy both masters in. Add each facility's highest stratum once, from the geometry reference,
-      with its attribution and its `SLOTS` or `OPEN_Q` entry. Verify with `diff`, and that the value
+- [x] 4.1 Copy both masters in. Read each ceiling from the sector blocks the
+      deck already carries, with the attribution in `CREDIT`. Verify with `diff`, and that the value
       matches the reference table.
-- [ ] 4.2 Add the same checks as 3.2 to both. At Big Sky, verify the ceiling follows the area.
-- [ ] 4.3 Run both runners, update `ZLC/CLAUDE.md`'s counts, commit, and comment on the issues.
+- [x] 4.2 Add the same checks as 3.2 to both. At Big Sky, verify the ceiling follows the area.
+- [x] 4.3 Run both runners, update `ZLC/CLAUDE.md`'s counts, commit, and comment on the issues.
 
 ## 5. R90 (`ZMP/`)
 

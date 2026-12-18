@@ -81,9 +81,9 @@ optional `ceiling: {ft, src}`.
 | S56, Big Sky | the highest stratum in the facility's own blocks (per area at Big Sky) | `claude_ZLC_Sector_Geometry_Reference.md`, VATGlasses ZLC |
 | IND, SDF, CVG | none | the SimAware outline is lateral only |
 
-R90, AZO and C90 read the value the deck already holds, so there is no second copy. S56 and Big Sky
-carry no ceiling today, so it is added once, with the VATGlasses attribution, and the slot that
-describes it moves in the same commit. Their true ceiling varies by sector and flow. The highest
+Every one of the five reads the value the deck already holds, so there is no second copy and no slot
+moves. S56 and Big Sky were first planned as a new value; both turned out to carry the strata already,
+in `SECTORS[].blocks` (found while building). Their true ceiling varies by sector and flow. The highest
 stratum only says "not above all of it", and the panel says that.
 
 Jets are placed on whole thousands in the upper part of the airspace, using the one random draw the
@@ -92,6 +92,9 @@ terminal ceiling. Rejected, because it would be invented (invariant 1).
 
 **D7. The masters land with the first tree.** The root masters and the block reference ride with the
 ZID commit, because the ZID harnesses are the fullest. The other three trees copy the same bytes.
+
+**Left alone, found while building:** a start *speed* above a published limit just ahead (C90, one
+strip in 160). It predates this change, and the old harness sweep was hiding it. It is #87.
 
 ## Risks / Trade-offs
 

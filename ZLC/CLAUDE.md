@@ -205,19 +205,25 @@ the owner's machine**, so the harness was run through the browser runner (a copy
 local HTTP, which prints `SMOKE PASS: N checks passed.` That is the same check in another engine, not
 `node smoke-test.mjs`. Both decks export `ZLC.STANDING = []`, added the same day so the harness could assert it.
 
-- **S56 - 104 checks passed.** Seven blocks; nine sectors with the stated frequencies, three roots (Lake, Bear,
+- **S56 - 121 checks passed (2026-12-18; 104 before).** Seven blocks; nine sectors with the stated frequencies, three roots (Lake, Bear,
   Valley), no combining cycle; North and South flow with 32 North altitude blocks; six `OPEN_Q`; CIFP 261001
   (13 STARs, 15 SIDs, 164 fixes, **Hill Air Force Base zero**, SLC4 a vector SID, NICHOL absent); `STANDING`
   empty; the facility outline (32 vertices); the pages block last.
-- **Big Sky - 102 checks passed.** Seven blocks; three sectors (SAG 119.600, ALP 126.900, APB 118.975); **no fold
+- **Big Sky - 120 checks passed (2026-12-18; 102 before).** Seven blocks; three sectors (SAG 119.600, ALP 126.900, APB 118.975); **no fold
   ever crosses an area**; Boise East and West flow and Bozeman none; persistence under `bigsky-drill-deck-v1`
   with the frame and the weather text coexisting; CIFP 261001 (5 + 5 STARs, 2 + 5 SIDs, 94 fixes, BOI3 a vector
   SID); the two area outlines (Boise 42 vertices, Bozeman 30) and that the contract hands the player the one for the area in play; `STANDING` empty; the third page named *What this tool knows*, not *Notes and log*.
 - **Both share a tail** that drives the player: the 50-strip ceiling, a track built from the procedure table's own
   coordinates, the generator's determinism and legality, transmit parsing, handoff, a debrief that names no
   standing item, the *Position Setup* sub-panels by name, scheduled events and the start positions preview.
-- **A defect the harness does not assert:** the shared drill generator can start an arrival below its own ladder
-  (Big Sky 21, S56 5 strips set aside). It is in the master `drill-block.html`, so it is not fixed here.
+- **What the transmit box hears and where generated traffic starts** (section 13, 2026-12-18, issues #84, #79 and #85):
+  a table of phrases against the altitude, speed and heading expected, crossings flown to their fix, the generated
+  arrivals against their own ladder, and every generated overflight under the deck's ceiling. The crossing sweep now
+  judges every strip; it set aside 21 at Big Sky and 5 at S56 until the generator was fixed.
+- **The overflight ceiling is read from the sector blocks each deck already carries, not stored again:** the top of the
+  highest block, 22,400 at S56 and 16,400 in either Big Sky area (`_shared/claude_ZLC_Sector_Geometry_Reference.md`,
+  VATGlasses ZLC at `c469b42`). It says only "not above all of it". The ceiling over one point depends on the sector
+  and the flow, and the Generate panel says so at S56.
 - **Known and unfixed:** S56's `save()` overwrites the weather reader's data (issue #70).
 
 Say which of these was actually run rather than implying a suite passed. Layout is checked by serving the folder
