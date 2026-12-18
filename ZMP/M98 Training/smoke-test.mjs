@@ -2551,13 +2551,58 @@ try {
         && old9.errors.some(e => e.includes('MSP9.FAR') && e.includes('MSP9 is MSP1 from 2026-10-29')),
         old9.errors.join(' | '));
     }
+    /* MSP1 out of the generator — issue #77, 2026-12-18. The order gives it to 30L and 30R
+       only (MSP ATCT 7110.26H 3-2-3.b, MSP-M98 LOA 9.e), so it is drawn only in the
+       configurations that depart them, and off one of those two runways. The share is the
+       generator's own design. It comes off a second stream, so nothing else in a drill moves. */
+    {
+      const D = globalThis.DD, G = globalThis.ddb, MG = G.MSP1_GEN;
+      const ALL_CFG = ['12', '12-17', '30', '30-17', '30-35', '17-22', '4-35', '4', '22', '30/12'];
+      assert('MSP1_GEN draws in exactly the configurations whose line reads "depart 30L/30R"',
+        ALL_CFG.filter(c => /depart 30L\/30R/.test(G.configById(c).name)).join() === MG.cfgs.join()
+        && MG.share > 0 && MG.share < 100, MG.cfgs.join() + ' share ' + MG.share);
+      const sweep = cfg => {
+        const out = [];
+        for (let seed = 1; seed <= 150; seed++)
+          G.gen({ seed, cfg, focus: 'free', pressure: 'routine', count: 10, arrivals: 2, deps: 8 })
+            .ac.filter(a => a.role === 'departure' && (a.dep || 'KMSP') === 'KMSP').forEach(a => out.push(a));
+        return out;
+      };
+      const s30 = sweep('30'), m30 = s30.filter(a => D.isMsp1(a.sid));
+      assert('in a 30 the generator draws MSP1, to all seven initial fixes, off 30L and 30R only, filing the fix',
+        m30.length > 0 && new Set(m30.map(a => a.sid)).size === 7
+        && m30.every(a => (a.depRwy === '30L' || a.depRwy === '30R') && a.route === D.MSP1_DEPS[a.sid].msp1.fix)
+        && new Set(m30.map(a => a.depRwy)).size === 2,
+        m30.length + ' of ' + s30.length + '; ' + Array.from(new Set(m30.map(a => a.sid + '/' + a.depRwy))).join());
+      assert('and it is a minority of the departures there, near the stated share',
+        m30.length / s30.length > MG.share / 200 && m30.length / s30.length < MG.share * 2 / 100,
+        (100 * m30.length / s30.length).toFixed(1) + ' in 100 against ' + MG.share);
+      const elsewhere = ['12', '12-17', '17-22', '4-35', '4', '22', '30/12'].filter(c => sweep(c).some(a => D.isMsp1(a.sid)));
+      assert('no configuration that departs anything but 30L/30R gets one — 30/12 departs the 12s',
+        elsewhere.length === 0 && sweep('30-17').some(a => D.isMsp1(a.sid)) && sweep('30-35').some(a => D.isMsp1(a.sid)),
+        elsewhere.join());
+      assert('a non-MSP1 departure never carries a runway from the generator, as before',
+        s30.filter(a => !D.isMsp1(a.sid)).every(a => !('depRwy' in a)));
+      /* the second stream: every strip that is not MSP1 is the strip the seed built before */
+      let moved = 0;
+      for (let seed = 1; seed <= 150; seed++) {
+        const a = G.gen({ seed, cfg: '30', count: 10, arrivals: 2, deps: 8 }).ac, b = G.gen({ seed, count: 10, arrivals: 2, deps: 8 }).ac;
+        a.forEach((x, i) => { if (!D.isMsp1(x.sid) && JSON.stringify(x) !== JSON.stringify(b[i])) moved++; });
+      }
+      assert('drawing MSP1 moves no other strip: the same seed builds the same drill around it', moved === 0, moved + ' strips moved');
+      const v = G.validate(G.gen({ seed: 3, cfg: '30', count: 20, arrivals: 0, deps: 20, overflights: 0, pressure: 'routine' }));
+      assert('a generated 30 drill carrying MSP1 validates with nothing said about MSP1',
+        v.errors.length === 0 && !v.warnings.some(w => /MSP1|Minneapolis One/.test(w)),
+        v.errors.concat(v.warnings.filter(w => /MSP1/.test(w))).join(' | '));
+    }
     /* the generator draws from all nine now, HTDSH1 and SNOWZ1 included */
     {
       const picked = {};
       for (let seed = 1; seed <= 40; seed++)
         /* HTDSH1 is drawn only in a 30s/17 (MSP ATCT 7110.26H 3-2-3), so the sweep takes both */
         globalThis.ddb.gen({ seed: seed, cfg: seed % 2 ? '30-17' : '12', focus: 'free', pressure: 'routine', count: 6, arrivals: 2, deps: 4 })
-          .ac.filter(a => a.role === 'departure').forEach(a => { picked[globalThis.DD.sidOf(a.sid)] = 1; });
+          /* MSP1 is not a coded SID, and since 2026-12-18 a 30-17 can draw it (issue #77, checked below) */
+          .ac.filter(a => a.role === 'departure' && !globalThis.DD.isMsp1(a.sid)).forEach(a => { picked[globalThis.DD.sidOf(a.sid)] = 1; });
       assert('the generator draws on all nine SIDs, the two with a Runway 17 segment among them',
         Object.keys(picked).sort().join() === globalThis.DD.SID_FIELDS.KMSP.slice().sort().join(), Object.keys(picked).sort().join());
     }

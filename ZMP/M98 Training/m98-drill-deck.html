@@ -5509,6 +5509,17 @@ function mixWords(m){
    the minority. Worked into whole strips by satSplit, so one strip is always an MSP one. */
 var FACILITY_SAT_SHARE=30;
 function satSplit(n){ return Math.floor(n*FACILITY_SAT_SHARE/100+0.5); }
+/* MSP1, the departure a turbojet with no SID gets (MSP ATCT 7110.26H 3-2-3.b, MSP-M98 LOA 9.e;
+   issue #77). The order gives it to 30L and 30R only, so the generator draws it only in the
+   configurations that depart them — 30, 30-17 and 30-35, the three whose CONFIGS line reads
+   "depart 30L/30R" (the harness ties the two together). A 30/12 departs the 12s, so it never
+   gets one. `share` is how many MSP departures in every hundred become MSP1 there: the
+   generator's own design, not a figure from any document, because no document says how many
+   jets at MSP file no SID. The draw comes off a second stream seeded from the same seed, so
+   the main stream is untouched and every seed builds the drill it always did apart from the
+   strips that become MSP1. */
+var MSP1_GEN={ cfgs:['30','30-17','30-35'], share:10 };
+function msp1Stream(seed){ return lcg(((seed|0)^0x4D535031)>>>0); }
 var PUSH_SHARE={ arrival:{a:75, d:15, o:10}, departure:{a:15, d:75, o:10} };
 var PUSH_VOL={ heavy:{count:30, pressure:'saturated'}, light:{count:8, pressure:'routine'} };
 function mkPush(field, lean, vol){
@@ -5708,6 +5719,7 @@ function gen(o){
     the same drill; past those, each one is released a pressure-spaced gap after
     the one before rather than all landing inside the same minute. */
  var depT=0;
+ var rnd9=msp1Stream(seed), msp1Cfg=(MSP1_GEN.cfgs.indexOf(o.cfg)>=0);
  for(var d=0; d<mixN.deps; d++){
   /* in a whole-facility push the satellites' departures are spread through the list, not
      bunched at the end, so both kinds are up from the first minutes */
@@ -5739,6 +5751,14 @@ function gen(o){
      pick, so every other configuration's seed builds the drill it always did
      unless it drew HTDSH1 */
   for(var swapTry=0; swapTry<50 && (DD.sidSwapFor(o.cfg, dsid, 'KMSP') || DD.sidSwapMisuse(o.cfg, dsid, 'KMSP')); swapTry++) dsid=pick(rnd,SIDS_GEN);
+  /* MSP1 off 30L or 30R, from its own stream (MSP1_GEN). Every FLEET type is a turbojet, which
+     is what the order gives it to. The strip states the runway, because MSP1 is a runway-bound
+     departure and validate warns on one that does not. */
+  var dRwy=null;
+  if(msp1Cfg && rnd9()<MSP1_GEN.share/100){
+   dsid=pick(rnd9, Object.keys(DD.MSP1_DEPS));
+   dRwy=pick(rnd9, DD.MSP1.rwys);
+  }
   ac.push({cs:dcs, type:ftd.t, role:'departure', rules:'IFR', radar:'established', from:'MSP tower', sid:dsid,
            route:DD.routeTextFor({role:'departure', sid:dsid}),
            fromStart:ri(rnd,2,7), alt:ri(rnd,40,60)*100, ias:250,
@@ -5746,6 +5766,7 @@ function gen(o){
            entryR:180, entryD:38, exitR:20, exitD:38,
            ckdIn:(d===0), altim:false,
            spawnAt:(d===0 ? 0 : (d<3 ? ri(rnd,30,90) : depT+ri(rnd,press.spawn[0],press.spawn[1])))});
+  if(dRwy) ac[ac.length-1].depRwy=dRwy;
   depT=Math.max(depT, ac[ac.length-1].spawnAt);
  }
  var ovfT=0;
@@ -7250,7 +7271,14 @@ window.ddbGenerate=function(){
  var ae=mixEl('arr'), auto=!(ae && ae.getAttribute && ae.getAttribute('data-auto')==='0');
  /* General: a push, nothing weighted, gates from the seat. Training issues: the focus and gates as chosen. */
  var general=(state.genMode==='general');
+ /* THE FRAME ON THE PAGE IS KEPT. Until 2026-12-18 this call passed no configuration and no
+    weather, so gen() fell back to its defaults and every drill off this button came back a
+    12s at 150/9 whatever was set — and the rules gen() keys on the configuration (the 30s/17
+    HTDSH swap, MSP1 off 30L/30R, issue #77) could never fire from the page. The weather goes
+    with the configuration because the configuration follows the wind (MSP-M98 LOA 9). */
+ var fr=draft||{};
  draft=gen({seed: seedRaw===''?null:parseInt(seedRaw,10),
+            cfg:fr.cfg, wind:fr.wind, ceil:fr.ceil, vis:fr.vis,
             focus:(general?'free':(g('ddb-focus')||'free')), push:(general?(PUSH[g('ddb-focus')]?g('ddb-focus'):state.genPush):undefined),
             mixGates:(general?generalGates():mixGates(g('ddb-mix'))),
             pressure:g('ddb-pressure')||'compressed', count:m.total,
@@ -7701,7 +7729,7 @@ function mount(){
 
 /* ---------- 17. Test surface ---------- */
 window.ddb = {
- state:state, gen:gen, genMix:genMix, PUSH:PUSH, pushMix:pushMix, generalGates:generalGates, STRIP_MAX:STRIP_MAX, validate:validate, saveDrill:saveDrill, deleteDrill:deleteDrill,
+ state:state, gen:gen, genMix:genMix, MSP1_GEN:MSP1_GEN, PUSH:PUSH, pushMix:pushMix, generalGates:generalGates, STRIP_MAX:STRIP_MAX, validate:validate, saveDrill:saveDrill, deleteDrill:deleteDrill,
  runDrill:runDrill, publish:publish, toScenario:toScenario, toCode:toCode, toMd:toMd,
  draftFromSim:draftFromSim, bank:bank, tallyFeed:tallyFeed, itemStats:itemStats,
  statusOf:statusOf, pertinence:pertinence, ranked:ranked, timing:TIMING,

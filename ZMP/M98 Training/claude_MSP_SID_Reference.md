@@ -381,8 +381,10 @@ MSP9 reaches it.
   route string. It takes **no gate and no scratchpad** (the gate table is tabled for every SID), and the
   spoken form is **"Minneapolis One"** (owner, 2026-10-28: the order's "Minneapolis Nine" with the briefing's
   number) — `claude_SID_TTS_Voicing.md` has no entry for it. The climb altitude is the trainee's, as for every departure. Tests: the MSP1 block of
-  `smoke-test.mjs`. **Not done:** the generator never draws MSP1, and radar vectors to the first filed
-  fix (the order's last fallback) are not modelled.
+  `smoke-test.mjs`. **The generator draws it since 2026-12-18 (issue #77)**, only in the
+  configurations that depart 30L/30R (30, 30-17, 30-35) and off one of those two runways; how many
+  in a hundred is the generator's own design (`MSP1_GEN.share`), not a figure from any document.
+  **Not done:** radar vectors to the first filed fix (the order's last fallback) are not modelled.
 - **Open on MSP1, for the owner:** how a controller says it on the frequency (the deck says
   "Minneapolis One"); whether 12L and 12R use anything like it (the order gives it
   to 30L and 30R only, and the deck refuses elsewhere); and the climb altitude it is assigned.
