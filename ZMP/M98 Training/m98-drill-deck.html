@@ -1327,9 +1327,9 @@ Object.keys(SID_FIELDS).forEach(function(icao){
    else. A satellite-bound aircraft is on a different procedure entirely.
 
      - The six RNAV gates — NITZR, BLUEM, TORGY, KKILR, MUSCL, BAINY — and the
-       conventional KASPR SEVEN serve KMSP only. RST tower enroute assigns
+       conventional KASPR EIGHT serve KMSP only. RST tower enroute assigns
        BLUEM and KASPR to turbojets landing MSP (claude_M98_RST_Reference.md).
-     - AGUDE FIVE from the east and ENCEE THREE from the west both terminate on
+     - AGUDE SIX from the east and ENCEE THREE from the west both terminate on
        the GEP VOR, and "GEP VOR is a shared hub — it feeds both MSP and the
        satellite fields; satellite arrivals funnel to GEP and get fanned out by
        destination" (claude_MSP_STAR_Reference.md). So those two reach any
@@ -1343,7 +1343,13 @@ Object.keys(SID_FIELDS).forEach(function(icao){
 
    `flies` marks the ones the engine actually has ladder geometry for. The
    satellite procedures are carried as data so a drill can be authored and
-   validated honestly; the engine still flies only the six MSP gates. */
+   validated honestly; the engine still flies only the six MSP gates.
+
+   The revision names are CIFP's. CIFP 260903, 261001 and 261029 code AGUDE6
+   and KASPR8; the LOAs and ZMP 7200.1O say only "the AGUDE STAR" and "the
+   KASPR STAR". Owner ruling 2026-12-18, issue #22: go with CIFP, as for
+   AANAH. AGUDE FIVE and KASPR SEVEN, carried until then, are kept as
+   superseded in claude_MSP_STAR_Reference.md. */
 var SAT_FIELDS = ['KANE','KFCM','KMIC','KSTP','KLVN'];
 var ARRIVALS = {
  NITZR:{serves:['KMSP'], kind:'RNAV', flies:true},
@@ -1352,11 +1358,11 @@ var ARRIVALS = {
  KKILR:{serves:['KMSP'], kind:'RNAV', flies:true},
  MUSCL:{serves:['KMSP'], kind:'RNAV', flies:true},
  BAINY:{serves:['KMSP'], kind:'RNAV', flies:true},
- KASPR:{serves:['KMSP'], kind:'conventional', rev:'KASPR SEVEN', flies:false,
+ KASPR:{serves:['KMSP'], kind:'conventional', rev:'KASPR EIGHT', flies:false,
         note:'RST tower enroute assigns KASPR to turbojets and fast turboprops landing MSP'},
  GEP:  {serves:['KMSP'].concat(SAT_FIELDS), kind:'conventional', rev:'GOPHER ONE', flies:false,
         note:'the shared hub — MSP jets cross OLLEE at 11,000, satellite traffic at 7,000, and 6,000 when MSP lands 17'},
- AGUDE:{serves:SAT_FIELDS.slice(), kind:'satellite', rev:'AGUDE FIVE', flies:false,
+ AGUDE:{serves:SAT_FIELDS.slice(), kind:'satellite', rev:'AGUDE SIX', flies:false,
         note:'from the east, terminates on the GEP VOR and fans out by destination — cross AGUDE 8,000 jets, 6,000 turboprops'},
  ENCEE:{serves:SAT_FIELDS.slice(), kind:'satellite', rev:'ENCEE THREE', flies:false,
         note:'from the west, terminates on the GEP VOR — cross RIXIE 8,000 jets, 7,000 turboprops'},
@@ -6582,7 +6588,8 @@ function acRowHtml(a,i){
    /* THE OPTION CARRIES AN EXPLICIT VALUE, and it has to. With none, an
       option's value is its own label text, so every arrival whose label is
       decorated — a revision name, or "(frame only)" — read back as
-      "KASPR — KASPR SEVEN (frame only)" instead of "KASPR". ddbSync stored
+      "KASPR — KASPR SEVEN (frame only)" (its name then; KASPR EIGHT since
+      2026-12-18, #22) instead of "KASPR". ddbSync stored
       that string as a.gate, nothing then matched it on the next render, no
       option came back selected, and the control SNAPPED BACK to the first
       arrival. Six of the sixteen could not be chosen at all: KASPR and GEP

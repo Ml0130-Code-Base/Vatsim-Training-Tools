@@ -224,13 +224,15 @@ On the **Runway 30/17** config, NITZR (WRSAW 11,000) and BLUEM (HHAMR 10,000) ar
 
 **Unrestricted (no crossing):** SAUGR · FARBO · KRISP · WOLVS · CONIA · DAHRL · GDNEE, plus the other lateral-only points. (HHAMR is now a gate crossing, not blank.)
 
-**GEP (GOPHER ONE) & KASPR (KASPR SEVEN)** — conventional, radar-vectored, "Expect" altitudes; hard crossings are the LOA Table 4 values above (jets OLLEE 11,000 / DELZY 10,000).
+**GEP (GOPHER ONE) & KASPR (KASPR EIGHT ‡‡)** — conventional, radar-vectored, "Expect" altitudes; hard crossings are the LOA Table 4 values above (jets OLLEE 11,000 / DELZY 10,000).
 
 **Satellite STARs (under Flying Cloud; low, under the shelf)** — *normal-config values = ZMP-M98 LOA Table 4; the 17/22 config uses the separate set above:*
-- **AGUDE FIVE** — cross AGUDE **8,000 jets / 6,000 turboprops** (matches Table 4).
+- **AGUDE SIX ‡‡** — cross AGUDE **8,000 jets / 6,000 turboprops** (matches Table 4).
 - **ENCEE THREE** — only crossing is RIXIE **8,000 jets / 7,000 turboprops** (matches LOA Table 4; the earlier 6,000 was a slip).
 - **TWOLF FOUR** — TRGET **cross 7,000** (LOA Table 4, jets & turboprops — the drill default with ZMP staffed; the plate shows a 7,000–8,000 window); KEWTY **5,000** (plate value, not in the LOA).
 - **17/22 config exception:** KKILR/WILDD arrivals are **prohibited entirely** (ZMP-M98 LOA 5.b(3)); AGUDE→**6,000 jets / 5,000 turboprops**, GEP OLLEE→**6,000 jets / 5,000 turboprops**, turboprops cross TWINZ 6,000; AGUDE same-airport stacks not authorized.
+
+> **‡‡ AGUDE SIX and KASPR EIGHT — settled by the owner, 2026-12-18 (issue #22).** **CIFP 260903, 261001 and 261029** all code `AGUDE6` (at KANE, KFCM, KMIC, KSTP and KLVN) and `KASPR8` (at KMSP). The ZMP-M98, M98-RST and ZMP-RST LOAs and ZMP 7200.1O say only *"the AGUDE STAR"* and *"the KASPR STAR"*, with no revision number, so CIFP is the only coded source. Owner ruling, 2026-12-18: go with CIFP, as for AANAH. **This document used to say AGUDE FIVE and KASPR SEVEN**; those are kept here as the superseded names rather than deleted. The legacy ZMP ATCSOP Rev 7 (`source-docs/txt/ZMP_ATCSOP_v7.txt`) says `KASPR3` and `GEP5`, so the revision numbers in this file had been an intermediate snapshot. Only the names changed: route, fixes and crossings are untouched.
 
 ## Full fix coordinates (as provided)
 
@@ -278,9 +280,9 @@ carried for them matches the CIFP waypoint record to **within 0.01 NM**. What th
   "7,000–8,000 window" the plate note above describes; the 7,000 the deck flies is the LOA Table 4 value.
   KEWTY is coded **5,000**. AGUDE and RIXIE carry **no** altitude in CIFP, so their 8,000/6,000 and
   8,000/7,000 are LOA Table 4's alone.
-- **The revision numbers disagree and are not resolved here:** CIFP says **AGUDE6** where this reference
-  says AGUDE FIVE, and **KASPR8** where it says KASPR SEVEN (ENCEE3, TWOLF4 and GEP1 agree). Plate and
-  coded revision may differ; which one the network files is an owner question.
+- **The revision numbers disagreed, and the owner settled it for CIFP on 2026-12-18 (issue #22):** CIFP
+  says **AGUDE6** where this reference said AGUDE FIVE, and **KASPR8** where it said KASPR SEVEN (ENCEE3,
+  TWOLF4 and GEP1 agree). This reference and the deck now carry AGUDE SIX and KASPR EIGHT; see ‡‡ above.
 - The headings after the last fix (AGUDE 265, ENCEE 060) are the coded vector legs and are not drawn.
 
 ## Notes

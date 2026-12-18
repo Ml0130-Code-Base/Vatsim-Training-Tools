@@ -1553,6 +1553,16 @@ try {
     assert('GOPHER ONE is drawn and carries no crossing, and it is not a flown procedure',
       globalThis.DD.SAT_DRAWN.GEP.every(p => p.at === undefined && p.atProp === undefined)
       && globalThis.DD.SAT_ROUTES.GEP === undefined && globalThis.DD.ARRIVALS.GEP.flies === false);
+    /* The revision names follow CIFP, by the owner's ruling of 2026-12-18 (issue #22):
+       CIFP 260903, 261001 and 261029 code AGUDE6 and KASPR8, and the LOAs give no
+       number. The deck said AGUDE FIVE and KASPR SEVEN until then. ENCEE3, TWOLF4 and
+       GEP1 always agreed and are pinned with them so the set cannot drift apart. */
+    {
+      const REV = { AGUDE: 'AGUDE SIX', KASPR: 'KASPR EIGHT', ENCEE: 'ENCEE THREE', TWOLF: 'TWOLF FOUR', GEP: 'GOPHER ONE' };
+      assert('each conventional and satellite STAR carries the revision CIFP codes — AGUDE SIX and KASPR EIGHT (owner ruling 2026-12-18)',
+        Object.keys(REV).every(k => globalThis.DD.ARRIVALS[k].rev === REV[k]),
+        Object.keys(REV).map(k => k + ':' + globalThis.DD.ARRIVALS[k].rev).join(' '));
+    }
     /* drawn: all STARs puts the satellite ladders and GOPHER ONE on the scope */
     globalThis.ddLayers('stars');
     const svg = scope();
