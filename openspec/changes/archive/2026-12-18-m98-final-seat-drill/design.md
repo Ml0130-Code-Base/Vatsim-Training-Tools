@@ -135,6 +135,9 @@ wrong here. In a Final drill, a "contact tower" transmission on an arrival is gr
   - switched outside 8 NM: flag, early;
   - still on frequency inside 6 NM: flag once, late;
   - still on frequency at the threshold: crit.
+  - *As built:* the flag for still being on frequency inside 6 NM fires only once the aircraft is
+    established on the final. From a downwind a straight line would call a switch late that the room
+    would not. A switch the trainee makes is graded on distance either way.
 - All of it is tagged `posthandoff`.
 - *Why 6 to 8 NM from the runway and not the FAF:* LOA 7 states the communications transfer as a
   distance from the runway. Its transfer of control (FAF for an instrument approach, the lateral
@@ -202,3 +205,20 @@ All four answered 2026-12-18, and folded in above:
 2. *Tower frequency*: a combined/split toggle (D4).
 3. *The end of the ladder*: it keeps flying (D3).
 4. *North and South together*: an option, one side or combined (D5).
+
+## Found while building
+
+Driving the page on 2026-12-18 turned up faults the plan did not foresee. Each is fixed and has a
+harness check unless it says otherwise.
+
+- The route-based in-trail check compared aircraft that had left their ladder at the point where they
+  left it, and called a loss of separation that was not there. It now skips anything on a heading, and
+  measures an arrival in delay turns straight-line.
+- An arrival off its ladder sped back up to 250. In a Final drill it now holds the speed it had. A
+  Feeder drill still speeds up; that was left alone and is not part of this change.
+- "Cleared ILS runway 12R approach, contact tower" read the runway's digits as a wrong frequency. The
+  frequency is now read from the switch clause only, in digits or spoken words.
+- The position panel still told a Final seat that it flies the feeder problem.
+- A drill built by hand from a Final seat, and one exported as scenario code, were not Final drills.
+- The Tower setting was not remembered across a reload, and the quick buttons offered to switch an
+  arrival to the Final already working it. Both were checked by driving the page only.
