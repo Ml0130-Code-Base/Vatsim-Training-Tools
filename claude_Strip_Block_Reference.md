@@ -224,25 +224,22 @@ deck that builds a drill out of strips, so a hand-built drill cannot be longer t
 
 ## 5. Ready-made contracts
 
-Procedure inventories per field, from **CIFP 260903** — see
-`claude_CIFP_Source_Reference.md` and the per-facility files. These are the `arrivals` and
-`departures` keys each deck's contract needs.
+**This section no longer carries a procedure inventory** (removed 2026-12-21, issue #81). The
+table that stood here was stamped CIFP 260903 and was a second copy of what each deck's
+procedures block holds, so it went stale every 28 days (invariant 5). Every deck that carries
+this block now fills its contract's `arrivals` and `departures` keys from its own procedures
+block, `PROCS.stripProcs('STAR')` and `PROCS.stripProcs('SID')`. That block is the copy a cycle
+roll regenerates, and it carries its own `CYCLE` stamp. For the per-field lists, read the deck's
+procedures block or its `claude_<FAC>_CIFP_Procedures.md`. For how the data is pulled and
+decoded, read `claude_CIFP_Source_Reference.md`.
 
-| Field | Arrivals | Departures |
-|---|---|---|
-| KMSP | BAINY4 BLUEM5 GEP1 KASPR8 KKILR4 MUSCL4 NITZR4 TORGY4 | COULT7 HSTIN6 KBREW2 LEINY6 MEDOW5 ORSKY3 RST1 SCHEP1 SLAYR4 SMERF7 WLSTN7 ZMBRO7 |
-| KORD | BENKY6 ERNNY8 ESSPO5 FYTTE7 JVL1 MADII7 SHAIN2 TRTLL6 VEECK5 WATSN4 WYNDE3 | **none coded** |
-| KMDW | ENDEE8 FISSK7 PANGG7 | **none coded** |
-| KSLC | BEARR5 BVL2 CARTR1 JAMMN5 JAZZZ1 LHO5 PITTT2 QWENN7 SKEES6 SPANE8 YUTES2 | ARCHZ1 CGULL1 DEZRT2 FFU9 RUGGD3 SEVYR3 SLC4 ZIONZ1 |
-| KBOI | BEWTE4 KOURT4 KYAAN4 SADYL4 SPUUD4 | BOI3 GOWEN4 |
-| KBZN | BGMAN1 EATZZ1 LOSST1 POWDA2 SUBKY1 | BGSKY2 BOBKT5 BZN6 HIA5 MEADO2 |
-| KOMA | AANDY2 HOWRY3 LANTK2 MARWI4 TIMMO1 | **none coded** |
-| KLNK, KAZO, KGRR, KMKG, KBTL, KBIV, KHLM, and the C90 satellites | **none coded** | **none coded** |
-
-**"None coded" is not "none exists."** CIFP codes what is codeable for RNAV; a radar-vector
-or conventional departure is outside it, and those fields plainly have departures. Under the
-contract those fields correctly offer no procedure and say so, which is the honest rendering
-of a gap rather than a silent one.
+**"None coded" is not "none exists."** A field with no coded procedure of a kind (O'Hare and
+Midway SIDs, the AZO fields, Hill Air Force Base) plainly has traffic of that kind. The reason is
+**not** that CIFP cannot carry it: ARINC 424 codes a radar-vectored departure as route type `T`,
+and CIFP uses it for SLC4 and BOI3 (root `CLAUDE.md` section 10.1,
+`claude_CIFP_Source_Reference.md` section 3.1). It means the procedure is not coded at that
+field. Under the contract such a field offers no procedure and says so. That shows the gap
+honestly instead of hiding it.
 
 **M98's own names differ from CIFP's.** The deck calls its arrivals `NITZR`, `BLUEM` and so on
 — the gate fix — where CIFP calls the procedure `NITZR4`. That is a real choice, not a
@@ -296,7 +293,9 @@ C90 and AZO scopes and jumps to Fly.
 
 Where a deck cannot answer a hook, the fallback was checked rather than assumed: AZO and S56
 render the bare distance box and no *fill from the procedure* button, because neither carries a
-ladder — AZO has no coded procedure at any field and S56 has no procedures block.
+ladder — AZO has no coded procedure at any field and S56 had no procedures block then. *(S56 has
+carried one since `203e643`, 2026-10-27, issue #3. This paragraph records the 2026-09-07 drive,
+not today's deck.)*
 
 ### Re-verified 2026-10-27, the fifty-strip ceiling
 
