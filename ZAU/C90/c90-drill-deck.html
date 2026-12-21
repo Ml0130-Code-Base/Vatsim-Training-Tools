@@ -825,8 +825,15 @@ function load(){
     if(raw){ var o=JSON.parse(raw); if(o&&o.notes) state=o; }
   }catch(e){ storageOk=false; }
 }
+/* Read, merge, write (issue #70): the weather reader keeps its pasted text under this same key, as wx,
+   and owns it. Writing the builder's state over the whole key erased it. */
 function save(){
-  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  try{
+    var o=null; try{ o=JSON.parse(localStorage.getItem(KEY)); }catch(e2){ o=null; }
+    if(!o || typeof o!=='object') o={};
+    for(var k in state){ if(k!=='wx') o[k]=state[k]; }
+    localStorage.setItem(KEY, JSON.stringify(o));
+  }
   catch(e){ storageOk=false; }
 }
 load();
@@ -1089,7 +1096,7 @@ function start(){
   }
 }
 window.ddb = {
-  state:state, addNote:addNote, notesFor:notesFor, toMd:toMd, page:page, save:save,
+  KEY:KEY, state:state, addNote:addNote, notesFor:notesFor, toMd:toMd, page:page, save:save,
   mountRailsIn:mountRailsIn,
   onFrame:function(){ /* the frame changed; nothing depends on it yet */ }
 };
@@ -1154,7 +1161,7 @@ if(!DECK){ return; }   /* deck absent — do nothing, per the block contract */
 /* C90 is the one facility that works TWO D-ATIS fields at once, with a
    different information letter and a different flow grammar on each. The
    picker is what makes that legible; each field keeps its own pasted text. */
-var STORE_KEY  = 'c90-drill-deck-v1';
+var STORE_KEY  = (window.ddb && window.ddb.KEY) || null;   /* the builder's key, typed once (issue #70) */
 var DATIS_URL  = 'https://atis.info/api/';
 var DATIS_NAME = 'atis.info';
 var FIELDS = [

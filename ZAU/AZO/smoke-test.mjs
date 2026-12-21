@@ -167,6 +167,8 @@ try {
   assert('the fly contract names this facility and its namespace', FF.id === 'AZO' && FF.ns === 'DD', FF.id + ' ' + FF.ns);
   assert('the fly block has something to fly: a published track, or at AZO an overflight', FL.haveProcs === true, String(FL.haveProcs));
   assert('the drill contract names this facility and its own storage key, never the builder\'s', globalThis.DRILL_FACILITY.id === 'AZO' && DR.KEY !== 'azo-drill-deck-v1' && DR.KEY === 'azo-drill-deck-fly-v1' && !/skeleton|shell|tier/i.test(DR.KEY), DR.KEY);
+  /* issue #70: the weather reader shares the builder's key, so the key is typed once and every writer merges */
+  assert('the storage key is typed once, and the builder merges rather than overwriting the weather reader\'s wx', html.split("'azo-drill-deck-v1'").length === 2 && /if\(k ?!== ?'wx'\)|o\.flow ?= ?state\.flow/.test(html));
   assert('the fly and drill blocks carry no network call - the D-ATIS and weather fetch stays the only one', ![blocks[iFly], blocks[iDrill]].some(b => /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon/.test(b)));
   assert('no standing item exists for the fly block to score against', NSO.STANDING.length === 0);
 

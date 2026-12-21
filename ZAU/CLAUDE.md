@@ -238,12 +238,12 @@ the owner's machine**, so the harness was run through the browser runner (a copy
 over local HTTP, which rewrites four lines of the `.mjs` for the browser and prints `SMOKE PASS: N checks
 passed.` That is the same check in another engine, not `node smoke-test.mjs`.
 
-- **C90 - 127 checks passed (2026-12-18; 109 before).** Seven blocks; 17 positions with unique frequencies, symbols and callsigns; the
+- **C90 - 128 checks passed (2026-12-21; 127 on 2026-12-18, 109 before; the new one is issue #70, the storage key typed once and the builder merging rather than overwriting the weather).** Seven blocks; 17 positions with unique frequencies, symbols and callsigns; the
   combining chain rooted at Z; 4 configurations, 4 MDW configurations and 4 Finals; 8 airports with null
   runway order; the slot states (gates, splits, handoff, ada, mva, zau and towers empty); the 35-point
   footprint under 15,000; CIFP 261001 (18 STAR and 27 SID records, 293 fixes, **O'Hare and Midway SID zero**);
   `STANDING` empty; the three page labels.
-- **AZO - 107 checks passed (2026-12-18; 96 before).** Eight blocks; the six West Wall positions and no `ownerOf`; the six East Wall
+- **AZO - 108 checks passed (2026-12-21; 107 on 2026-12-18, 96 before; the new one is issue #70, as at C90).** Eight blocks; the six West Wall positions and no `ownerOf`; the six East Wall
   neighbours (three without a frequency); the beacon conflict between the LOA and the SOP preserved; the
   boundary, TRSA, MVA, handoff and routes slots empty; the 32-point footprint under 10,000; **CIFP zero at
   every West Wall field**; `STANDING` empty.

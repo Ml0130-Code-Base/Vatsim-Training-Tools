@@ -754,7 +754,9 @@ var KEY='azo-drill-deck-v1';
 var state={entries:[], v:1};
 var storageOk=true;
 try{ var raw=localStorage.getItem(KEY); if(raw){ var o=JSON.parse(raw); if(o&&o.entries) state=o; } }catch(e){ storageOk=false; }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ storageOk=false; } }
+/* Read, merge, write (issue #70): the weather reader keeps its pasted text under this same key, as wx,
+   and owns it. Writing the builder's state over the whole key erased it. */
+function save(){ try{ var o=null; try{ o=JSON.parse(localStorage.getItem(KEY)); }catch(e2){ o=null; } if(!o || typeof o!=='object') o={}; for(var k in state){ if(k!=='wx') o[k]=state[k]; } localStorage.setItem(KEY, JSON.stringify(o)); }catch(e){ storageOk=false; } }
 function stamp(){
   var d=new Date();
   function p(n){ return (n<10?'0':'')+n; }
@@ -869,7 +871,7 @@ function start(){
     if(el) el.innerHTML='<div class="ddb-room">Local storage is not available here, so the log lives only until the page is closed. Copy it as Markdown before you leave.</div>'+el.innerHTML;
   }
 }
-window.ddb={state:state, toMd:toMd, page:page, save:save};
+window.ddb={KEY:KEY, state:state, toMd:toMd, page:page, save:save};
 if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', start); }
 else { start(); }
 })();
@@ -936,7 +938,7 @@ if(!DECK){ return; }   /* deck absent — do nothing, per the block contract */
    KHLM HAS NO REPORTING STATION AT ALL. api.weather.gov answers 404 for
    Park Township, checked 2026-09-04, so the fetch tells you that rather
    than failing vaguely. The other five all return an observation. */
-var STORE_KEY  = 'azo-drill-deck-v1';
+var STORE_KEY  = (window.ddb && window.ddb.KEY) || null;   /* the builder's key, typed once (issue #70) */
 var DATIS_URL  = 'https://atis.info/api/';
 var DATIS_NAME = 'atis.info';
 var FIELDS = [
