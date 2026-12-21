@@ -2372,7 +2372,7 @@ else { mount(); }
    belong to KSLC and KTVY alike. A flat map would silently lose one.
 
    Procedure inventory is DERIVED from the PUBLISHED PROCEDURES block
-   above - CIFP 261001, see that block and the facility's
+   above, at the cycle its CYCLE names; see that block and the facility's
    claude_*_CIFP_Procedures.md. Cycle 261029 renames CARTR1, PITTT2,
    SKEES6 and YUTES2 to CARTR2, PITTT3, SKEES7 and YUTES3 from
    2026-10-29 (issue #65). flies:true throughout: the fly block flies
@@ -3480,7 +3480,7 @@ function invSection(){
  return '<section class="panel ' + P + '-sec" id="mod-s56inv" data-note="inventory">'
   + '<h2>Fields and procedures</h2>'
   + '<p class="' + P + '-dim">The eight fields of <b>SOP Table 2-3-7</b>, and everything '
-  + 'CIFP 261001 publishes at each. <b>PA</b> is that table\'s practice-approach scratchpad '
+  + 'CIFP ' + esc((((window.ZLC && window.ZLC.facility === 'S56' ? window.ZLC : null)) || {}).CIFP_CYCLE) + ' publishes at each. <b>PA</b> is that table\'s practice-approach scratchpad '
   + 'letter &mdash; a character, not a sector. <b>Hill Air Force Base carries no coded '
   + 'procedure at all</b>: CIFP has no SID, STAR or approach for it and no TACAN approach '
   + 'anywhere in the cycle, so the HI-ILS and HI-TACAN that 3-3-3a makes Hart approve have to '
@@ -3500,7 +3500,7 @@ function section(){
   + 'The field list is this facility\'s and nothing else, so a strip for another facility cannot '
   + 'be built; anything that arrives another way — a stored drill, a pasted scenario — is named '
   + 'and refused below rather than silently dropped. '
-  + 'Procedure inventory from CIFP 261001.</p>'
+  + ((((window.ZLC && window.ZLC.facility === 'S56' ? window.ZLC : null)) || {}).CIFP_CYCLE ? 'Procedure inventory from CIFP ' + esc((((window.ZLC && window.ZLC.facility === 'S56' ? window.ZLC : null)) || {}).CIFP_CYCLE) + '.' : 'No procedure inventory is loaded.') + '</p>'
   + '<div style="margin:10px 0;"><button class="' + P + '-btn" onclick="' + P + 'Add()">add a strip</button></div>'
   + '<div id="' + P + '-rows"></div>'
   + '</section>';
@@ -5270,7 +5270,7 @@ window.DRILL_FACILITY = {
   Z.SECTORS.forEach(function(s){ Object.keys(s.blocks || {}).forEach(function(k){ s.blocks[k].forEach(function(b){ if(b.c > top) top = b.c; }); }); });
   return top ? {ft:top * 100, src:Z.CREDIT.project + ', ' + Z.CREDIT.dataset + ', ' + Z.CREDIT.commit + ', ' + Z.CREDIT.licence + '. It is the top of the highest block any S56 sector carries; the ceiling over any one point depends on the sector and the flow, and is often lower.'} : null;
  },
- note:'The generator draws only on the CIFP 261001 procedures this deck carries, across seven of the eight fields, and lands and departs on the runways the flow in force names. SLC4 is a radar-vectored SID with no fix, so it is flown as a straight stand-in line to a charted exit fix of the other SIDs at that field, and Hill Air Force Base has no coded procedure, so no strip is built for it. The order does not split arrivals from departures by flow, so none is claimed. Nothing is graded.'
+ note:'The generator draws only on the CIFP procedures this deck carries, across seven of the eight fields, and lands and departs on the runways the flow in force names. SLC4 is a radar-vectored SID with no fix, so it is flown as a straight stand-in line to a charted exit fix of the other SIDs at that field, and Hill Air Force Base has no coded procedure, so no strip is built for it. The order does not split arrivals from departures by flow, so none is claimed. Nothing is graded.'
 };
 })();
 /* ================================================================
