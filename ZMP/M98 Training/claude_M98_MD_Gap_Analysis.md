@@ -211,7 +211,7 @@ The markdown layer pulls §6-3-1 (dispersal tracks) and the 2-5-1 runway-crossin
 3. **DWN lives on as a label:** the ZMP-M98 LOA reroutes satellite DWN-SID traffic via INUNE GENEO DKOTA (captured in the markdown), yet the MSP tower order (5-2-2, crossover rules) and MSP-M98 LOA §11 still group "LEINY, **DWN**, SMERF" for taxi/one-fix purposes. Treat DWN as a legacy fix-group label at the tower level, not an assignable SID.
 4. **"50 NM" vs. 60 NM:** the session-1 note says departures filed above 9,000 must be established "prior to 50 NM"; the LOA says **join within 60 NM**. The SID reference already documents this as trap #1 — no action, just confirming the sources agree with the markdown's resolution.
 5. **Tool-version drift:** the project's copy of `m98-training-review.html` opens with "Six issues, seven sessions" — it predates the gate quick-reference/GATE-module version described elsewhere. The configuration map viewer isn't attached to the project at all. If the project is meant to hold current tooling, both need a refresh.
-6. **Memory-only knowledge:** the corrected M98 lateral boundary (the nine-point MSP radial/DME ring, including the MSP338039 correction) exists only in conversation memory — no markdown file carries it. If the markdown layer is the canonical reference set, it should land in the STAR or Configuration reference.
+6. **Memory-only knowledge:** the corrected M98 lateral boundary (the nine-point MSP radial/DME ring, including the MSP338039 correction) exists only in conversation memory — no markdown file carries it. If the markdown layer is the canonical reference set, it should land in the STAR or Configuration reference. **Closed since:** `claude_M98_Airspace_Boundary.md` carries it.
 7. **Which SID is preferred off Runway 17 — OPEN, no document says (added 2026-10-22, owner).** HTDSH1 and SNOWZ1 are both valid off every runway and both fly the same coded segment off 17 — heading 169.5 to RUBRB at or above 3,500, then vectors to join (owner ruling 2026-10-18; CIFP 261029 `RW17` records of both). **The owner expects HTDSH1 to be the preferred of the two when departing 17**, as a feeling and not a source: nothing in the current SOP, tower order or LOAs ranks them, and the updated SOP and LOA for the 2026-10-29 set have not been published, so it cannot be confirmed or refuted from the document set. **Until it is, the deck prefers nothing** — the generator draws every SID alike, the builder offers both, and no grading rule favours either. It settles when the updated M98 SOP, MSP-M98 LOA or ZMP-M98 LOA publishes a preference (or the owner has it confirmed by the facility). The deck shows the question beside the SID picker on a strip departing 17.
 
     **Update 2026-10-28 — the vZMP PBN Phase II briefing (owner-supplied; `claude_M98_PBN_Phase_II_Reference.md`) reframes this and does not close it.** It says **HTDSH replaces ZMBRO and TOTTZ on a 30s/17**, and that on a 12s/17 SNUPE, ZMBRO and TOTTZ stay separate and go on headings, while **SNOWZ replaces ORSKY and SCHEP** (briefing p.6, p.12, p.14, p.16). So the two are not alternatives for one aircraft: the direction of flight and the configuration choose. **Still unsaid:** whether HTDSH is used in any configuration but a 30s/17, and which SID a given southwest or eastbound aircraft gets in a configuration the briefing does not name. The owner's expectation that HTDSH1 is preferred stands as a feeling; the briefing neither supports nor refutes it. The deck still prefers neither.
@@ -255,9 +255,8 @@ The items above stay as written; this is what moved.
 
 ## Where these get folded in
 
-Six folds, each into a file that already exists, are **issue #28**. This file keeps the gaps and
-their citations; the intention to close them lives where it can be closed (root `CLAUDE.md`
-section 14).
+Six folds, each into a file that already exists, were **issue #28**, now closed. This file keeps the gaps
+and their citations; work still open lives in the issue tracker (root `CLAUDE.md` section 14).
 
 Item 5 above is already done — the MIC inventory is corrected to Runway 14/32 plus parallel
 6L/24R and 6R/24L everywhere it appears.

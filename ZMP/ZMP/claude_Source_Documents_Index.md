@@ -70,7 +70,9 @@ It also **disagrees with 7200.1O on four sector frequencies** (13, 22, 24, 25). 
 
 ## Not pulled
 
-The docs page also carries the M98 and RST facility documents — `M98 7110.26A`, `MSP ATCT 7110.26G`, the `MSP-M98 LOA`, `M98-RST LOA`, the M98 satellite tower orders and charts. **Those are already pulled and extracted in `../M98 Training/source-docs/`** and are not duplicated here. The R90-side documents are in `../R90/source-docs/`.
+**`LOA_ZMP_M98.pdf` here is superseded:** a new ZMP–M98 LOA took effect 2026-11-01 and is held in `../M98 Training/source-docs/`, with the comparison in `../M98 Training/claude_ZMP_Reference.md`.
+
+The docs page also carries the M98 and RST facility documents — `M98 7110.26B`, `MSP ATCT 7110.26H`, the `MSP-M98 LOA`, `M98-RST LOA`, the M98 satellite tower orders and charts. **Those are already pulled and extracted in `../M98 Training/source-docs/`** and are not duplicated here. The R90-side documents are in `../R90/source-docs/`.
 
 Also not pulled: the tower orders for the ZMP underlying towers (STC, CWA, EAU, GRI, LSE, TVC, SAW), the DSM/ALO, GRB/ATW, DLH, BIS, FAR, SUX and FSD tower orders, and the `vATIS 4_1 - ZMP.zip` facility file. Pull those if the scope widens.
 

@@ -43,7 +43,7 @@ The `PRIOR` array in the Drill Builder block mirrors these entries: each carries
 
 Two things have to exist first, and neither does yet:
 
-1. **A traffic model.** `CLAUDE.md` roadmap item 2 — and item 1, sector boundaries, blocks it. The first drills will therefore be procedural rather than flown: AIT and Data Block Coordination condition-checking (roadmap item 3), which needs no geometry.
+1. **A traffic model.** Issue #36, blocked by the sector boundaries (#35). The first drills will therefore be procedural rather than flown: AIT and Data Block Coordination condition-checking (#37), which needs no geometry.
 2. **Standing items**, which come from `claude_ZMP_OJT_Session_Review.md`, which needs a session. Until then a drill can be logged but it cannot be scored against items, because there are none.
 
 That ordering is deliberate. Logging drills against invented items would corrupt the ledger permanently — the tallies would carry weight they never earned.

@@ -2,7 +2,7 @@
 
 > **Citations to M98 7110.26A, MSP ATCT 7110.26G and the March 2026 LOAs in this file are the superseded editions** (replaced 2026-11-01 by 7110.26B, 7110.26H and the November LOAs). Check `claude_M98_SOP_Reference.md` and `claude_MSP_Tower_Reference.md` for what changed before quoting a paragraph number from here.
 
-Companion to `claude/MSP_SID_Reference.md`. Built from Michael's lat/long fix data; positions are great-circle from the MSP VOR (N44 53.79 / W093 14.19). FOR SIMULATION USE.
+Companion to `claude_MSP_SID_Reference.md`. Built from Michael's lat/long fix data; positions are great-circle from the MSP VOR (N44 53.79 / W093 14.19). FOR SIMULATION USE.
 
 ## Source self-check — LOAs + SOP (read before quoting a number in a drill)
 
@@ -289,7 +289,7 @@ carried for them matches the CIFP waypoint record to **within 0.01 NM**. What th
 
 - **BAINY and GOLLF are co-located** — same geographic point (N45 45.22 / W093 41.97), two names for two different arrival flows (a sequencing construct, not a geography one). Confirmed by Michael; not a data error.
 - Rendered in the persisted artifact **"M98 / MSP Master Flow Map"** — arrivals by cornerpost, SIDs by ZMP sector, finals, and 5/9/10 wedges. Layers toggle; arrivals also filter by landing runway (each runway shows only its feeding streams + that final). Finals are tied to Arrivals, Sectors to Departures. The Satellite filter shows the satellite STARs + the five satellite fields + MSP, with no finals.
-- Voicing: STAR/fix names spoken as written unless a phonetic is given; SID phonetics live in `claude/SID_TTS_Voicing.md`.
+- Voicing: STAR/fix names spoken as written unless a phonetic is given; SID phonetics live in `claude_SID_TTS_Voicing.md`.
 
 ## M98 lateral boundary — authoritative ring (corrected 2026-08-30)
 

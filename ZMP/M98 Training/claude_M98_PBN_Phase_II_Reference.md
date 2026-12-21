@@ -146,8 +146,9 @@ Q934 PONCT JFUND2 KBOS` — i.e. the SID and its transition written as two words
 ## 7. Things the briefing implies that other references still carry
 
 - **Area F is eliminated** (30s/17). The deck's landline catalogue has an **Area F case gated on the 30/17**
-  (M98 7110.26A Chapter 3, issue #25) and the SOP reference names Area F in 3-2. **Both stay as written until the
-  SOP is revised.**
+  (M98 7110.26A Chapter 3, issue #25) and the SOP reference names Area F in 3-2. **Both stay as written.** The
+  SOP was revised on 2026-11-01 and is inconsistent with itself: 3-2 c still authorises Area F while the
+  paragraph and diagrams that defined it are deleted (`claude_M98_MD_Gap_Analysis.md`, update of 2026-11-08).
 - **NITZR and BLUEM descend via in a 30s/17.** Whether that moves the 4-4c handoff altitudes or floors for that
   configuration is not stated.
 - **RNAV Y approaches to 30L need no MSP coordination.** Not in any reference the deck reads.

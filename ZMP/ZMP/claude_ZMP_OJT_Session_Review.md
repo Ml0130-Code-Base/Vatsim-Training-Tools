@@ -65,7 +65,7 @@ Drawn from the procedures with hard, checkable conditions (`claude_ZMP_SOP_Refer
 - **Weather, NOTAMs and TMU** — CWAs, deviation handling, gate holds and ground stops.
 - **Military and special-use airspace.**
 
-The first three are the roadmap's first grading target because they are deterministic and need no geometry (`CLAUDE.md`, Roadmap item 3).
+The first three are the first grading target because they are deterministic and need no geometry (issue #37).
 
 ---
 

@@ -179,6 +179,10 @@ Encoded as `TRAINING_SPLIT` and `trainingSeatOwning(n)` in the Sector Deck block
 
 **Owner-supplied correction, 2026-09-01: M98's departures are organised into *gates*, and a gate consists of several SIDs.** Confirmed in the source: **M98 7110.26A** gives the gate table outright, as the first letter of scratchpad #1.
 
+> **Superseded 2026-11-01.** M98 7110.26B 3-3 a(2) drops the letter-plus-altitude form: scratchpad #1 now
+> carries a three-letter gate code, listed per SID in MSP-M98 LOA 5.b Table 1
+> (`../M98 Training/claude_MSP_SID_Reference.md`). The table and example below are 7110.26A's.
+
 | Letter | Gate | Letter | Gate |
 |---|---|---|---|
 | **E** | EAU | **R** | RST |

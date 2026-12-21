@@ -50,7 +50,7 @@ That last one has no M98 equivalent and it is the single most distinctive thing 
 
 ## Before the first entry
 
-1. **A traffic model** needs the RADAR Final boundary, and every R90 boundary is a picture (`CLAUDE.md` roadmap item 1). The first drills will be procedural: scratchpad-encoded approach clearances (roadmap item 3) and the STAR-gap departure heading bands (item 4), both of which need no geometry.
+1. **A traffic model** needs the RADAR Final boundary, and every R90 boundary is a picture (issue #29). The first drills will be procedural: scratchpad-encoded approach clearances (#31) and the STAR-gap departure heading bands (#32), both of which need no geometry.
 2. **Standing items** come from `claude_R90_OJT_Session_Review.md`, which needs a session.
 
 Logging drills against invented items would corrupt the ledger permanently.

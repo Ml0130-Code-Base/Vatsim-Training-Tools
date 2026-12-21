@@ -69,7 +69,7 @@ Single-file, offline-first HTML training tools for a VATSIM virtual air traffic 
 - **Missed approach instructions** (OMA 5.c.6, LNK 6.a.5): **OMA north profile 3,000 heading 360; south profile 3,000 heading 140. LNK north heading 300/030 at 3,000; south heading 210/140 at 3,000.** On the R90 side the missed approach is expressed as a **scratchpad termination letter**, not a heading: `E` miss to East (124.5), `W` miss to West (135.875), `V` miss to OVR (124.5), `P` published miss (124.5) — and **all missed approaches go to 135.875 when Radar East is not open** (R90 3-10).
 - **Flow selection is wind-driven and both towers prefer north when it is calm** (OMA 5.c.2, LNK 6.a.3): **OMA** winds **under 5 kt** → north profile preferred; **5 kt or more** → the profile most closely aligned with the wind. **LNK** calm → north configuration; **6 kt or more** → most closely aligned. Local Control selects, and at LNK explicitly notifies the TRACON.
 - **A runway alone in the scratchpad means a visual approach to that runway** (R90 3-10) — the approach letter's *absence* is the encoding. At OMA the visual set is `32L, 32R, R36, R18, 14R, 14L`. This is a terminal-automation idiom with no M98 analogue and it is a strong first drill target.
-- **The STARs are named but their geometry is a picture.** The ZMP-R90 LOA names **LANTK, MARWI, TIMMO, HOWRY** and **AANDY** (AANDY, with TIMMO, replaced the Sioux City / Pawnee City arrivals per the LOA's own Attachment B footnote). **Attachment B is an image**: no fixes, no crossing restrictions, and AANDY's position relative to the others is unrecoverable from text.
+- **The STARs are named but their geometry is a picture.** The ZMP-R90 LOA names **LANTK, MARWI, TIMMO, HOWRY** and **AANDY** (AANDY, with TIMMO, replaced the Sioux City / Pawnee City arrivals per the LOA's own Attachment B footnote). **Attachment B is an image**: no fixes, no crossing restrictions, and AANDY's position relative to the others is unrecoverable from the LOA. **CIFP supplies what the image withholds** — see *CIFP* below.
 - **The STAR window is a clock, not a condition (ZMP-R90 LOA 4.b.2.a): 0730–2130 local, Monday through Friday, all aircraft at or above 16,000 landing OMA or OFF must be assigned a STAR.** Outside that window the STARs are "off" and **all R90 aircraft must be on course** (4.d.6).
 - **Arrival delivery altitudes (ZMP-R90 LOA 4.b):** STAR arrivals **level at or descending to 16,000**, or **17,000 stacked**. Arrivals routed over **SUX/MZEEE** level or descending to **11,000**. Non-STAR arrivals must be direct destination or a destination approach fix — over East/West at or descending to **16,000** or level at or below **15,000**, over LNK at or descending to **11,000** or level below **11,000**. **R90 accepting a handoff of an aircraft in level flight constitutes approval of an inappropriate altitude for direction of flight** — a rule with real teeth.
 - **R90 has control on all arrivals at or below FL230 for descent and turns up to 30° on initial contact**, provided the aircraft will not enter another controller's airspace (LOA 4.b.2.d and 4.b.3.c). **ZMP-assigned speeds on STAR inbounds need no coordination with R90** (4.b.2.e).
@@ -84,7 +84,7 @@ Single-file, offline-first HTML training tools for a VATSIM virtual air traffic 
 ## Architecture rules (non-negotiable)
 
 1. **Single file, no build step, no dependencies, offline-first.** Vanilla JS; the Google Fonts link is the only external reference and the page works without it. Any network call must be optional by construction with a paste path that always works.
-2. **Additive extension pattern.** Every `<script>` is an extension block in dependency order: Radar Deck, then Drill Builder. Markup outside the blocks is chrome only.
+2. **Additive extension pattern.** Every `<script>` is an extension block in dependency order: Radar Deck, then Drill Builder, then the six listed under *Repository layout*. Markup outside the blocks is chrome only.
 3. **One copy of every operational number, and the namespace is `RD`.** The Radar Deck exposes `window.RD`; the builder reads it and returns early if absent. **Do not use `DD` here** — M98 owns it, and R90 and M98 are similar enough that a paste-merge binding the wrong engine would be genuinely hard to spot.
 4. **Design system:** the M98 CSS custom properties verbatim. New classes namespaced `rd-`.
 5. **Interface language:** full terminology, sentence case. Known domain abbreviations (TRACON, STARS, PACP, LOA, SOP, STAR, MVA, and the STARS position letters) are fine.
@@ -93,7 +93,7 @@ Single-file, offline-first HTML training tools for a VATSIM virtual air traffic 
 
 ## Radar Deck engine map (first script block)
 
-**Status: shell.** Data spine and mount only; no traffic model.
+**Status: shell.** Data spine and mount only; no traffic model in this block (the player is block 7).
 
 Present — `POSITIONS` (the six, with frequency, STARS ID, callsign), `AIRPORTS` (OMA/OFF/LNK/CBF/MLE with the runway inventories that are stated and explicit nulls where they are not), `CEILING` (15,000 East/West, 10,000 LNK), `STARS_LIST` (the five named arrivals, geometry marked absent), `STAR_WINDOW` (0730–2130 local Mon–Fri), `ARRIVAL_ALTS` (the LOA 4.b delivery altitudes), `DEP_ALTS` and `DEP_HEADINGS` (OMA and LNK, by flow and type), `MISSED` (tower instructions and the R90 scratchpad terminations), `SCRATCHPAD` (the 3-10 encoding tables), `HEADING_BANDS` (the five STAR-gap bands with their exceptions), `CONTROL_FOR` (both directions of the LOA grants), `FLOW_RULE` (the two wind thresholds), plus `rdPosition(id)`, `rdCeilingOver(area)`, `rdRunwaysAt(apt)`, `fmtAlt`, `log`, `logHtml` and the `RD.hooks` array.
 
@@ -127,10 +127,10 @@ City and Boise. It codes no SID of any type at either R90 field. Corrected 2026-
 `claude_CIFP_Source_Reference.md` §3.1. `STARS_LIST` in the deck was already the five names; it
 is now backed by the ladders.
 
-**This changes nothing about roadmap item 1.** CIFP is procedures, not airspace. Not one R90
+**This changes nothing about the boundaries (issue #29).** CIFP is procedures, not airspace. Not one R90
 sector boundary is described in words anywhere, the STARs do not imply one, and the deck still
-asserts nothing spatial. What it does change is that items 3 and 4 — the scratchpad drill and
-the STAR-gap heading bands — can now name real fixes with real crossing altitudes instead of
+asserts nothing spatial. What it does change is that the scratchpad drill (#31) and
+the STAR-gap heading bands (#32) can now name real fixes with real crossing altitudes instead of
 bare identifiers.
 
 **`flies` is true since 2026-10-27, and the strip row says it.** The fly block (block 7) flies each STAR's published track straight between fixes, with the published crossings and speeds and nothing else. The strip contract is derived from the procedures block rather than hand-typed; `flies` (the engine can fly it) and `track` (the ladder is carried) are different claims and the row labels them differently. A drill with a defaulted transition is flown on the first transition alphabetically unless the *Flown on* panel names one.
@@ -152,10 +152,11 @@ is an intention and belongs somewhere it can be closed.
 
 **#31 and #32 are the two that can start today.** Both sit entirely inside the text half of the
 document set, which is why they were chosen.
+
 ### Operators by field (2026-10-28, issue #76)
 
 R90's drill contract carries one operator table, KOMA, from the owner's Wikipedia printout (`claude_R90_Operators_Reference.md`, which wins on a disagreement); the generator draws a callsign at Eppley from it and every other R90 field stays on the flat list of twelve carriers, with the panel saying so. The printout holds the passenger table only, so Eppley cargo, charter and general aviation are unknown, not empty. MSP's printout is a record in `../M98 Training/claude_MSP_Operators_Reference.md`; the M98 deck keeps its own fleet and does not read it.
 
 ## Session hygiene
 
-Commit after each completed subtask. Long sessions: `/clear` and let this file re-anchor context. When aviation data is involved, cite which reference file and which paragraph the number came from in the commit message. **One commit touches one ARTCC:** anything under `ZMP/` may share a commit — M98, R90 and ZMP Center together — and nothing under `ZAU/` or `ZLC/` may join it. Root `CLAUDE.md` §14.
+Commit after each completed subtask. Long sessions: `/clear` and let this file re-anchor context. When aviation data is involved, cite which reference file and which paragraph the number came from in the commit message. **One commit touches one ARTCC:** anything under `ZMP/` may share a commit — M98, R90 and ZMP Center together — and nothing under `ZAU/`, `ZLC/` or `ZID/` may join it. Root `CLAUDE.md` §14.

@@ -71,7 +71,7 @@ Filenames on the site contain spaces and must be percent-encoded or the request 
 curl -sSL -o "source-docs/R90_Order_7220_10B.pdf" "https://minniecenter.org/file/R90_Order_7220_10A.pdf"
 ```
 
-**Note the stale filename**: the site serves 7220.10B CHG 2 from a URL that still says `10A`. **Trust the title inside the document, not the URL.** The other four:
+**Note the stale filename**: the site serves 7220.10B CHG 2 from a URL that still says `10A`. **Trust the title inside the document, not the URL.** Three of the others:
 
 ```bash
 curl -sSL -o "source-docs/OMA_ATCT_7110_4A.pdf" "https://minniecenter.org/file/OMA_ATCT_7110_4A.pdf"

@@ -97,6 +97,9 @@ the row above are the de-shifted reading and are **LOW CONFIDENCE**; the verbati
 
 ### 3.1 ZMP / M98 — `LOA_ZMP_M98.txt`, EFFECTIVE March 31, 2026
 
+> **Superseded 2026-11-01.** A new ZMP–M98 LOA is in effect; what changed is in
+> `../M98 Training/claude_ZMP_Reference.md`. This section transcribes the March edition as written.
+
 **Numbering anomaly (important for citing):** after paragraph 4.g the document restarts at
 "**(5) RUNWAY 17-22 LANDING CONFIGURATION PROCEDURES**" at the top indent level, then continues
 "5. MIDNIGHT OPERATIONS", "6. ATTACHMENTS". Also, inside 4.g.(3) the sub-letters run

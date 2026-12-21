@@ -1,10 +1,10 @@
 # MSP SID Reference (Departures)
 
-> **This file and the deck carry the SID set that takes effect on 2026-10-29 — CIFP 261029 — and
-> carry it EARLY, by the owner's choice** (2026-10-14: *"since CIFP did have the new SIDs let's
+> **This file and the deck carry the SID set in effect since 2026-10-29 — CIFP 261029.** It was
+> carried early from 2026-10-14, by the owner's choice (*"since CIFP did have the new SIDs let's
 > update everything for M98 so that data is live so I can start learning how the new SIDs
-> flow"*). **Until 2026-10-29 the network still files the retired set** — recorded at the end of
-> this file — and the deck says so in a banner on every page until the day. Issue #61.
+> flow"*), behind a banner that came down on the day. The set it replaced is recorded at the end of
+> this file. Issue #61, closed.
 >
 > **The departure gates are no longer tabled (2026-11-08).** The MSP-M98 LOA of 2026-11-01 carries **Table 1,
 > Standard Instrument Departure Gates** — a three-letter scratchpad and a gate name per SID — and M98 7110.26B
@@ -15,6 +15,10 @@
 > 2026-10-14). The tables below still list every fix to 80 NM; the rest are named, not plotted.
 
 ## Source self-check — LOAs + SOP + plates (read before quoting a routing/altitude in a drill)
+
+> **The §6-3-1 and §6-3-2 citations to the tower order in this file are to 7110.26G, superseded 2026-11-01.** In
+> 7110.26H, §6-3-1 is *Split Local Control Procedures* (heading ranges per Local Control position), and the
+> per-fix dispersal tracks are MSP-M98 LOA 9.e.5. Check the paragraph in `source-docs/txt/` before quoting it.
 
 This doc is a convenience layer over the SID plates + LOAs + SOP. Before asserting a routing, join fix, or altitude as fact, confirm against the governing source and name it:
 
@@ -169,7 +173,7 @@ revision number is said as a word: *BITEZ ONE departure*.
 - **MIC has no SIDs** in either cycle — MIC IFR departures are **radar-vectored** (tower/CD assigns heading + altitude; satellite/departure works the climb-out). (Michael, stated.)
 - **LVN** has no SID in CIFP 261029 either; the outlying fields are not specified — confirm before assuming.
 - **The owner's rule for the retired set** — *STP, ANE and FCM may fly the MSP SIDs except LEINY* —
-  **does not carry over**, and the new set needs it restated (issue #61). (It already disagreed
+  **does not carry over**, and it has not been restated for the new set. (It already disagreed
   with CIFP once: 260903 coded SMERF at MSP only.)
 - **The deck flies a satellite departure** (issue #67, 2026-10-22): the track starts at the field and
   runs the coded fixes — identical at the three fields, route types 5 and 6 only, so **no runway

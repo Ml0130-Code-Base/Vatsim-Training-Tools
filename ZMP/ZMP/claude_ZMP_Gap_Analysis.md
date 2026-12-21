@@ -95,4 +95,4 @@ Work that is available in the documents and simply has not been walked yet.
 - **All six centre LOAs and all ten TRACON LOAs**, extracted.
 - **The en route strip-marking order**, though 7200.1O operates stripless and the strip order is ATCT-scoped.
 
-**Roadmap item 3 in `CLAUDE.md` — AIT and Data Block Coordination as gradeable objects — was chosen because it sits entirely inside this list.** Those two procedures can be drilled today, with no geometry at all.
+**Issue #37 — AIT and Data Block Coordination as gradeable objects — was chosen because it sits entirely inside this list.** Those two procedures can be drilled today, with no geometry at all.

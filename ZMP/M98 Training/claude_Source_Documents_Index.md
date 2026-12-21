@@ -37,7 +37,7 @@ are clean, so re-download rather than trusting an old local copy.
 | `ZMP_ATCSOP_v7.pdf` | ZMP ATCSOP Rev 7 (legacy) | — | 128 | yes |
 | `ZMP_Strip_Marking.pdf` | ZMP Order N7110.101 Flight Progress Strips | — | 12 | yes |
 | `ZMP_Control_Towers.pdf` | ZMP Control Towers (chart) | — | 1 | partial |
-| `ZMP_Low_Sectors.pdf` | ZMP Low Sectors (chart) | — | 1 | **no** |
+| `ZMP_Low_Sectors.pdf` | ZMP Low Sectors (chart) | — | 1 | **labels only** (corrected; `../ZMP/claude_Source_Documents_Index.md`) |
 | `ZMP_High_Sectors.pdf` | ZMP High Sectors (chart) | — | 1 | **no** |
 | `ZMP_Approach_Sectors.pdf` | ZMP Approach Sectors (chart) | — | 1 | **no** |
 | `MSP_Departure_Headings.pdf` | MSP Tower Departure Headings (chart) | — | 4 | **no** |

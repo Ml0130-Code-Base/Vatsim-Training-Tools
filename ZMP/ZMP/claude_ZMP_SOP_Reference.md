@@ -2,7 +2,7 @@
 
 **ZMP Order 7200.1O CHG 2, effective 2024-11-15**, cancelling vZMP 7200.1N CHG 1 dated 2023-07-01 (7200.1O 1.4, 1.5). 135 pages. Source: `source-docs/ZMP_Order_7200_1O.pdf`, extracted to `source-docs/txt/ZMP_Order_7200_1O.txt`.
 
-This is the authoritative ZMP document — the en route equivalent of M98's 7110.26A. It is structured as three general chapters, six Area chapters carrying one section per sector, an event-splits chapter, and three appendices.
+This is the authoritative ZMP document — the en route equivalent of M98's 7110.26B. It is structured as three general chapters, six Area chapters carrying one section per sector, an event-splits chapter, and three appendices.
 
 ## Source self-check — what is verified and what is not
 

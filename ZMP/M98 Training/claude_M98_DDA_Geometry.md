@@ -5,7 +5,7 @@
 **Extracted 2026-08-31 by tracing the chart image itself.** The DDA's vertical limits have
 always been in prose (MSP-M98 LOA 5.a.3–5). Its *shape* is drawn only in **MSP-M98 LOA
 Attachment 1** and **M98 7110.26A Appendix A**, which are page images with no text layer — the
-reason roadmap item 7 sat blocked. This document records how the polygon was recovered, so the
+reason the dispersal area sat blocked (what is left of it is issue #27). This document records how the polygon was recovered, so the
 numbers can be argued with rather than trusted.
 
 ## How the images were obtained
@@ -70,7 +70,7 @@ The trace was verified by drawing the polygon back over the chart image — it l
 and FCM cutouts punched out of it at a radius of about **2.9 NM** each.
 
 **Its stated blocker is gone and it is still not carried — for a different reason.** This used to
-read *"add it with the 30s route set (roadmap item 2)"*; **that landed 2026-09-04** and all six
+read *"add it with the 30s route set"*; **that landed 2026-09-04** and all six
 gates now fly their published 30L and 30R ladders. What stops it now is that the trace above is
 not a polygon: it has the outer radius and the cutout radii but **no radial extents**, so there is
 nothing to draw between. The 12s shape has them — 074° round to 218° — and this one does not.

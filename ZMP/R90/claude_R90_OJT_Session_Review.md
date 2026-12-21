@@ -75,7 +75,7 @@ Drawn from the fully-text portions of the document set (`claude_R90_SOP_Referenc
 
 - Approach vectoring; precision and non-precision approaches as separate items; missed approach procedures; sequencing and separation of arrivals *and* departures as two skills; speed restrictions as a technique; **approach clearance terminology (PTAC)**; departure and arrival gates; IAP chart reading including equipment out of service.
 
-Roadmap items 3 and 4 in `CLAUDE.md` were chosen from the first block above precisely because they need no geometry.
+Issues #31 and #32 were chosen from the first block above precisely because they need no geometry.
 
 ---
 
