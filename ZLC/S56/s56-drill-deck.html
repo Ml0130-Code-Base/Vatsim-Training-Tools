@@ -164,6 +164,7 @@ var css = ''
 + '.zlc-sec .acts button:hover{color:var(--ink);border-color:var(--dim2);}'
 + '.zlc-sec .acts button.has{color:var(--amber);border-color:rgba(232,162,61,0.4);}'
 + '.zlc-tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px;}'
++ '.zlc-scroll{overflow-x:auto;max-width:100%;}'
 + '.zlc-tbl th{text-align:left;font-family:var(--mono);font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--dim2);border-bottom:1px solid var(--line);padding:5px 8px 5px 0;font-weight:500;}'
 + '.zlc-tbl td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top;}'
 + '.zlc-tbl td.m{font-family:var(--mono);color:var(--green);white-space:nowrap;}'
@@ -596,7 +597,8 @@ function ownershipHtml(){
   return '<tr><td>'+esc(s.name)+'</td><td class="d">'+esc(s.app)+'</td><td>'+who+'</td><td class="m">'+frq+'</td>'
    +'<td class="n">'+esc(s.vg.join(' → '))+'</td></tr>';
  }).join('');
- return '<table class="zlc-tbl"><thead><tr><th>Sector</th><th>Chart</th><th>Answered by</th><th>Frequency</th><th>VATGlasses chain</th></tr></thead><tbody>'+rows+'</tbody></table>'
+ /* scrolls inside its own box on a narrow screen rather than pushing the page sideways (issue #86) */
+ return '<div class="zlc-scroll"><table class="zlc-tbl"><thead><tr><th>Sector</th><th>Chart</th><th>Answered by</th><th>Frequency</th><th>VATGlasses chain</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
   +'<div class="zlc-note">The last column is the community dataset’s ranked ownership list, shown for comparison only. <b>The tool resolves on the documentary chain</b> — the AFV inheritance tree — because a facility document outranks community data. The two disagree about how many roots S56 has; see below.</div>';
 }
 
