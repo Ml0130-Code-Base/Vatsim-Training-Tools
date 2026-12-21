@@ -2052,32 +2052,10 @@ else { mount(); }
 var PROCS = window['IND'];
 window.STRIP_FACILITY = {
  id:'IND', prefix:'indst',
- airports:{
-  "KIND":{"name":"Indianapolis Intl","rwys":["5L","5R","14","23L","23R","32"]},
-  "KBAK":{"name":"Columbus Muni","rwys":["5","14","23","32"]},
-  "KMIE":{"name":"Delaware Co Rgnl (Muncie)","rwys":["3","14","21","32"]},
-  "KAID":{"name":"Anderson Muni-Darlington Field","rwys":["12","18","30","36"]},
-  "KHBE":{"name":"Himsel AAF (Nineveh)","rwys":["18","36"]},
-  "KMQJ":{"name":"Indianapolis Rgnl","rwys":["7","16","25","34"]},
-  "KTYQ":{"name":"Indianapolis Exec","rwys":["18","36"]},
-  "KUMP":{"name":"Indianapolis Metro","rwys":["15","33"]},
-  "KEYE":{"name":"Eagle Creek Airpark","rwys":["3","21"]},
-  "KHFY":{"name":"Indy South Greenwood","rwys":["1","19"]},
-  "KGEZ":{"name":"Shelbyville Muni","rwys":["1","9","19","27"]},
-  "KCFJ":{"name":"Crawfordsville Rgnl","rwys":["5","23"]},
-  "KGPC":{"name":"Putnam Co Rgnl (Greencastle)","rwys":["18","36"]},
-  "KOVO":{"name":"North Vernon","rwys":["5","15","23","33"]},
-  "KUWL":{"name":"New Castle Henry Co Marlatt Field","rwys":["10","28"]},
-  "2R2":{"name":"Hendricks Co-Gordon Graham Field","rwys":["18","36"]},
-  "5I4":{"name":"Sheridan","rwys":["5","9","23","27"]},
-  "I34":{"name":"Greensburg Muni","rwys":["1","19"]},
-  "I99":{"name":"Alexandria","rwys":["9","27"]},
-  "8A4":{"name":"Indianapolis Downtown","rwys":null},
-  "81II":{"name":"Methodist Hospital of IN","rwys":null},
-  "IN35":{"name":"Decatur Co Meml Hospital (Greensburg)","rwys":null},
-  "IN74":{"name":"Ball Meml Hospital (Muncie)","rwys":null},
-  "IN84":{"name":"IU Health Morgan (Martinsville)","rwys":null}
- },
+ /* Read from the deck's own FIELDS table, the one the scope and the field
+    list draw from, rather than typed a second time (issue #75): a re-pull
+    then changes one copy. A field with no runway record keeps rwys:null. */
+ airports: (function(){ var o = {}; (PROCS ? PROCS.FIELD_ORDER : []).forEach(function(k){ var f = PROCS.FIELDS[k]; o[k] = {name:f.name, rwys: f.rwys ? f.rwys.map(function(r){ return r.id; }) : null}; }); return o; })(),
  /* DERIVED, not typed out again: a hand-typed inventory is a second
     copy of numbers the procedures block already holds, and an object
     literal keeps only the LAST of several entries under one key.

@@ -2050,16 +2050,10 @@ else { mount(); }
 var PROCS = window['CVG'];
 window.STRIP_FACILITY = {
  id:'CVG', prefix:'cvgst',
- airports:{
-  "KCVG":{"name":"Cincinnati/Northern Kentucky Intl","rwys":["9","18C","18L","18R","27","36C","36L","36R"]},
-  "KLUK":{"name":"Cincinnati Muni/Lunken Field","rwys":["3","7","21","25"]},
-  "KHAO":{"name":"Butler Co Rgnl/Hogan Field (Hamilton)","rwys":["12","30"]},
-  "KOXD":{"name":"Miami University (Oxford)","rwys":["5","23"]},
-  "KHLB":{"name":"Batesville","rwys":["18","36"]},
-  "I67":{"name":"Cincinnati West (Harrison)","rwys":["1","19"]},
-  "I69":{"name":"Clermont Co (Batavia)","rwys":["4","22"]},
-  "K62":{"name":"Gene Snyder (Falmouth)","rwys":["3","21"]}
- },
+ /* Read from the deck's own FIELDS table, the one the scope and the field
+    list draw from, rather than typed a second time (issue #75): a re-pull
+    then changes one copy. A field with no runway record keeps rwys:null. */
+ airports: (function(){ var o = {}; (PROCS ? PROCS.FIELD_ORDER : []).forEach(function(k){ var f = PROCS.FIELDS[k]; o[k] = {name:f.name, rwys: f.rwys ? f.rwys.map(function(r){ return r.id; }) : null}; }); return o; })(),
  /* DERIVED, not typed out again: a hand-typed inventory is a second
     copy of numbers the procedures block already holds, and an object
     literal keeps only the LAST of several entries under one key.

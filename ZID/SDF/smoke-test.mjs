@@ -247,6 +247,13 @@ try {
   assert('the strip airports are exactly the fields this facility works',
     Object.keys(F.airports).join() === N.FIELD_ORDER.join());
   assert('a field with no runway list is null in the contract', N.FIELD_ORDER.every(f => (F.airports[f].rwys === null) === (N.FIELDS[f].rwys === null)));
+  /* Issue #75: the runways are read from the field table, not typed a second time, so a re-pull changes one copy. */
+  {
+    const c0 = html.indexOf('window.STRIP_FACILITY = {'), c1 = html.indexOf('arrivals:', c0);
+    assert('each field\'s strip runways are its field-table runways, and the contract types no runway list',
+      c0 > 0 && c1 > c0 && !/rwys"?\s*:\s*\[/.test(html.slice(c0, c1)) &&
+      N.FIELD_ORDER.every(f => !N.FIELDS[f].rwys || JSON.stringify(F.airports[f].rwys) === JSON.stringify(N.FIELDS[f].rwys.map(r => r.id))));
+  }
   assert('a stored strip is checked: a foreign field is refused by name',
     globalThis.strip.checkStrip({role:'arrival', cs:'X1', dest:'KORD', gate:''}, 'x').some(e => /does not work/.test(e)));
   /* The ceiling on a drill (owner, 2026-10-27): the master block holds it, the deck's add and drop call it. */

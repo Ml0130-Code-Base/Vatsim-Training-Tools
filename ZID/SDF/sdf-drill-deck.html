@@ -2007,20 +2007,10 @@ else { mount(); }
 var PROCS = window['SDF'];
 window.STRIP_FACILITY = {
  id:'SDF', prefix:'sdfst',
- airports:{
-  "KSDF":{"name":"Louisville Muhammad Ali Intl","rwys":["11","17L","17R","29","35L","35R"]},
-  "KLOU":{"name":"Bowman Field","rwys":["6","15","24","33"]},
-  "KFTK":{"name":"Godman AAF (Fort Knox)","rwys":["15","18","33","36"]},
-  "KJVY":{"name":"Clark Rgnl (Jeffersonville)","rwys":["14","18","32","36"]},
-  "KBFR":{"name":"Virgil I Grissom Muni (Bedford)","rwys":["6","13","24","31"]},
-  "KSER":{"name":"Freeman Muni (Seymour)","rwys":["5","9U","14","18U","23","27U","32","36U"]},
-  "KIMS":{"name":"Madison Muni","rwys":["3","21"]},
-  "KBRY":{"name":"Samuels Field (Bardstown)","rwys":["3","21"]},
-  "KEKX":{"name":"Addington Field (Elizabethtown)","rwys":["5","23"]},
-  "KFRH":{"name":"French Lick Muni","rwys":["8","26"]},
-  "6I2":{"name":"Lebanon Springfield George Hoerter Field","rwys":["11","29"]},
-  "I93":{"name":"Breckinridge Co (Hardinsburg)","rwys":["10","28"]}
- },
+ /* Read from the deck's own FIELDS table, the one the scope and the field
+    list draw from, rather than typed a second time (issue #75): a re-pull
+    then changes one copy. A field with no runway record keeps rwys:null. */
+ airports: (function(){ var o = {}; (PROCS ? PROCS.FIELD_ORDER : []).forEach(function(k){ var f = PROCS.FIELDS[k]; o[k] = {name:f.name, rwys: f.rwys ? f.rwys.map(function(r){ return r.id; }) : null}; }); return o; })(),
  /* DERIVED, not typed out again: a hand-typed inventory is a second
     copy of numbers the procedures block already holds, and an object
     literal keeps only the LAST of several entries under one key.
