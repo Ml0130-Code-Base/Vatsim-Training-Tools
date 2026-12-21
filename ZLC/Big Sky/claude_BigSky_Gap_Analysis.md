@@ -12,7 +12,7 @@ This file records facts about what is missing; work items are in the issue track
 
 ### 1. Where KYANN is, and which spelling is right
 
-The BOI SOP (`BOI_ATCT_TRACON_7110_2B.txt:794`) and the BOI-ZLC LOA (`BOI_ZLC_LOA.txt:159`) both spell the fix `KYANN`. CIFP codes the KBOI STAR as `KYAAN4` and its fix `KYAAN`. `KYANN` exists in CIFP only as an en route waypoint in Texas, about 1,300 NM away. Preserved as written (root `CLAUDE.md` section 6). Issue **#48**.
+The BOI SOP (`BOI_ATCT_TRACON_7110_2B.txt:794`) and the BOI-ZLC LOA (`BOI_ZLC_LOA.txt:159`) both spell the fix `KYANN`. CIFP codes the KBOI STAR as `KYAAN4` and its fix `KYAAN`. `KYANN` exists in CIFP only as an en route waypoint in Texas, about 1,300 NM away. Preserved as written (root `CLAUDE.md` section 6), and settled as an as-written anomaly on 2026-10-28 (issue #48, closed). What an owner could still add is which spelling a controller says and types.
 
 ### 2. The STARS ID for Bozeman Radar
 

@@ -17,7 +17,7 @@ The scope table, anchoring a position to a named reference, the clock in tens of
 
 State the frame in a header line:
 
-> *Area · seat · frequency · flow (Boise only) · who else is open · towers open · flight category*
+> *Area · seat · frequency · flow · who else is open · towers open · flight category*
 
 ## What the drill is built around
 

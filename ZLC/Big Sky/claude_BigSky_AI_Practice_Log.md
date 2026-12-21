@@ -17,7 +17,7 @@ Newest first, one section per session.
 ```
 ## YYYY-MM-DD — <what was built> + Drill N (<area, seat>)
 
-**Frame:** area · seat · frequency · flow (Boise only) · who else is open ·
+**Frame:** area · seat · frequency · flow · who else is open ·
 towers open · flight category · what the traffic was
 
 **Drill N — <one-line description>**
@@ -33,7 +33,7 @@ towers open · flight category · what the traffic was
 
 ## The frame is different from M98's
 
-Two areas with no shared boundary; flow at Boise and none at Bozeman; different range minima. See `claude_BigSky_Drill_Format.md`.
+Two areas with no shared boundary; flow from the geometry at Boise and from the tower's wind rule at Bozeman (issue #90); different range minima. See `claude_BigSky_Drill_Format.md`.
 
 ## Before the first entry
 

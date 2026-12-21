@@ -15,9 +15,16 @@ ZLC/
 ├── CLAUDE.md                          this file
 ├── _shared/
 │   ├── claude_ZLC_Positions_Reference.md   AFV tree + all 20 TRACON frequencies
+│   ├── claude_ZLC_Sector_Geometry_Reference.md   the sector polygons, decoded
+│   ├── claude_ZLC_Operators_Reference.md   operators by field
+│   ├── claude_US_Carrier_Callsigns.md      shared copy (root CLAUDE.md §2)
+│   ├── source-vatglasses/                  the vendored dataset + ATTRIBUTION.md
 │   └── source-docs/                        ZLC-wide SOPs, + txt/ extractions
+├── _vnas/                             the vNAS record and its reference
 ├── Big Sky/
-│   ├── bigsky-drill-deck.html         the tool — area + sector selector
+│   ├── bigsky-drill-deck.html         the tool
+│   ├── smoke-test.mjs, smoke-test-browser.html
+│   ├── claude_BigSky_*.md             CIFP procedures and the reference layer
 │   ├── BOI/
 │   │   ├── claude_BOI_Reference.md
 │   │   └── source-docs/  (+ txt/)
@@ -25,8 +32,10 @@ ZLC/
 │       ├── claude_BZN_Reference.md
 │       └── source-docs/  (+ txt/)
 └── S56/
-    ├── s56-drill-deck.html            the tool — sector selector + student notes
-    ├── claude_S56_Reference.md
+    ├── s56-drill-deck.html            the tool
+    ├── smoke-test.mjs, smoke-test-browser.html
+    ├── claude_S56_Reference.md        the SOP, by paragraph
+    ├── claude_S56_*.md                CIFP procedures and the reference layer
     └── source-docs/  (+ txt/)
 ```
 
@@ -139,7 +148,7 @@ Named on the page as numbered slots so the gaps are visible rather than discover
    limit. It exposes `ZLC.STARS`, `ZLC.SIDS`, `ZLC.PFIX` and `ZLC.trackTo()`, and its guard
    **asserts the `facility === 'BIGSKY'` discriminator** rather than trusting that only one ZLC
    tool is on the page — the fix root `CLAUDE.md` §9 asks for. The block sits **before** the
-   PAGES block, which stays last, and `mod-bskp` is named in that block's `fly` page.
+   PAGES block, which stays last, and `mod-bskp` is named in that block's third page.
 
    Three things to keep true here. **Procedures are keyed by airport, then by procedure**,
    because an identifier is not unique across fields. **`flies` is true since 2026-10-27** — the
@@ -177,7 +186,7 @@ Named on the page as numbered slots so the gaps are visible rather than discover
      references as a Runways table. CIFP also codes two further Bozeman strips, `11G` and `29G`
      (2,802 ft by 80 ft each).
    - **Cycle 261029 (effective 2026-10-29) was decoded and is not carried.** It matters to S56's strip
-     contract: CARTR1, PITTT2, SKEES6 and YUTES2 become CARTR2, PITTT3, SKEES7 and YUTES3. Issue #65.
+     contract: CARTR1, PITTT2, SKEES6 and YUTES2 become CARTR2, PITTT3, SKEES7 and YUTES3. It was skipped; the next roll is 261224, issue #65.
 
    **Its copy of the master strip block caught up 2026-09-06.** All five decks that carry the
    block — R90, C90, AZO, S56, Big Sky — are now byte-identical to root `strip-block.html`,
@@ -185,11 +194,11 @@ Named on the page as numbered slots so the gaps are visible rather than discover
    `track` says the published ladder is carried, S56 then carried names, so the flag stayed unset. With the
    procedures block in, the contract sets `flies:true, track:true` and the row says the procedure is flown
    straight between fixes. Root `CLAUDE.md` §9 recorded the divergence; this closes the block half of it.
-3. **Configuration.** S56 procedures branch on North Flow vs South Flow almost everywhere; the selector does not model flow yet, so duty text shows both branches. BOI branches on East vs West Flow the same way.
+3. **Configuration.** S56 procedures branch on North Flow vs South Flow almost everywhere, and BOI on East vs West Flow. Both decks have a flow selector that sets the runways a drill uses; the duty text still shows both branches.
 
    **Bozeman's blocks carry no gate**, so its flow is not in the geometry; since 2026-12-21 it is the tower's runway-selection rule (BZN FCT, Local, 3. Procedures (1), issue #90), carried as `RWY_RULE` and worked from the observed wind on runway 12's CIFP bearing.
 
-   **The geometry now carries the branch**, which is the natural way to model it when the selector grows one: every airspace block in `_shared/source-vatglasses/airspace.json` is gated on a runway configuration, and there are exactly four across the dataset — `KSLC 34L/R, 35` (North), `KSLC 16L/R, 17` (South), `KBOI 10L/R` (East), `KBOI 28L/R` (West). Selecting a flow selects which blocks exist. Big Sky shows it most clearly: Alpine and Sage **swap shapes** between east and west flow over the same total airspace.
+   **The geometry carries the branch**: every airspace block in `_shared/source-vatglasses/airspace.json` is gated on a runway configuration, and there are exactly four across the dataset — `KSLC 34L/R, 35` (North), `KSLC 16L/R, 17` (South), `KBOI 10L/R` (East), `KBOI 28L/R` (West). Selecting a flow selects which blocks exist. Big Sky shows it most clearly: Alpine and Sage **swap shapes** between east and west flow over the same total airspace.
 4. **Engine and grading.** Since 2026-10-27 Big Sky and S56 fly the published CIFP tracks on a real clock (issue #76); neither has a sector engine and neither grades anything, and there are no standing training items. In M98 the standing items came out of real session notes and were not invented to fill the slot; the same should happen here, which is what the S56 notes section is for.
 
 **One caution about reading these slots.** Big Sky still renders **Slot 4 as empty** for fixes
@@ -226,7 +235,6 @@ local HTTP, which prints `SMOKE PASS: N checks passed.` That is the same check i
   highest block, 22,400 at S56 and 16,400 in either Big Sky area (`_shared/claude_ZLC_Sector_Geometry_Reference.md`,
   VATGlasses ZLC at `c469b42`). It says only "not above all of it". The ceiling over one point depends on the sector
   and the flow, and the Generate panel says so at S56.
-- **Known and unfixed:** S56's `save()` overwrites the weather reader's data (issue #70).
 
 Say which of these was actually run rather than implying a suite passed. Layout is checked by serving the folder
 over HTTP and driving the real page; the preview pane renders `file://` as a static snapshot that cannot be
@@ -237,7 +245,7 @@ driven. When a change touches layout, describe what to look at.
 Each of `S56/` and `Big Sky/` carries `claude_<FAC>_Drill_Format.md`, `_OJT_Session_Review.md` (an empty intake
 template with a fenced candidate watch list), `_AI_Practice_Log.md` (empty; **neither deck has a drill ledger**,
 so the file is the only one), `_TTS_Voicing.md` (**no pronunciation is owner-supplied**) and `_Gap_Analysis.md`.
-`_shared/claude_US_Carrier_Callsigns.md` is byte-identical to the copies under `ZMP/` and `ZID/_shared/`, checked
+`_shared/claude_US_Carrier_Callsigns.md` is byte-identical to the copies under `ZMP/`, `ZID/_shared/` and `ZAU/_shared/`, checked
 with `md5sum`. **Big Sky's persistence** (issue #45) is the key `bigsky-drill-deck-v1`, holding the frame under
 `deck` and the weather reader's text under `wx`; its notes layer is not built, so its third page keeps its name.
 
@@ -249,4 +257,4 @@ The drill generator draws a callsign at a field from the operators the owner's p
 
 ## Session hygiene
 
-Commit after each completed subtask. When aviation data is involved, cite which document and paragraph the number came from in the commit message. Long sessions: `/clear` and let this file re-anchor context. **One commit touches one ARTCC:** S56 and Big Sky may share a commit, and nothing under `ZMP/` or `ZAU/` may join it. Root `CLAUDE.md` §14.
+Commit after each completed subtask. When aviation data is involved, cite which document and paragraph the number came from in the commit message. Long sessions: `/clear` and let this file re-anchor context. **One commit touches one ARTCC:** S56 and Big Sky may share a commit, and nothing under `ZMP/`, `ZAU/` or `ZID/` may join it. Root `CLAUDE.md` §14.
