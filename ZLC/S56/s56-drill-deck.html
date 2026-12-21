@@ -456,8 +456,13 @@ function load(){
  }catch(e){ storageOK=false; }
 }
 function save(){
+ /* Read, merge, write (issue #70): the weather reader keeps its pasted text under this same key, as wx,
+    and owns it. Writing these four fields over the whole key erased it. */
  try{
-  window.localStorage.setItem(KEY, JSON.stringify({flow:state.flow, open:state.open, seat:state.seat, notes:state.notes}));
+  var o=null; try{ o=JSON.parse(window.localStorage.getItem(KEY)); }catch(e2){ o=null; }
+  if(!o || typeof o!=='object') o={};
+  o.flow=state.flow; o.open=state.open; o.seat=state.seat; o.notes=state.notes;
+  window.localStorage.setItem(KEY, JSON.stringify(o));
  }catch(e){ storageOK=false; }
 }
 
@@ -1007,7 +1012,7 @@ else { mountAll(); }
 if(!DECK){ return; }   /* deck absent — do nothing, per the block contract */
 
 /* ---------- 1. The fields this facility works ---------- */
-var STORE_KEY  = 's56-drill-deck-v1';
+var STORE_KEY  = (window.ZLC && window.ZLC.facility === 'S56' && window.ZLC.KEY) || null;   /* the deck's key, typed once (issue #70) */
 var DATIS_URL  = 'https://atis.info/api/';
 var DATIS_NAME = 'atis.info';
 var FIELDS = [

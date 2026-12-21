@@ -205,7 +205,7 @@ the owner's machine**, so the harness was run through the browser runner (a copy
 local HTTP, which prints `SMOKE PASS: N checks passed.` That is the same check in another engine, not
 `node smoke-test.mjs`. Both decks export `ZLC.STANDING = []`, added the same day so the harness could assert it.
 
-- **S56 - 122 checks passed (2026-12-21; 121 on 2026-12-18 and 104 before; the new one is the starting-speed check for generated arrivals, issue #87).** Seven blocks; nine sectors with the stated frequencies, three roots (Lake, Bear,
+- **S56 - 123 checks passed (2026-12-21; 121 on 2026-12-18 and 104 before; the two new ones are the starting-speed check for generated arrivals, issue #87, and the storage key typed once with the builder merging rather than overwriting the weather, issue #70).** Seven blocks; nine sectors with the stated frequencies, three roots (Lake, Bear,
   Valley), no combining cycle; North and South flow with 32 North altitude blocks; six `OPEN_Q`; CIFP 261001
   (13 STARs, 15 SIDs, 164 fixes, **Hill Air Force Base zero**, SLC4 a vector SID, NICHOL absent); `STANDING`
   empty; the facility outline (32 vertices); the pages block last.
