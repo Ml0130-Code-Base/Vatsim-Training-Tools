@@ -255,8 +255,9 @@ passed.` That is the same check in another engine, not `node smoke-test.mjs`.
   a table of phrases against the altitude, speed and heading expected, crossings at C90 (AZO codes no arrival), the
   generated arrivals against their own ladder, and every generated overflight under the footprint ceiling the deck
   already holds. The crossing sweep no longer sets aside the arrivals that started too far below a floor they had
-  passed, because the generator no longer builds them. At C90 it still sets aside one strip that starts too fast
-  for a speed limit just ahead (issue #87), and prints that it did.
+  passed, because the generator no longer builds them. Since 2026-12-21 it no longer sets aside the strip that
+  started too fast for a speed limit just ahead either (issue #87): the generator starts an arrival at the limit
+  it last passed, or at a limit just ahead it could not slow for, and section 13 checks that over 40 seeds.
 
 Say which of these was actually run rather than implying a suite passed. Layout is checked by driving the
 real page: sections mount, the page tabs switch, the combining chain resolves, a multi-clause transmission

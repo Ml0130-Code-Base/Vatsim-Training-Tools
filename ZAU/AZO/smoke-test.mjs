@@ -465,6 +465,15 @@ try {
     }
     assert('no generated arrival starts below the next floor, or above the ceiling path unless that floor needs it', n13 > 300 && under13.length === 0, under13.length + ' of ' + n13 + ': ' + under13.slice(0, 3).join('; '));
     assert('no generated arrival starts lower than it could have descended from the last floor', sunk13.length === 0, sunk13.length + ' of ' + n13 + ': ' + sunk13.slice(0, 3).join('; '));
+    /* issue #87: an arrival starts no faster than the limit it last passed, or than a limit just ahead it could not slow for */
+    const fast13 = [];
+    for (let seed = 1; seed <= 40; seed++) for (const s of DR.generate(seed, 10, 'arrivals').strips) {
+      const T = FL.track(s), d = T.total - parseFloat(s.dtg), ias = +s.ias; let prev = null, next = null;
+      for (const p of T.pts) { if (p.spd == null) continue; if (p.cum < d - 0.06) prev = p; else { next = p; break; } }
+      if (prev && ias > prev.spd) fast13.push(seed + ' ' + s.cs + ' ' + ias + ' past ' + prev.fix + ' ' + prev.spd);
+      else if (next && ias > next.spd && next.cum - d < (ias - next.spd) / FL.ACCEL * (ias * 1.25 / 3600)) fast13.push(seed + ' ' + s.cs + ' ' + ias + ' before ' + next.fix + ' ' + next.spd);
+    }
+    assert('no generated arrival starts faster than a published limit it has passed or cannot slow for', fast13.length === 0, fast13.length + ': ' + fast13.slice(0, 3).join('; '));
   }
   const over13 = []; let jets13 = 0;
   for (let seed = 1; seed <= 40; seed++) for (const s of DR.generate(seed, 10, 'both').strips) if (s.role === 'overflight') { over13.push(+s.alt); if (s.engine === 'jet') jets13++; }

@@ -272,25 +272,17 @@ try {
   /* the engine, untouched: no published crossing the engine should have met is flagged */
   /* Every generated strip is judged. Until 2026-12-18 this sweep set aside the arrivals that started too far
      below a floor already passed (issue #79); the generator no longer builds them. */
-  /* One narrow exception, issue #87: the generator can start an arrival too close to a published speed limit to
-     slow for it. Only a strip whose own start proves that is set aside, and the count is printed. */
-  let miss11 = 0, flown11 = 0, fast11 = 0;
+  /* Until 2026-12-21 it also set aside an arrival started too close to a published speed limit to slow for
+     it (issue #87); the generator no longer builds those either, so nothing is set aside. */
+  let miss11 = 0, flown11 = 0;
   for (let seed = 1; seed <= 8; seed++) {
     const g = DR.generate(seed, 8, 'both');
     const r = FL.load({name:'sweep ' + seed, strips:g.strips, rate:0});
     if (!r.ok) continue;
     for (let i = 0; i < 2400; i++) FL.step(1);
-    const tooFast = g.strips.filter(s => {
-      if (s.role !== 'arrival') return false;
-      const T = FL.track(s), d = T.total - parseFloat(s.dtg), p = T.pts.find(q => q.spd != null && q.cum >= d - 0.06), over = p ? +s.ias - p.spd : 0;
-      return over > 10 && p.cum - d < over / FL.ACCEL * (+s.ias * 1.25 / 3600);
-    }).map(s => s.cs);
-    fast11 += tooFast.length;
-    flown11 += g.strips.length - tooFast.length;
-    miss11 += FL.sim.feed.filter(f => /the published crossing|the published limit/.test(f.html) && !(/the published limit/.test(f.html) && tooFast.some(c => f.html.indexOf(c) >= 0))).length;
+    flown11 += g.strips.length;
+    miss11 += FL.sim.feed.filter(f => /the published crossing|the published limit/.test(f.html)).length;
   }
-  if (fast11) console.log('note: ' + fast11 + ' generated strip(s) started too fast for a limit just ahead and were set aside from the speed check (issue #87)');
-  assert('no more than one generated strip in the sweep starts too fast for a limit just ahead', fast11 <= 1, String(fast11));
   assert('an untouched generated drill never misses a published crossing or speed limit', flown11 > 0 && miss11 === 0, miss11 + ' missed over ' + flown11 + ' strips');
 
   /* the transmit box: one transmission carries as many instructions as a real one */
@@ -510,6 +502,15 @@ try {
     }
     assert('no generated arrival starts below the next floor, or above the ceiling path unless that floor needs it', n13 > 300 && under13.length === 0, under13.length + ' of ' + n13 + ': ' + under13.slice(0, 3).join('; '));
     assert('no generated arrival starts lower than it could have descended from the last floor', sunk13.length === 0, sunk13.length + ' of ' + n13 + ': ' + sunk13.slice(0, 3).join('; '));
+    /* issue #87: an arrival starts no faster than the limit it last passed, or than a limit just ahead it could not slow for */
+    const fast13 = [];
+    for (let seed = 1; seed <= 40; seed++) for (const s of DR.generate(seed, 10, 'arrivals').strips) {
+      const T = FL.track(s), d = T.total - parseFloat(s.dtg), ias = +s.ias; let prev = null, next = null;
+      for (const p of T.pts) { if (p.spd == null) continue; if (p.cum < d - 0.06) prev = p; else { next = p; break; } }
+      if (prev && ias > prev.spd) fast13.push(seed + ' ' + s.cs + ' ' + ias + ' past ' + prev.fix + ' ' + prev.spd);
+      else if (next && ias > next.spd && next.cum - d < (ias - next.spd) / FL.ACCEL * (ias * 1.25 / 3600)) fast13.push(seed + ' ' + s.cs + ' ' + ias + ' before ' + next.fix + ' ' + next.spd);
+    }
+    assert('no generated arrival starts faster than a published limit it has passed or cannot slow for', fast13.length === 0, fast13.length + ': ' + fast13.slice(0, 3).join('; '));
   }
   const over13 = []; let jets13 = 0;
   for (let seed = 1; seed <= 40; seed++) for (const s of DR.generate(seed, 10, 'both').strips) if (s.role === 'overflight') { over13.push(+s.alt); if (s.engine === 'jet') jets13++; }
