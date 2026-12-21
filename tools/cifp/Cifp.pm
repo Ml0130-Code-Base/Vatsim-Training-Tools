@@ -38,7 +38,7 @@ sub load_cifp {
     next unless substr($l,0,1) eq 'S';
     my $sec = substr($l,4,1);
     if ($sec eq 'P') {
-      my $a = substr($l,6,4);
+      (my $a = substr($l,6,4)) =~ s/ +$//;   # an FAA identifier of three characters is space-padded (I69 at CVG)
       next unless $want{$a};
       my $sub = substr($l,12,1);
       my $ap = ($M{apt}{$a} ||= { icao=>$a, rwy=>{}, loc=>{}, term=>{}, tndb=>{}, proc=>{D=>{},E=>{},F=>{}}, raw=>[] });

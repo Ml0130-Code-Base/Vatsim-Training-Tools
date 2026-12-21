@@ -1,9 +1,10 @@
 use strict; use warnings;
 use FindBin; use lib $FindBin::Bin;
 use Cifp qw(load_cifp fmt_dm fmt_dd);
+use JSON::PP ();
 binmode(STDOUT, ':utf8');
 
-# usage: gen.pl <FAACIFP18> <cycle> <FAC> [section]
+# usage: gen.pl <FAACIFP18> <cycle> <FAC> [section]   FAC: S56 C90 AZO BIGSKY R90 IND SDF CVG
 my ($file,$cycle,$fac,$only) = @ARGV;
 
 my %FAC = (
@@ -16,6 +17,17 @@ my %FAC = (
   # The deck's procedures block was pulled for KOMA and KLNK alone, so deck mode here also writes
   # the five STARs CIFP 260903 codes at KOFF, which the deck does not carry. Decide that at the roll.
   R90   => { style=>'flat',    apts=>[qw(KOMA KLNK KOFF KMLE KCBF)], idtable=>0 },
+  # The three ZID decks run the deck section only, in the layout their procedures blocks carry (deckfmt zid:
+  # one fix per line, each procedure as one line of JSON with sorted keys). Each list is the deck's own
+  # FAC.fields, in its order. aptpts writes the CIFP airport reference point of every field with a coded
+  # STAR or SID into PFIX, which the decks read as the field's position; it wins over the same name as a leg
+  # fix. assemble.sh does not rebuild their references. Issue #65.
+  IND   => { style=>'flat', deckfmt=>'zid', aptpts=>1, idtable=>0,
+             apts=>[qw(KIND KBAK KMIE KAID KHBE KMQJ KTYQ KUMP KEYE KHFY KGEZ KCFJ KGPC KOVO KUWL 2R2 5I4 I34 I99 8A4 81II IN35 IN74 IN84)] },
+  SDF   => { style=>'flat', deckfmt=>'zid', aptpts=>1, idtable=>0,
+             apts=>[qw(KSDF KLOU KFTK KJVY KBFR KSER KIMS KBRY KEKX KFRH 6I2 I93)] },
+  CVG   => { style=>'flat', deckfmt=>'zid', aptpts=>1, idtable=>0,
+             apts=>[qw(KCVG KLUK KHAO KOXD KHLB I67 I69 K62)] },
 );
 my $F = $FAC{$fac} or die "unknown facility $fac";
 my $M = load_cifp($file, $F->{apts});
@@ -259,29 +271,34 @@ if (defined $only && $only eq 'idtable') {
 # ---- deck data: PFIX / STARS / SIDS in the shape the procedures block carries ----
 sub jsalt { my $v=shift; return undef unless defined $v && $v ne ''; if ($v =~ /^FL(\d+)$/) { return $1*100; } return $v+0; }
 my $VEC = 0;   # set while a radar-vector SID (route type T) is emitted: its legs carry the coded course, nothing else does
-sub jsleg {
+# A leg as ordered [key, value, is-string] triples, so both layouts print the same content.
+sub legpairs {
   my ($g)=@_;
   my @k;
   my $isvec = $NONFIX{$g->{pt}} ? 1 : 0;
-  push @k, "from:'$g->{fix}'" if $isvec && $g->{fix} ne '';
-  push @k, "f:'$g->{fix}'" if !$isvec;
+  push @k, ['from',$g->{fix},1] if $isvec && $g->{fix} ne '';
+  push @k, ['f',$g->{fix},1] if !$isvec;
   my $a1=jsalt($g->{a1}); my $a2=jsalt($g->{a2}); my $ad=$g->{ad};
-  if ($ad eq 'B' && defined $a1 && defined $a2) { push @k, "lo:$a2", "hi:$a1"; }
-  elsif (defined $a1) { push @k, ($ad eq '+' ? "above:$a1" : $ad eq '-' ? "below:$a1" : "at:$a1"); }
-  push @k, "spd:".($g->{spd}+0) if $g->{spd} ne '';
-  push @k, "crs:".($g->{crs}/10) if $VEC && $isvec && $g->{crs} =~ /^[0-9]+$/;
-  push @k, ($isvec ? "vec:'$g->{pt}'" : "t:'$g->{pt}'");
-  return '{'.join(',',@k).'}';
+  if ($ad eq 'B' && defined $a1 && defined $a2) { push @k, ['lo',$a2], ['hi',$a1]; }
+  elsif (defined $a1) { push @k, [($ad eq '+' ? 'above' : $ad eq '-' ? 'below' : 'at'), $a1]; }
+  push @k, ['spd',$g->{spd}+0] if $g->{spd} ne '';
+  push @k, ['crs',$g->{crs}/10] if $VEC && $isvec && $g->{crs} =~ /^[0-9]+$/;
+  push @k, ($isvec ? ['vec',$g->{pt},1] : ['t',$g->{pt},1]);
+  return @k;
 }
-sub jslegs { my ($legs)=@_; return '['.join(',', map { jsleg($_) } grep { !( !$NONFIX{$_->{pt}} && $_->{fix} eq '') } @$legs).']'; }
+sub jsleg { my ($g)=@_; return '{'.join(',', map { $_->[2] ? "$_->[0]:'$_->[1]'" : "$_->[0]:$_->[1]" } legpairs($g)).'}'; }
+sub legkept { my ($legs)=@_; return grep { !( !$NONFIX{$_->{pt}} && $_->{fix} eq '') } @$legs; }
+sub jslegs { my ($legs)=@_; return '['.join(',', map { jsleg($_) } legkept($legs)).']'; }
+sub jsonlegs { my ($legs)=@_; return [ map { +{ map { $_->[0] => ($_->[2] ? "$_->[1]" : 0+$_->[1]) } legpairs($_) } } legkept($legs) ]; }
 
 sub deck_proc_block {
   my ($var,$kind)=@_;
   my $o = "var $var = {\n";
   my %fixes;
   for my $apt (sort @{$F->{apts}}) {
-    my $Ps = $M->{apt}{$apt}{proc}{$kind};
-    next unless %$Ps;
+    my $Ps = $M->{apt}{$apt} ? $M->{apt}{$apt}{proc}{$kind} : undef;   # a field with no airport record has none
+    next unless $Ps && %$Ps;
+    my @lines;
     $o .= " $apt:{\n";
     for my $id (sort keys %$Ps) {
       my $P=$Ps->{$id};
@@ -295,6 +312,17 @@ sub deck_proc_block {
       }
       my $rnav = coding($P) eq 'RNAV' ? 'true' : 'false';
       $VEC = coding($P) eq 'vector' ? 1 : 0;
+      if (($F->{deckfmt}//'') eq 'zid') {
+        my %h = (rnav => ($rnav eq 'true' ? JSON::PP::true : JSON::PP::false));
+        $h{vector} = JSON::PP::true if $VEC;
+        my $tr = sub { my ($s)=@_; return { map { $_ => jsonlegs($s->{$_}) } keys %$s }; };
+        $h{trans} = $tr->(\%e) if %e;
+        $h{rwy}   = $tr->(\%r) if %r;
+        if (%c) { my ($k)=(sort keys %c); $h{common} = jsonlegs($c{$k}); }
+        push @lines, "  $id:".JSON::PP->new->canonical->encode(\%h);
+        $VEC = 0;
+        next;
+      }
       $o .= "  $id:{rnav:$rnav," . (coding($P) eq 'vector' ? 'vector:true,' : '') . "\n";
       my $trans = sub { my ($h)=@_; return '{'.join(',', map { "'$_':".jslegs($h->{$_}) } sort keys %$h).'}'; };
       my %sec = ( trans => (%e ? "   trans:".$trans->(\%e).",\n" : ''),
@@ -305,8 +333,10 @@ sub deck_proc_block {
       $VEC = 0;
       $o .= "  },\n";
     }
+    $o .= join(",\n", @lines)."\n" if @lines;
     $o .= " },\n";
   }
+  if (($F->{deckfmt}//'') eq 'zid') { $o =~ s/ \},\n\z/ }\n/; }   # the ZID layout puts no comma after the last airport or procedure
   $o .= "};\n";
   return ($o,\%fixes);
 }
@@ -347,15 +377,28 @@ if (defined $only && $only eq 'deck') {
   my ($so,$sf) = deck_proc_block('STARS','E');
   my ($do,$df) = deck_proc_block('SIDS','D');
   my %all = (%$sf,%$df);
-  my @items;
+  my %pos;   # name -> [lat, lon, decimals]
   for my $f (sort keys %all) {
     my ($apt,$g)=@{$all{$f}};
     my $p = Cifp::resolve($M,$apt,$g);
     next unless $p;
-    push @items, sprintf("%s:[%.5f,%.5f]", $f, $p->{lat}, $p->{lon});
+    $pos{$f} = [$p->{lat}, $p->{lon}, 5];
+  }
+  if ($F->{aptpts}) {   # the reference point of every field with a coded STAR or SID, from its airport record
+    for my $apt (@{$F->{apts}}) {
+      my $A = $M->{apt}{$apt} or next;
+      next unless %{$A->{proc}{E}} || %{$A->{proc}{D}};
+      $pos{$apt} = [$A->{ref}{lat}, $A->{ref}{lon}, 6] if $A->{ref};
+    }
   }
   my $pf = "var PFIX = {\n";
-  for (my $i=0; $i<@items; $i+=4) { my @ch=@items[$i..($i+3 > $#items ? $#items : $i+3)]; $pf .= "  ".join(', ',@ch).($i+4 <= $#items ? ",\n" : "\n"); }
+  if (($F->{deckfmt}//'') eq 'zid') {
+    my $num = sub { my ($v,$d)=@_; my $s = sprintf("%.${d}f",$v); $s =~ s/0+$//; $s =~ s/\.$//; return $s; };
+    $pf .= join(",\n", map { "  $_:[".$num->($pos{$_}[0],$pos{$_}[2]).",".$num->($pos{$_}[1],$pos{$_}[2])."]" } sort keys %pos)."\n";
+  } else {
+    my @items = map { sprintf("%s:[%.$pos{$_}[2]f,%.$pos{$_}[2]f]", $_, $pos{$_}[0], $pos{$_}[1]) } sort keys %pos;
+    for (my $i=0; $i<@items; $i+=4) { my @ch=@items[$i..($i+3 > $#items ? $#items : $i+3)]; $pf .= "  ".join(', ',@ch).($i+4 <= $#items ? ",\n" : "\n"); }
+  }
   $pf .= "};\n";
   $out = $pf."\n".$so.$do;
 }

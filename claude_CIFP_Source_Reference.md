@@ -293,7 +293,7 @@ apply to it.
 
 ```
 Cifp.pm      the fixed-column reader (load_cifp) and the fix resolver
-gen.pl       <FAACIFP18> <cycle> <C90|AZO|S56|BIGSKY|R90> [airports|idtable|deck|rwys|rwybrg]
+gen.pl       <FAACIFP18> <cycle> <C90|AZO|S56|BIGSKY|R90|IND|SDF|CVG> [airports|idtable|deck|rwys|rwybrg]
 assemble.sh  <FAC> <cycle> [workdir]   keep the preamble, regenerate the rest, in a candidate file
 verify.pl    <FAACIFP18> <IN_CIFP.txt rows> <airports...>   decoded set against the manifest;
              exit 1 on a mismatch or an unresolved fix, 2 when it compared nothing
@@ -310,6 +310,20 @@ and R90 keep it beside `PFIX` and their strip contracts read it (issue #75). C90
 same lists as `runwaysCifp` in block 1. `R90` is in the table for `deck` and `rwys` only:
 `assemble.sh` does not rebuild its reference. Its deck was pulled for KOMA and KLNK alone, so
 `deck` there also writes the five STARs CIFP 260903 codes at KOFF.
+
+**`IND`, `SDF` and `CVG` are in the table for `deck` only, since 2026-12-21** (issue #65). Each field list
+is the deck's own `FAC.fields`, in its order. Their `deck` output is in the layout those procedures
+blocks carry: one fix per line, and each procedure as one line of JSON with sorted keys. It also writes
+the airport reference point of every field with a coded STAR or SID into `PFIX`, to six decimals,
+because the decks read a field's position from there. At 261001 it reproduces all three decks'
+`STARS` and `SIDS` line for line. `PFIX` matches except for **12 coordinates**: 3 at IND, 3 at SDF and
+6 at CVG. Each is an exact tie in the fifth decimal (ARCAB's longitude is 85°17'41.73", which is
+85.294925°). The generator that built those decks summed degrees + (minutes + seconds/60)/60, while
+this decoder sums degrees + minutes/60 + seconds/3600, so the binary result rounds the other way. That
+is about a metre. The decoder keeps its own order, because that order reproduces the ZLC, ZAU and R90
+decks; the roll moves those 12 to it. `assemble.sh` does not rebuild the ZID references. Their field
+tables (`FAC.fields`, with runway bearing, length, width, displaced threshold and ILS) are also
+CIFP-derived, and no kept script writes them.
 
 `gen.pl ... rwybrg` prints `RWYBRG`: each runway's magnetic bearing and the field's magnetic
 variation (east positive), for a rule stated as a wind component on a runway. A runway CIFP codes
@@ -343,6 +357,14 @@ approach transition, any other letter is the final segment.
 3. **A navaid at its DME position.** The VOR pair is first. About 0.1 NM, invisible by eye.
 4. **The suffix after the runway.** Ident is type, two digits, `L`/`R`/`C` or `-`, then the
    optional suffix: `H27LY` is *RNAV (RNP) Y RWY 27L*, `R17-Y` is *RNAV (GPS) Y RWY 17*.
+
+**A fifth, found 2026-12-21 when the ZID fields were added (issue #65): an airport identifier of
+three characters is space-padded in columns 7-10** (`I69 `, `6I2 `, `K62 `). Read as four fixed
+characters it never equals the name it was asked for, so the field looks absent: no runways, no
+procedures, *"no airport record"*. At CVG that dropped the five STARs CIFP codes at Clermont County.
+`Cifp.pm` trims it. No field the ZLC, ZAU or R90 decks work has a three-character identifier, so
+none of their output moved. The fixed manifest check (issue #91) flags it: I67, I69 and K62 come out
+as mismatches before the trim.
 
 ### How to know a regeneration is right
 
