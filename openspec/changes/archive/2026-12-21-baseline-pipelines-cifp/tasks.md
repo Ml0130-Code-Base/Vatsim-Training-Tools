@@ -68,9 +68,10 @@
   `git diff --cached --name-only | cut -d/ -f1 | sort -u` prints only `openspec`, and that the ARTCC
   spec-folder check prints nothing.
   - **Done 2026-12-21**, with the sync into `openspec/specs/pipelines/cifp/spec.md` and the archive (`--skip-specs`) folded in, as the follow-up allows.
-- [ ] 3.3 Post the landing comment on #80. Name the commit and the runner counts from 1.4. Give the
+- [x] 3.3 Post the landing comment on #80. Name the commit and the runner counts from 1.4. Give the
   scenario count at each proof grade and the *contradicted* scenarios with their issues. Name the open
   proof-grade question from design D2. Verify the comment is posted.
+  - **Done 2026-12-21**, after `4cc5a10`: the #80 comment names the commit, the eight runner counts, the proof grades (9 harness, 12 unverified, 2 contradicted, by #65 and #91), the D2 question, and what is left under #80.
 
 ## Workflow follow-up
 
