@@ -2518,7 +2518,7 @@ else { mount(); }
    several fields is the normal case.
 
    Procedure inventory is DERIVED from the PUBLISHED PROCEDURES block
-   above — CIFP 260903, see that block and the facility's
+   above, at the cycle its CYCLE names; see that block and the facility's
    $1 flies:true throughout: the fly block
    (block 7) flies the published track. That is not the same claim as
    "the published ladder is carried", which is what track:true records.
@@ -3516,7 +3516,7 @@ function section(){
   + 'The field list is this facility\'s and nothing else, so a strip for another facility cannot '
   + 'be built; anything that arrives another way — a stored drill, a pasted scenario — is named '
   + 'and refused below rather than silently dropped. '
-  + 'Procedure inventory from CIFP 260903.</p>'
+  + (((window.RD) || {}).CIFP_CYCLE ? 'Procedure inventory from CIFP ' + esc(((window.RD) || {}).CIFP_CYCLE) + '.' : 'No procedure inventory is loaded.') + '</p>'
   + '<div style="margin:10px 0;"><button class="' + P + '-btn" onclick="' + P + 'Add()">add a strip</button></div>'
   + '<div id="' + P + '-rows"></div>'
   + '</section>';
