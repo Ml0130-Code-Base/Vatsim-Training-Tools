@@ -12,6 +12,10 @@ my %FAC = (
              idorder=>[qw(KARR KDPA KGYY KLOT KMDW KORD KPWK KUGN)] },
   AZO   => { style=>'flat',    apts=>[qw(KAZO KGRR KMKG KBTL KBIV KHLM)], idtable=>0 },
   BIGSKY=> { style=>'flat',    apts=>[qw(KBOI KBZN)], idtable=>1, idorder=>[qw(KBOI KBZN)] },
+  # R90 runs the deck and rwys sections only; assemble.sh does not rebuild its reference (issue #75).
+  # The deck's procedures block was pulled for KOMA and KLNK alone, so deck mode here also writes
+  # the five STARs CIFP 260903 codes at KOFF, which the deck does not carry. Decide that at the roll.
+  R90   => { style=>'flat',    apts=>[qw(KOMA KLNK KOFF KMLE KCBF)], idtable=>0 },
 );
 my $F = $FAC{$fac} or die "unknown facility $fac";
 my $M = load_cifp($file, $F->{apts});
@@ -305,6 +309,17 @@ sub deck_proc_block {
   }
   $o .= "};\n";
   return ($o,\%fixes);
+}
+# ---- deck data: RWYS, every runway CIFP codes at each field, as the strip contract reads it (issue #75) ----
+# A field with no airport record is null, so the deck says it has no list rather than an empty one.
+if (defined $only && $only eq 'rwys') {
+  my @r;
+  for my $apt (@{$F->{apts}}) {
+    my $A = $M->{apt}{$apt};
+    if (!$A) { push @r, "  $apt:null"; next; }
+    push @r, "  $apt:[".join(',', map { (my $x=$_) =~ s/^RW//; "'$x'" } sort rwsort keys %{$A->{rwy}}).']';
+  }
+  $out = "var RWYS = {\n".join(",\n", @r)."\n};\n";
 }
 if (defined $only && $only eq 'deck') {
   my ($so,$sf) = deck_proc_block('STARS','E');

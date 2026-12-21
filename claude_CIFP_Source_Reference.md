@@ -293,7 +293,7 @@ apply to it.
 
 ```
 Cifp.pm      the fixed-column reader (load_cifp) and the fix resolver
-gen.pl       <FAACIFP18> <cycle> <C90|AZO|S56|BIGSKY> [airports|idtable|deck]
+gen.pl       <FAACIFP18> <cycle> <C90|AZO|S56|BIGSKY|R90> [airports|idtable|deck|rwys]
 assemble.sh  <FAC> <cycle> [workdir]   keep the preamble, regenerate the rest, in a candidate file
 verify.pl    <FAACIFP18> <IN_CIFP.txt rows> <airports...>   decoded set against the manifest
 rwy.pl       <FAACIFP18> <airports...>   the runway and localizer records, readable
@@ -302,6 +302,13 @@ rwy.pl       <FAACIFP18> <airports...>   the runway and localizer records, reada
 `gen.pl ... deck` prints the `PFIX`, `STARS` and `SIDS` literals in the shape the C90 and Big Sky
 procedures blocks carry; splice them over the existing literals, diff, and the diff is the
 change. `assemble.sh` never writes into the tree: it leaves a candidate in `<workdir>/out/`.
+
+`gen.pl ... rwys` prints `RWYS`, every runway the cycle codes at each of the facility's fields (`G`
+records, `RW` dropped, numeric order), with `null` for a field CIFP does not carry. S56, Big Sky
+and R90 keep it beside `PFIX` and their strip contracts read it (issue #75). C90 and AZO hold the
+same lists as `runwaysCifp` in block 1. `R90` is in the table for `deck` and `rwys` only:
+`assemble.sh` does not rebuild its reference. Its deck was pulled for KOMA and KLNK alone, so
+`deck` there also writes the five STARs CIFP 260903 codes at KOFF.
 
 ### Record offsets (1-based columns, ARINC 424-18 as the FAA writes it)
 
