@@ -2658,7 +2658,7 @@ else { mount(); }
    several fields is the normal case.
 
    Procedure inventory is DERIVED from the PUBLISHED PROCEDURES block
-   above — CIFP 261001, see that block and the facility's
+   above, at the cycle its CYCLE names; see that block and the facility's
    claude_*_CIFP_Procedures.md. flies:false throughout: this deck has
    no traffic model, so nothing here is flown. That is not the same
    claim as "no track data", which is what track:true records.
@@ -3743,7 +3743,8 @@ function section(){
   + 'facility\'s and nothing else, so a strip for another facility cannot be built, and '
   + 'anything that arrives another way — a stored drill, a pasted scenario — is named and '
   + 'refused rather than silently dropped. A strip is refused before it reaches the scope '
-  + 'rather than after. Procedure inventory from CIFP 261001.</p>'
+  + 'rather than after. '
+  + ((window.DD || {}).CIFP_CYCLE ? 'Procedure inventory from CIFP ' + esc(window.DD.CIFP_CYCLE) + '.' : 'No procedure inventory is loaded.') + '</p>'
   + '<div style="margin:10px 0;">'
   + '<button class="' + P + '-btn" onclick="window[\'' + P + 'Add\']()">add a strip</button>'
   + '</div>'
@@ -5503,7 +5504,7 @@ window.DRILL_FACILITY = {
  mountRails:function(el){ if(window.ddb && window.ddb.mountRailsIn) window.ddb.mountRailsIn(el); },
  configs:function(){ var C = window.DD && window.DD.CONFIGS; return (C || []).map(function(c){ return {id:c.id, name:c.name}; }); },
  ceiling:function(){ var f = window.DD && window.DD.FOOTPRINT; return f ? {ft:f.ceiling, src:f.src + '. The top of the one C90 shape; it gives no ceiling by sector.'} : null; },
- note:'The generator draws only on the CIFP 261001 procedures this deck carries, and lands O’Hare arrivals on the runways of the arrival configuration in force (the Finals, 4-3.b.1). O’Hare and Midway have no coded SID, so no departure from either can be built; the SIDs are at the satellites, and a configuration states no departure runway, so none is claimed. The feeder gate is a label: nothing links it to a track (issue #44). Nothing is graded.'
+ note:'The generator draws only on the CIFP procedures this deck carries, and lands O’Hare arrivals on the runways of the arrival configuration in force (the Finals, 4-3.b.1). O’Hare and Midway have no coded SID, so no departure from either can be built; the SIDs are at the satellites, and a configuration states no departure runway, so none is claimed. The feeder gate is a label: nothing links it to a track (issue #44). Nothing is graded.'
 };
 })();
 /* ================================================================
