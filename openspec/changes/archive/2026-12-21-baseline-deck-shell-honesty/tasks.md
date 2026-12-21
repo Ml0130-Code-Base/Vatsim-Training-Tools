@@ -36,7 +36,8 @@
   - **Done 2026-12-21**: valid under `--strict`. The scan (runway designators, flight levels, altitudes, frequencies, ICAO codes, procedure names, five-letter fix names) finds none.
 - [x] 3.2 Commit this change folder as a repo-level commit naming #80, staged by path. Verify that `git diff --cached --name-only | cut -d/ -f1 | sort -u` prints only `openspec`, and that the ARTCC spec-folder check prints nothing.
   - **Done 2026-12-21** with the archive folded in, as the follow-up below allows. The main specs were synced first, in `2a14500`.
-- [ ] 3.3 Post the landing comment on #80. Name the commit and the runner counts from 1.3. Give the scenario count at each proof grade, and the scenarios that are *contradicted* with their issues. Say what is left: archive, then `pipelines/cifp`. Verify the comment is posted.
+- [x] 3.3 Post the landing comment on #80. Name the commit and the runner counts from 1.3. Give the scenario count at each proof grade, and the scenarios that are *contradicted* with their issues. Say what is left: archive, then `pipelines/cifp`. Verify the comment is posted.
+  - **Done 2026-12-21**, after `1b3e414`: the #80 comment names `2a14500` and `1b3e414`, the counts above, the proof grades (deck-shell 10 harness, 1 driven, 11 unverified, 3 contradicted; honesty 14 harness, 4 unverified) and what is left, `pipelines/cifp`.
 
 ## Workflow follow-up
 
