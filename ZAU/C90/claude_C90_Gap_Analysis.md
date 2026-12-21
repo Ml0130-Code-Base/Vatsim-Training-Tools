@@ -14,7 +14,7 @@ Each ask is the smallest thing that unblocks the most work.
 
 ### 1. Which map is the sector boundary
 
-The vNAS video maps are public (`claude_vNAS_Source_Reference.md`), but they are drawings titled by the facility and no map has been identified as the C90 Feeder, Final or Satellite split. *"Which video map is the O'Hare Final boundary, and which is the Feeder boundary?"* is a question a facility data admin can answer in one line. Issue **#42** carries the reference layer; the geometry ask is its own item.
+The vNAS video maps are public (`claude_vNAS_Source_Reference.md`), but they are drawings titled by the facility and no map has been identified as the C90 Feeder, Final or Satellite split. *"Which video map is the O'Hare Final boundary, and which is the Feeder boundary?"* is a question a facility data admin can answer in one line. Issue **#52**.
 
 ### 2. The Arrival Descent Area shapes
 

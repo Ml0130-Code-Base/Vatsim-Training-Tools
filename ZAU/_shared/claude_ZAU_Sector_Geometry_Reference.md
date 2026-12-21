@@ -103,7 +103,6 @@ Nineteen sectors, fully described with stratums — the familiar low / high / ul
 **Relevant only if a ZAU Center tool is ever built**; neither C90 nor AZO needs them, beyond
 knowing that both TRACONs sit under sector `35` (BEARZ) top down.
 
-No such file or directory at C:/Users/LOVERB~1/AppData/Local/Temp/claude/C--Dev-Vatsim-Training-Tools/f6210f82-cb7b-4b15-981c-f51f45f9f86b/scratchpad/enr.pl line 2.
 | Key | Name | Frequency | Bands | Ownership chain |
 |---|---|---|---|---|
 | `25` | PMM (25) | 126.125 | FL200–UNL, FL240–UNL | `25 → 60 → 75 → 35` |

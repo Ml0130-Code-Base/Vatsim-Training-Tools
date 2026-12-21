@@ -29,12 +29,11 @@ on top. Nothing here is graded and `STANDING` is `[]` at both. See "The referenc
    slot, whether it is `verified`, `partial` or `empty`, and the document that fills it. It
    renders as the "What this tool knows" page. Adding data means moving a slot's state and
    filling the table it names, in the same commit.
-3. **The engine never asserts what it cannot know.** With no route geometry and no
-   boundaries, neither tool claims a boundary was crossed, a crossing restriction was
-   missed or an interval was lost. The AZO tool grades the two things that are text rather
-   than geometry — the altitude a destination owes the next sector, and whether a beacon
-   code is inside the allocated block — and says "reminder, not a judgement" where the
-   check is weaker than it looks.
+3. **The engine never asserts what it cannot know.** With no sector boundaries, neither tool
+   claims a sector boundary was crossed or grades a handoff. The shared player checks what CIFP
+   publishes (crossings and speeds, C90 only) and whether an aircraft has left the lateral
+   outline, and AZO keeps one check of its own, whether a beacon code is inside the allocated
+   block. Every one says "reminder, not a judgement" and none is graded.
 4. **Single file, no build step, no dependencies, offline-first.** Vanilla ES5-style JS. The
    Google Fonts link is the only external reference in the markup and both pages are fully
    functional without it. There is no network call a tool needs: each deck carries an optional D-ATIS fetch (atis.info) and, for fields with no D-ATIS, an optional METAR fetch (api.weather.gov), never on a required path and always falling back to a paste box (whether the second is allowed is issue #72). Both must keep
@@ -123,7 +122,7 @@ same procedures as 260903 at every field, so what changed is the decode, not the
   O'Hare, Midway or the AZO fields is a coding gap at that field. Fixed in five places (four in C90, one in AZO).
 - **Cycle 261029 (effective 2026-10-29) was decoded and is not carried.** BLOKR8 becomes BLOKR9 at
   Aurora, DuPage, Gary and Lewis; Lewis loses ALASE from one missed approach; Kalamazoo's runways
-  17 and 35 are listed at 6,952 ft with a moved runway 35 threshold. Issue #65 rolls it.
+  17 and 35 are listed at 6,952 ft with a moved runway 35 threshold. It was skipped; issue #65 rolls to 261224.
 
 - **`deps` is partial, not verified, and the reason matters.** O'Hare and Midway have **zero**
   coded SIDs. The eight SIDs are the six shared by DuPage, Aurora, Gary and Lewis and the two
@@ -164,8 +163,8 @@ source is what makes them lists in fact rather than in intent.
 
 The row also distinguishes two claims it used to conflate. **`flies`** means this deck's engine
 has geometry it can fly — false at both until 2026-10-27, when the shared player arrived (see the last section): C90 flies its procedures, AZO its overflights. **`track`** means
-the published ladder is carried. `flies:false, track:true` renders **"track only"**; no track
-still renders "frame only".
+the published ladder is carried. `flies:false, track:true` renders **"track only"**, which no row here
+uses now; no track still renders "frame only", which is what an AZO arrival or departure row says.
 
 ### On the boundary slots, after the 2026-09-02 community-source pull
 
@@ -195,9 +194,9 @@ drawing these shapes **must credit VATGlasses on the page**.
 **One discrepancy, resolved 2026-10-22 by the vNAS record.** VATGlasses models **four** C90 positions and **three** AZO positions, where C90 2-1 defines seventeen and AZO 2-2/2-3 define **six** West Wall sectors. The vNAS record carries all seventeen and all six, with the orders' callsigns and frequencies, so the dataset is the source that is short, and the orders and the record agree. The tools still record the VATGlasses shortfall against their `positions` slot, together with the cross-check that came out clean: **all seven modelled frequencies match the orders exactly**, so the disagreement was coverage, not accuracy.
 
 **Wired into both tools 2026-09-02.** Each deck carries the polygon as `FOOTPRINT` with
-`inFootprint()`, `underLid()` and `containment()`; the scope draws it; every strip says
-whether it is inside and under the lid; and placing one outside logs a reminder that names
-itself as a reminder. The slots moved to `partial` — `boundary` at C90, `footprint` at AZO —
+`inFootprint()`, `underLid()` and `containment()`, and the scope draws it. The strip-by-strip
+remark and the placement reminder those functions fed went with the legacy engine on 2026-10-27:
+the shared player flags an aircraft that leaves the outline and does not read the lid. The slots moved to `partial` — `boundary` at C90, `footprint` at AZO —
 and the slots that stayed `empty` gained a line saying the community source does **not** close
 them (`splits` at C90, `boundary` at AZO). **The CC BY-NC-SA attribution is on the page in
 three places** in each tool: the footer, a "where the boundary came from" panel in the data
@@ -210,7 +209,7 @@ while still treating the lateral shape as second-tier. And **AZO's footprint cov
 walls** — its eastern half is ZOB's East Wall — so inside the polygon is not the same as
 inside West Wall airspace, and the tool says so rather than implying otherwise.
 
-**The handoff identifiers were missing at both until 2026-10-22, when the ZAU vNAS record was pulled** (`_vnas/ZAU_vnas.json`, tables and the comparison in **`_vnas/claude_ZAU_vNAS_Reference.md`**). C90 is `ORT`/`OR`/`O` and AZO `AZT`/`AZ`/`Z` from ZAU's side, Field E `OneLetterAndSubset`, every radar position subset 1. **Neither tool carries them yet**: the `handoff` slot is still `empty`, its note says where the data is. The same record settles the position-count question below and raises two new ones: the C90 SOP 2-2 chain and the record disagree on the KUBBS/FARMM order and on where South Satellite Sector 1 folds, and three AZO positions (tower, ground, delivery) appear in no reference. Named, not resolved.
+**The handoff identifiers were missing at both until 2026-10-22, when the ZAU vNAS record was pulled** (`_vnas/ZAU_vnas.json`, tables and the comparison in **`_vnas/claude_ZAU_vNAS_Reference.md`**). C90 is `ORT`/`OR`/`O` and AZO `AZT`/`AZ`/`Z` from ZAU's side, Field E `OneLetterAndSubset`, every radar position subset 1. **Neither tool carries them yet**: the `handoff` slot is still `empty`, its note says where the data is. The same record settles the position-count question above and raises two new ones: the C90 SOP 2-2 chain and the record disagree on the KUBBS/FARMM order and on where South Satellite Sector 1 folds, and three AZO positions (tower, ground, delivery) appear in no reference. Named, not resolved.
 
 ZAU's 19 **en route** sectors *are* fully described with stratums, which matters only if a ZAU
 Center tool is ever built.
@@ -273,7 +272,7 @@ and slot state.
 | `claude_<FAC>_AI_Practice_Log.md` | **Empty.** The ledger is `ddb.state.entries`; neither deck has a `PRIOR` array |
 | `claude_<FAC>_TTS_Voicing.md` | Written to spoken forms. **No pronunciation is owner-supplied**, and the names are listed as unspecified |
 | `claude_<FAC>_Gap_Analysis.md` | Parts 1 to 5, ranked asks first |
-| `_shared/claude_US_Carrier_Callsigns.md` | Byte-identical to the copies under `ZMP/` and `ZID/_shared/`, checked with `md5sum` |
+| `_shared/claude_US_Carrier_Callsigns.md` | Byte-identical to the copies under `ZMP/`, `ZID/_shared/` and `ZLC/_shared/`, checked with `md5sum` |
 
 ### Operators by field (2026-10-28, issue #76)
 
@@ -283,7 +282,7 @@ C90's drill contract carries operator tables for KORD and KMDW from the owner's 
 
 Commit after each completed subtask. When aviation data is involved, cite which document and
 paragraph the number came from in the commit message. **One commit touches one ARTCC:** C90
-and AZO may share a commit, and nothing under `ZMP/` or `ZLC/` may join it. Root `CLAUDE.md`
+and AZO may share a commit, and nothing under `ZMP/`, `ZLC/` or `ZID/` may join it. Root `CLAUDE.md`
 §14.
 
 ## The player and the drill builder (issue #76, 2026-10-27)
@@ -318,4 +317,4 @@ the published crossings and speeds, and nothing is graded; `STANDING` stays `[]`
 - **Three landing-page faults fixed on the way:** the weather reader looked for `dd-page-notes` (it now lands on the Set up page), the procedures table sat on the Fly page (it is reference, so it joined the third page), and the builder called `DD.render()`, which no longer exists.
 - **One C90 regression fixed with it:** retiring the engine also removed the `.dd-send` button style, which the builder's *Bank it* and *Save note* still use; it is back.
 - **The drill master gained one rule** at the root: a kind the deck has no procedure for anywhere is drawn as an overflight in the mixed draw, so asking AZO for six strips builds six overflights rather than one (root `claude_Fly_Block_Reference.md`).
-- **Verified by driving the real page** (the harness arrived afterwards, see Testing): pages and tabs, the five sub-panels, seat and presets, an arrival refused by name, an overflight flying, an out-of-block code raising the reminder and an in-block one not, the generator building six overflights, console clean..
+- **Verified by driving the real page** (the harness arrived afterwards, see Testing): pages and tabs, the five sub-panels, seat and presets, an arrival refused by name, an overflight flying, an out-of-block code raising the reminder and an in-block one not, the generator building six overflights, console clean.
