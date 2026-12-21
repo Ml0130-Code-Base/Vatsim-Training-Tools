@@ -2969,7 +2969,7 @@ function renderPos(){
    +', each flashed to you by its Feeder, held in delay turns if you have not taken it by the boundary, and switched to MSP Tower, which is <b>'+twrSetting()+'</b>.</div>';
  msgs+='<div class="k">frame — '+esc(seatLabel())+' · open around you: '+esc(openLabel())+(rstOpen()?'':' · RST closed')+'</div>';
  setHtml('ddb-resolved', rows.join('')+msgs);
- var tw=document.getElementById('ddb-towers'); if(tw && tw.value!==state.pos.towers) tw.value=state.pos.towers;
+ var tw=document.getElementById('ddb-pos-towers'); if(tw && tw.value!==state.pos.towers) tw.value=state.pos.towers;
  var ro=document.getElementById('ddb-rstopen'); if(ro) ro.checked=rstOpen();
  var mn=document.getElementById('ddb-midnight'); if(mn) mn.checked=midnightOn();
  var ts=document.getElementById('ddb-twrsplit'); if(ts) ts.checked=(twrSetting()==='split');
@@ -3460,7 +3460,7 @@ window.ddbPreset=function(k){
  save(); applyReceivers(); renderPos(); syncDraftFrame();
 };
 window.ddbTowers=function(){
- var e=document.getElementById('ddb-towers');
+ var e=document.getElementById('ddb-pos-towers');
  if(e && typeof e.value==='string'){ state.pos.towers=e.value; save(); renderPos(); syncDraftFrame(); }
 };
 /* The overnight regime is a toggle, not only a preset: you can be handed the
@@ -3704,7 +3704,7 @@ function posHtml(){
  +'<div class="dd-panel"><div class="dd-sub">Open around you</div>'
  +'<div class="dd-grid" id="ddb-openbox"></div>'
  +'<div class="dd-grid" style="margin-top:12px;">'
- +f("Towers",'<input class="dd-in" id="ddb-towers" onchange="ddbTowers()">')
+ +f("Towers",'<input class="dd-in" id="ddb-pos-towers" onchange="ddbTowers()">')   /* its own id: ddb-towers is the drill editor's box (issue #86) */
  +'<label class="dd-chk"><input type="checkbox" id="ddb-rstopen" onchange="ddbRst()">Rochester approach open</label>'
  +'<label class="dd-chk"><input type="checkbox" id="ddb-twrsplit" onchange="ddbTwr()">MSP Tower split</label>'
  +'<label class="dd-chk"><input type="checkbox" id="ddb-midnight" onchange="ddbMidnight()">Midnight operations — all of M98 on E</label>'

@@ -3920,6 +3920,12 @@ try {
     B.state.pos.seats = wasSeats; B.state.pos.open = wasOpen; B.state.pos.twr = wasTwr;
   }
 
+  /* issue #86: getElementById returns only the first of two, so a repeated id sends one box's code to the other */
+  {
+    const seen = {}, twice = [];
+    for (const m of html.matchAll(/id="([A-Za-z][\w-]*)"/g)) { if (seen[m[1]] === 1) twice.push(m[1]); seen[m[1]] = (seen[m[1]] || 0) + 1; }
+    assert('no id is written on two elements in the page markup', twice.length === 0, twice.join(', '));
+  }
 
   console.log('\nSMOKE PASS — ' + path + ' — ' + checks + ' checks');
 } catch (e) {
