@@ -751,7 +751,7 @@ cannot be run here. **A harness is executed through a browser runner instead.** 
 three ZID decks each ship a `smoke-test-browser.html` beside the `.mjs`; it is served over local
 HTTP and loads the real deck. It has been run: M98 (771 checks on 2026-12-18) and IND, SDF and
 CVG (310, 324 and 402 on 2026-12-18) pass. R90 has only the `.mjs`, run through the ZID runner
-(165 checks on 2026-12-18). **ZMP Center has only the `.mjs` too, and it cannot pass against the
+(169 checks on 2026-12-21). **ZMP Center has only the `.mjs` too, and it cannot pass against the
 current deck (issue #69).** C90, AZO, S56 and Big Sky each ship
 a `smoke-test-browser.html` too (127, 107, 121 and 120 checks on 2026-12-18), so every deck but ZMP Center has been run. Say which of these a claim rests on rather than implying a suite passed,
 and a harness without a runner is verified by being parsed, not by being executed.

@@ -3559,6 +3559,10 @@ else { mount(); }
 var NS = window.RD;
 if(!NS || !NS.PFIX || !window.strip) return;
 function bs(){ return (window.rdb && window.rdb.state) ? window.rdb.state() : null; }
+/* The area of the seat picked, the one place it is decided: a Lincoln seat works R90 LNK, and every other
+   seat works under R90 East and West, which share one ceiling (ZMP-R90 LOA paragraph 3). The frame line
+   and the drill contract's ceiling both read it. */
+window.rdSeatArea = function(){ var s = bs(), p = s ? NS.POSITIONS[s.seat] : null; return p ? (p.field === 'LNK' ? 'lnk' : 'east') : null; };
 function profile(){ var s = bs(), f = (s && s.flow) || 'north'; return (NS.DEP_HEADINGS.OMA && NS.DEP_HEADINGS.OMA[f]) || null; }
 var TWR = { KOMA:'OMA', KLNK:'LNK' };
 window.FLY_FACILITY = {
@@ -3575,7 +3579,7 @@ window.FLY_FACILITY = {
  frame:function(){
   var s = bs(), p = s ? NS.POSITIONS[s.seat] : null;
   if(!p) return {text:''};
-  var area = (p.field === 'LNK') ? 'lnk' : 'east';
+  var area = window.rdSeatArea();
   var c = NS.rdCeilingOver(area);
   return {text:p.name + ' · ' + s.flow + ' flow · ceiling ' + (c == null ? 'not stated' : NS.fmtAlt(c)) + ' over this area'};
  },
@@ -5243,11 +5247,15 @@ window.DRILL_FACILITY = {
  rows:function(next){ return window.rdstRows(next); },
  page:function(id){ if(window.rdb && window.rdb.rdPage) window.rdb.rdPage(id); },
  configs:function(){ return [{id:'north', name:'North flow'}, {id:'south', name:'South flow'}]; },
- /* the lowest of the deck's own CEILING table: it differs by area, and the generator does not know which area a line crosses */
+ /* the ceiling over the seat picked (owner, 2026-12-21): R90 LNK for a Lincoln seat, R90 East and West for any
+    other. The deck has no Lincoln sector boundary, so a line generated for an Omaha seat can still run out over LNK. */
  ceiling:function(){
-  var C = window.RD && window.RD.CEILING, low = null;
-  for(var k in C){ if(low == null || C[k] < low) low = C[k]; }
-  return low == null ? null : {ft:low, src:'ZMP-R90 LOA paragraph 3, the lowest of its ceilings (R90 LNK); R90 East and R90 West are higher. An overflight line can cross more than one, so it stays under all of them.'};
+  var R = window.RD, area = window.rdSeatArea ? window.rdSeatArea() : null, s = window.rdb && window.rdb.state(), p = s && R.POSITIONS[s.seat];
+  var ft = area ? R.rdCeilingOver(area) : null;
+  if(ft == null) return null;
+  return {ft:ft, src:'ZMP-R90 LOA paragraph 3, ' + (area === 'lnk'
+   ? 'R90 LNK, at or below ' + R.fmtAlt(ft) + ', because the seat is ' + p.name + '. Pick an Omaha or Offutt seat for R90 East and West.'
+   : 'R90 East and West, at and below ' + R.fmtAlt(ft) + ', because the seat is ' + p.name + '. Pick a Lincoln seat for R90 LNK, which is lower. The deck has no Lincoln sector boundary, so an overflight line can still run out over R90 LNK above its ceiling.')};
  },
  note:'KOMA and Lincoln have no coded SID, so there are no departures to generate and a departure strip cannot name a procedure. The generator draws only on the five KOMA STARs, the runways of the flow set above, and overflights by radial and distance. Nothing is graded: the aircraft fly the published track and the feed says what they did.'
 };

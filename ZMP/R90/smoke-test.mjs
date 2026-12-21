@@ -508,8 +508,9 @@ try {
 
   /* ============ 13. What the transmit box hears, and where generated traffic starts ============
      Issues #84, #79 and #85, 2026-12-18. The same section in every deck that carries the two masters.
-     The two constants are this deck's own: whether it codes an arrival, and the ceiling it cites. */
-  const ARR13 = true, CEIL13 = 10000;
+     The two constants are this deck's own: whether it codes an arrival, and the ceiling it cites. At R90
+     the ceiling follows the seat (owner, 2026-12-21): the default seat is Radar West, under R90 East and West. */
+  const ARR13 = true, CEIL13 = globalThis.RD.CEILING.west;
   const line13 = (alt) => Object.assign(ST11.blank(), {cs:'DAL589', role:'overflight', rules:'IFR', type:'B738', engine:'jet', entryR:'270', entryD:'40', exitR:'90', exitD:'40', alt:String(alt), ias:'250', ckdIn:true});
   /* one transmission to a fresh aircraft level at 12,000: what it was assigned and what it said */
   const say13 = (text, alt) => {
@@ -641,6 +642,23 @@ try {
   } else {
     assert('every generated overflight starts under the ceiling this deck cites', DR.ceiling().ft === CEIL13 && jets13 > 5 && over13.every(a => a > 0 && a < CEIL13), DR.ceiling().ft + '; highest ' + Math.max.apply(null, over13));
     assert('the Generate panel prints the ceiling and its source', DR.panel().indexOf('Overflights start under ' + CEIL13.toLocaleString('en-US')) >= 0 && DR.ceiling().src.length > 10 && DR.panel().indexOf(ST11.esc(DR.ceiling().src)) >= 0);
+  }
+
+  /* R90: the ceiling follows the seat. A Lincoln seat works R90 LNK, every other seat R90 East and West (ZMP-R90 LOA paragraph 3). */
+  {
+    const st = globalThis.rdb.state(), seat0 = st.seat, C = globalThis.RD.CEILING, by = {};
+    for (const k of Object.keys(globalThis.RD.POSITIONS)) {
+      st.seat = k;
+      const c = DR.ceiling(), alts = [];
+      for (let seed = 1; seed <= 20; seed++) for (const s of DR.generate(seed, 10, 'both').strips) if (s.role === 'overflight') alts.push(+s.alt);
+      by[k] = {ft: c && c.ft, src: c && c.src, top: Math.max.apply(null, alts), n: alts.length};
+    }
+    st.seat = seat0;
+    const lnk = ['RL', 'LF'], oma = ['RW', 'RE', 'RF', 'RO'];
+    assert('a Lincoln seat puts overflights under R90 LNK, and says so', lnk.every(k => by[k].ft === C.lnk && by[k].top < C.lnk && by[k].n > 10 && /R90 LNK/.test(by[k].src)), JSON.stringify(by));
+    assert('an Omaha or Offutt seat puts overflights under R90 East and West, and some above the LNK ceiling', oma.every(k => by[k].ft === C.east && by[k].top < C.east && by[k].top > C.lnk && /R90 East and West/.test(by[k].src)), JSON.stringify(by));
+    assert('an Omaha seat\'s ceiling says the deck has no Lincoln boundary to keep a line off R90 LNK', /no Lincoln sector boundary/.test(by.RW.src));
+    assert('the frame line and the ceiling read the same area for the seat', ['RW', 'RL'].every(k => { st.seat = k; const ok = FF.frame().text.indexOf(globalThis.RD.fmtAlt(DR.ceiling().ft)) >= 0; st.seat = seat0; return ok; }));
   }
 
   console.log('\n' + checks + ' checks passed.');
