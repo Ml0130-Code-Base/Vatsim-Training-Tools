@@ -1696,6 +1696,15 @@ var APT = {
   KBOI:[43.56436,-116.22286], KBZN:[45.77724,-111.15026]
 };
 
+/* RUNWAYS. Every runway CIFP 261001 codes at each field (section P, subsection G),
+   exactly as `tools/cifp/gen.pl <FAACIFP18> 261001 BIGSKY rwys` writes it. The strip
+   contract reads its runway lists from here rather than typing them a second time
+   (issue #75), so a re-pull changes one copy. */
+var RWYS = {
+  KBOI:['10L','10R','28L','28R'],
+  KBZN:['03','11','11G','12','21','29','29G','30']
+};
+
 var PFIX = {
   AALNG:[45.76129,-110.87350], AIDDN:[45.69310,-111.38696], ALNYT:[45.64091,-111.78814], APISE:[43.50211,-116.44150],
   BEARY:[45.81186,-111.50504], BEWTE:[44.00815,-116.43144], BGMAN:[45.53619,-112.04211], BGSKY:[45.65209,-111.20104],
@@ -2091,7 +2100,7 @@ function mount(){
    One copy, reachable through the deck's namespace (house rule 5). */
 /* This deck declares no ROUTES or DEPS of its own, so the procedure
    tables below ARE the deck's copy and hang directly on the namespace. */
-NS.PFIX = PFIX; NS.STARS = STARS; NS.SIDS = SIDS; NS.CIFP_CYCLE = CYCLE; NS.APT = APT;
+NS.PFIX = PFIX; NS.RWYS = RWYS; NS.STARS = STARS; NS.SIDS = SIDS; NS.CIFP_CYCLE = CYCLE; NS.APT = APT;
 NS.procOf = procOf; NS.kindOf = kindOf; NS.fixLL = fixLL;
 NS.procsAt = procsAt; NS.fieldsWith = fieldsWith; NS.transitionsOf = transitionsOf;
 NS.trackTo = trackTo; NS.endsOnVector = endsOnVector; NS.stripProcs = stripProcs;
@@ -2124,11 +2133,15 @@ else { mount(); }
    ================================================================ */
 (function(){ 'use strict';
 var PROCS = (window.ZLC && window.ZLC.facility === 'BIGSKY') ? window.ZLC : null;
+/* The runways come from the procedures block's RWYS, the CIFP runway records stamped
+   with that block's cycle, rather than typed here a second time (issue #75). A field
+   it has no record for answers null: the runway control then offers nothing. */
+function rwysOf(icao){ return (PROCS && PROCS.RWYS && PROCS.RWYS[icao]) ? PROCS.RWYS[icao].slice() : null; }
 window.STRIP_FACILITY = {
  id:'Big Sky', prefix:'bskst',
  airports:{
-  KBOI:{name:"Boise", rwys:['10L','10R','28L','28R']},
-  KBZN:{name:"Bozeman", rwys:['03','11','11G','12','21','29','29G','30']},
+  KBOI:{name:"Boise", rwys:rwysOf('KBOI')},
+  KBZN:{name:"Bozeman", rwys:rwysOf('KBZN')},
  },
  /* DERIVED, not typed out again. Two reasons, and the second is a bug
     this replaces. A hand-typed inventory is a second copy of numbers

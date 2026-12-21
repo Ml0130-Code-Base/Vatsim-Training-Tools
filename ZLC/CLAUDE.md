@@ -205,11 +205,11 @@ the owner's machine**, so the harness was run through the browser runner (a copy
 local HTTP, which prints `SMOKE PASS: N checks passed.` That is the same check in another engine, not
 `node smoke-test.mjs`. Both decks export `ZLC.STANDING = []`, added the same day so the harness could assert it.
 
-- **S56 - 123 checks passed (2026-12-21; 121 on 2026-12-18 and 104 before; the two new ones are the starting-speed check for generated arrivals, issue #87, and the storage key typed once with the builder merging rather than overwriting the weather, issue #70).** Seven blocks; nine sectors with the stated frequencies, three roots (Lake, Bear,
+- **S56 - 124 checks passed (2026-12-21; 123 earlier that day, 121 on 2026-12-18 and 104 before; the newest is the strip contract reading its runways from the procedures block's `RWYS`, issue #75, and before it are the starting-speed check for generated arrivals, issue #87, and the storage key typed once with the builder merging rather than overwriting the weather, issue #70).** Seven blocks; nine sectors with the stated frequencies, three roots (Lake, Bear,
   Valley), no combining cycle; North and South flow with 32 North altitude blocks; six `OPEN_Q`; CIFP 261001
   (13 STARs, 15 SIDs, 164 fixes, **Hill Air Force Base zero**, SLC4 a vector SID, NICHOL absent); `STANDING`
   empty; the facility outline (32 vertices); the pages block last.
-- **Big Sky - 121 checks passed (2026-12-21; 120 on 2026-12-18 and 102 before; the new one is the starting-speed check, issue #87).** Seven blocks; three sectors (SAG 119.600, ALP 126.900, APB 118.975); **no fold
+- **Big Sky - 122 checks passed (2026-12-21; 121 earlier that day, 120 on 2026-12-18 and 102 before; the new ones are the starting-speed check, issue #87, and the strip contract reading its runways from the procedures block's `RWYS`, issue #75).** Seven blocks; three sectors (SAG 119.600, ALP 126.900, APB 118.975); **no fold
   ever crosses an area**; Boise East and West flow and Bozeman none; persistence under `bigsky-drill-deck-v1`
   with the frame and the weather text coexisting; CIFP 261001 (5 + 5 STARs, 2 + 5 SIDs, 94 fixes, BOI3 a vector
   SID); the two area outlines (Boise 42 vertices, Bozeman 30) and that the contract hands the player the one for the area in play; `STANDING` empty; the third page named *What this tool knows*, not *Notes and log*.

@@ -524,6 +524,14 @@ try {
     assert('the ceiling follows the area in play, by its own sectors and no other', of13.BOI.ft === 16400 && of13.BZN.ft === 16400 && /Sage Radar, Alpine Radar/.test(of13.BOI.src) && !/Bozeman/.test(of13.BOI.src) && /Bozeman Radar/.test(of13.BZN.src) && !/Sage|Alpine/.test(of13.BZN.src));
   }
 
+  /* Issue #75: the strip runways are the procedures block's RWYS, the CIFP runway records, not typed a second time. */
+  {
+    const c0 = html.indexOf('window.STRIP_FACILITY = {'), c1 = html.indexOf('arrivals:', c0), P = globalThis.ZLC, A = globalThis.STRIP_FACILITY.airports;
+    assert('each field\'s strip runways are the procedures block\'s CIFP runway records, and the contract types no runway list',
+      c0 > 0 && c1 > c0 && !/rwys"?\s*:\s*\[/.test(html.slice(c0, c1)) && !!P.RWYS &&
+      Object.keys(A).every(k => A[k].rwys && A[k].rwys.length && JSON.stringify(A[k].rwys) === JSON.stringify(P.RWYS[k])));
+  }
+
   console.log('\nSMOKE PASS: ' + checks + ' checks passed.');
 } catch (e) {
   console.error('FAIL: threw —', e && e.stack ? e.stack : e);

@@ -1823,6 +1823,21 @@ if(!NS) return;                    /* deck absent — do nothing, per the block 
 
 var CYCLE = '261001';
 
+/* RUNWAYS. Every runway CIFP 261001 codes at each field (section P, subsection G),
+   exactly as `tools/cifp/gen.pl <FAACIFP18> 261001 S56 rwys` writes it. The strip
+   contract reads its runway lists from here rather than typing them a second time
+   (issue #75), so a re-pull changes one copy. */
+var RWYS = {
+  KSLC:['14','16L','16R','17','32','34L','34R','35'],
+  KBMC:['17','35'],
+  KHIF:['14','32'],
+  KOGD:['03','17','21','35'],
+  KPVU:['13','18','31','36'],
+  KSPK:['12','30'],
+  KTVY:['17','35'],
+  KSVR:['16','34']
+};
+
 var PFIX = {
   ANNTY:[40.90139,-112.10961], ANTMO:[40.75865,-115.40097], ARCHZ:[40.56445,-112.31177], ASHBO:[40.18137,-112.19588],
   ASTNN:[39.25000,-116.38333], BAM:[40.56908,-116.92226], BCE:[37.68919,-112.30390], BEARR:[41.53079,-112.48844],
@@ -2298,7 +2313,7 @@ function mount(){
    One copy, reachable through the deck's namespace (house rule 5). */
 /* This deck declares no ROUTES or DEPS of its own, so the procedure
    tables below ARE the deck's copy and hang directly on the namespace. */
-NS.PFIX = PFIX; NS.APT = APT; NS.airportLL = airportLL; NS.STARS = STARS; NS.SIDS = SIDS; NS.CIFP_CYCLE = CYCLE;
+NS.PFIX = PFIX; NS.RWYS = RWYS; NS.APT = APT; NS.airportLL = airportLL; NS.STARS = STARS; NS.SIDS = SIDS; NS.CIFP_CYCLE = CYCLE;
 NS.procOf = procOf; NS.kindOf = kindOf; NS.fixLL = fixLL;
 NS.procsAt = procsAt; NS.fieldsWith = fieldsWith; NS.transitionsOf = transitionsOf;
 NS.trackTo = trackTo; NS.endsOnVector = endsOnVector; NS.stripProcs = stripProcs;
@@ -2366,17 +2381,21 @@ else { mount(); }
    ================================================================ */
 (function(){ 'use strict';
 var PROCS = (window.ZLC && window.ZLC.facility === 'S56') ? window.ZLC : null;
+/* The runways come from the procedures block's RWYS, the CIFP runway records stamped
+   with that block's cycle, rather than typed here a second time (issue #75). A field
+   it has no record for answers null: the runway control then offers nothing. */
+function rwysOf(icao){ return (PROCS && PROCS.RWYS && PROCS.RWYS[icao]) ? PROCS.RWYS[icao].slice() : null; }
 window.STRIP_FACILITY = {
  id:'S56', prefix:'s56st',
  airports:{
-  KSLC:{pa:'A', name:"Salt Lake City", rwys:['14','16L','16R','17','32','34L','34R','35']},
-  KBMC:{pa:'C', name:"Brigham City Regional", rwys:['17','35']},
-  KHIF:{pa:'Z', name:"Hill Air Force Base", rwys:['14','32']},
-  KOGD:{pa:'O', name:"Ogden-Hinckley", rwys:['03','17','21','35']},
-  KPVU:{pa:'J', name:"Provo Municipal", rwys:['13','18','31','36']},
-  KSPK:{pa:'S', name:"Spanish Fork Municipal", rwys:['12','30']},
-  KTVY:{pa:'T', name:"Bolinder Field-Tooele Valley", rwys:['17','35']},
-  KSVR:{pa:'K', name:"South Valley Regional", rwys:['16','34']},
+  KSLC:{pa:'A', name:"Salt Lake City", rwys:rwysOf('KSLC')},
+  KBMC:{pa:'C', name:"Brigham City Regional", rwys:rwysOf('KBMC')},
+  KHIF:{pa:'Z', name:"Hill Air Force Base", rwys:rwysOf('KHIF')},
+  KOGD:{pa:'O', name:"Ogden-Hinckley", rwys:rwysOf('KOGD')},
+  KPVU:{pa:'J', name:"Provo Municipal", rwys:rwysOf('KPVU')},
+  KSPK:{pa:'S', name:"Spanish Fork Municipal", rwys:rwysOf('KSPK')},
+  KTVY:{pa:'T', name:"Bolinder Field-Tooele Valley", rwys:rwysOf('KTVY')},
+  KSVR:{pa:'K', name:"South Valley Regional", rwys:rwysOf('KSVR')},
  },
  /* DERIVED, not typed out again. A hand-typed inventory is a second copy of
     what the procedures block already holds (house rule 5), and it was the
