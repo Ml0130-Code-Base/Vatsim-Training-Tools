@@ -24,4 +24,4 @@ then a repo-level archive commit. "The eight decks" are R90, C90, AZO, S56, Big 
 ## 3. Land
 
 - [x] 3.1 Commit per ARTCC, running the boundary checks first.
-- [ ] 3.2 Archive this change in a repo-level commit, and comment on #87 with the commits.
+- [x] 3.2 Archive this change in a repo-level commit, and comment on #87 with the commits.

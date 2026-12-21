@@ -154,7 +154,7 @@ No traffic, no clock, no grading. *No deck sits here any more: ZLC Big Sky, ZLC 
 **Tier 1 — data spine and shell.** Everything above, plus the full reference layer (drill
 format, OJT intake template, empty practice log, TTS voicing, gap analysis), the three-page
 architecture, `localStorage`, and a smoke test that asserts the spine and asserts the
-emptiness. Still no traffic model. *ZMP, R90, and since 2026-10-28 ZAU C90, ZAU AZO, ZLC S56 and ZLC Big Sky (issues #42, #46). C90 asserts 127 checks, AZO 107, S56 121 and Big Sky 120, run in the browser runner on 2026-12-18; Big Sky persists since issue #45 but has no notes layer.*
+emptiness. Still no traffic model. *ZMP, R90, and since 2026-10-28 ZAU C90, ZAU AZO, ZLC S56 and ZLC Big Sky (issues #42, #46). C90 asserts 127 checks, AZO 107, S56 122 and Big Sky 121, run in the browser runner on 2026-12-21; Big Sky persists since issue #45 but has no notes layer.*
 
 **Tier 2 — engine.** A real-time tick, aircraft objects, a multi-clause transmission parser,
 deterministic grading tagged to standing items derived from flown sessions, a notebook that
@@ -750,10 +750,10 @@ node smoke-test.mjs r90-drill-deck.html
 cannot be run here. **A harness is executed through a browser runner instead.** M98 and the
 three ZID decks each ship a `smoke-test-browser.html` beside the `.mjs`; it is served over local
 HTTP and loads the real deck. It has been run: M98 (771 checks on 2026-12-18) and IND, SDF and
-CVG (310, 324 and 402 on 2026-12-18) pass. R90 has only the `.mjs`, run through the ZID runner
-(170 checks on 2026-12-21). **ZMP Center has only the `.mjs` too, and it cannot pass against the
+CVG (311, 325 and 403 on 2026-12-21) pass. R90 has only the `.mjs`, run through the ZID runner
+(171 checks on 2026-12-21). **ZMP Center has only the `.mjs` too, and it cannot pass against the
 current deck (issue #69).** C90, AZO, S56 and Big Sky each ship
-a `smoke-test-browser.html` too (127, 107, 121 and 120 checks on 2026-12-18), so every deck but ZMP Center has been run. Say which of these a claim rests on rather than implying a suite passed,
+a `smoke-test-browser.html` too (127, 107, 122 and 121 checks on 2026-12-21), so every deck but ZMP Center has been run. Say which of these a claim rests on rather than implying a suite passed,
 and a harness without a runner is verified by being parsed, not by being executed.
 
 The other check, and the one that covers layout: **serve the folder over local HTTP and drive

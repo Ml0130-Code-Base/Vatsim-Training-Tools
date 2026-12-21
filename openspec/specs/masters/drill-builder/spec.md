@@ -42,7 +42,7 @@ In a mixed draw, a kind for which the deck has no procedure at any field SHALL b
 - **PROOF** checked by driving the page (2026-10-27, AZO)
 
 ### Requirement: A generated aircraft can meet its own published profile
-A generated arrival SHALL start within the generator's distance bounds and, in this order of precedence, no lower than the next published floor ahead, no higher than it can descend from to the lowest ceiling ahead, and no lower than it could have descended since a floor it has passed. A departure SHALL be generated only where it can reach the highest published floor ahead, or else be swapped to a type that can, or skipped.
+A generated arrival SHALL start within the generator's distance bounds and, in this order of precedence, no lower than the next published floor ahead, no higher than it can descend from to the lowest ceiling ahead, and no lower than it could have descended since a floor it has passed. A generated arrival SHALL start no faster than the published speed limit it last passed, and no faster than a published limit ahead that it could not slow for at the player's own deceleration. A departure SHALL be generated only where it can reach the highest published floor ahead, or else be swapped to a type that can, or skipped.
 
 #### Scenario: Starting altitudes against the ladder
 - **WHEN** an arrival is generated
@@ -53,6 +53,11 @@ A generated arrival SHALL start within the generator's distance bounds and, in t
 - **WHEN** an arrival is generated a short way past a fix with a published floor
 - **THEN** it starts no lower than the engine's own descent path from that floor allows, unless a ceiling ahead needs it lower
 - **PROOF** every harness of a deck with arrivals: "no generated arrival starts lower than it could have descended from the last floor"
+
+#### Scenario: A speed limit just ahead or just passed
+- **WHEN** an arrival is generated past a fix with a published speed limit, or short of one it could not slow for in time
+- **THEN** its starting speed is no higher than that limit, so the player never flags the untouched drill for that crossing
+- **PROOF** every harness of a deck with arrivals: "no generated arrival starts faster than a published limit it has passed or cannot slow for"; C90 harness: "an untouched generated drill never misses a published crossing or speed limit", with nothing set aside
 
 ### Requirement: A callsign at a field comes only from that field's cited operators
 Where the drill contract lists operators for a field, a callsign there SHALL be drawn only from the operators that fly it, with equal chance per brand. What the source names but cannot fly, and what it does not hold, SHALL be printed. A field with no entry keeps the flat carrier list, and the Generate panel says so field by field. Equal chance is not a claim about traffic.
