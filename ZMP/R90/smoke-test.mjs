@@ -657,7 +657,11 @@ try {
     const lnk = ['RL', 'LF'], oma = ['RW', 'RE', 'RF', 'RO'];
     assert('a Lincoln seat puts overflights under R90 LNK, and says so', lnk.every(k => by[k].ft === C.lnk && by[k].top < C.lnk && by[k].n > 10 && /R90 LNK/.test(by[k].src)), JSON.stringify(by));
     assert('an Omaha or Offutt seat puts overflights under R90 East and West, and some above the LNK ceiling', oma.every(k => by[k].ft === C.east && by[k].top < C.east && by[k].top > C.lnk && /R90 East and West/.test(by[k].src)), JSON.stringify(by));
-    assert('an Omaha seat\'s ceiling says the deck has no Lincoln boundary to keep a line off R90 LNK', /no Lincoln sector boundary/.test(by.RW.src));
+    assert('an Omaha seat\'s ceiling names the shelf line that bounds R90 LNK and the owner-confirmed West shelf', /R90 201 L SHELF/.test(by.RW.src) && /West's shelf over R90 LNK/.test(by.RW.src));
+    /* every generated overflight line stays within 40 NM of KOMA, the distance the ceiling text relies on */
+    let far = 0;
+    for (let seed = 1; seed <= 40; seed++) for (const s of DR.generate(seed, 10, 'both').strips) if (s.role === 'overflight') far = Math.max(far, +s.entryD, +s.exitD);
+    assert('generated overflight lines end no farther than 40 NM from KOMA, short of the shelf line at about 40.6', far > 0 && far <= 40, far);
     assert('the frame line and the ceiling read the same area for the seat', ['RW', 'RL'].every(k => { st.seat = k; const ok = FF.frame().text.indexOf(globalThis.RD.fmtAlt(DR.ceiling().ft)) >= 0; st.seat = seat0; return ok; }));
   }
 

@@ -63,6 +63,14 @@ Corroborated by D2: "Delegated Airspace: SFC-15,000 (LNK Sector SFC-10,000)"
 referenced in ¶4.d.5, exist ONLY on Attachment "A", which is a picture with no text layer — see
 UNREAD list.**
 
+**The west shelf over R90 LNK, owner-confirmed 2026-12-21.** The vNAS map `R90 201 L  SHELF`
+(`01H7Y164JSDDWFKKBQ9YGREJJQ`, 2023-08-16) draws a line across SimAware's Lincoln polygon, from
+one of its corners to another. The owner confirmed that the **eastern wedge it cuts off is R90 West's
+shelf over R90 LNK, owned up to 15,000**. Under it R90 LNK keeps at or below 10,000 (¶3).
+The line comes no nearer than about **40.6 NM** to KOMA (measured from the map's vertices). Not
+established: the wedge's other edges, which come only from SimAware (about two miles), and the
+shelf's floor, which is inferred from the LNK ceiling.
+
 ## 2. Notification (¶4.a)
 
 - R90 shall notify ZMP of: **1. Runway in Use**. (ZMP/R90 LOA ¶4.a.1)

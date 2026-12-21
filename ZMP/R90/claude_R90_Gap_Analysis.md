@@ -40,6 +40,8 @@ Named in ZMP-R90 LOA 4.d.5, depicted nowhere in text. The LOA gives ZMP control 
 
 **Smallest useful form:** the shelf outline and its floor/ceiling.
 
+**Partly answered 2026-12-21.** The vNAS map `R90 201 L  SHELF` (`01H7Y164JSDDWFKKBQ9YGREJJQ`, 2023-08-16) is a line across SimAware's Lincoln polygon, from one of its corners to another. **The owner confirmed (2026-12-21) that the eastern wedge it cuts off is R90 West's shelf over R90 LNK, owned up to 15,000.** R90 LNK keeps at or below 10,000 beneath it (LOA 3). The rest is still open: the wedge's other edges are SimAware's outline (good to about two miles), and the shelf's floor is inferred from the LNK ceiling, not stated. Detail in `../_vnas/claude_ZMP_vNAS_Geometry_Reference.md` section 4.
+
 ### 5. The prearranged coordination (PACP) airspace
 
 `R90 7220.10B` Appendix D p18. **Picture.** §3-9.b.1 and §3-9.b.2 both say "as depicted in Appendix D", so the rule text exists and is unusable without the shape. PACP is used continuously between Radar East and Radar West for OMA departures — it is routine work, not an edge case.

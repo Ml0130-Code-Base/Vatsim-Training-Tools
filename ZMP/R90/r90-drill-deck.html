@@ -5248,14 +5248,15 @@ window.DRILL_FACILITY = {
  page:function(id){ if(window.rdb && window.rdb.rdPage) window.rdb.rdPage(id); },
  configs:function(){ return [{id:'north', name:'North flow'}, {id:'south', name:'South flow'}]; },
  /* the ceiling over the seat picked (owner, 2026-12-21): R90 LNK for a Lincoln seat, R90 East and West for any
-    other. The deck has no Lincoln sector boundary, so a line generated for an Omaha seat can still run out over LNK. */
+    other. A generated line stays within 40 NM of KOMA, short of the LNK area under 10,000, whose nearest edge is the vNAS line
+    R90 201 L SHELF, about 40.6 NM out; the wedge east of it is R90 West's shelf over LNK (owner, 2026-12-21). */
  ceiling:function(){
   var R = window.RD, area = window.rdSeatArea ? window.rdSeatArea() : null, s = window.rdb && window.rdb.state(), p = s && R.POSITIONS[s.seat];
   var ft = area ? R.rdCeilingOver(area) : null;
   if(ft == null) return null;
   return {ft:ft, src:'ZMP-R90 LOA paragraph 3, ' + (area === 'lnk'
    ? 'R90 LNK, at or below ' + R.fmtAlt(ft) + ', because the seat is ' + p.name + '. Pick an Omaha or Offutt seat for R90 East and West.'
-   : 'R90 East and West, at and below ' + R.fmtAlt(ft) + ', because the seat is ' + p.name + '. Pick a Lincoln seat for R90 LNK, which is lower. The deck has no Lincoln sector boundary, so an overflight line can still run out over R90 LNK above its ceiling.')};
+   : 'R90 East and West, at and below ' + R.fmtAlt(ft) + ', because the seat is ' + p.name + '. Pick a Lincoln seat for R90 LNK, which is lower. Generated lines stay within 40 miles of Omaha, and the R90 LNK area under its lower ceiling begins about 40.6 miles out at the nearest, at the vNAS line R90 201 L SHELF. East of that line is R90 West\'s shelf over R90 LNK, up to the same ' + R.fmtAlt(ft) + ' (owner, 2026-12-21).')};
  },
  note:'KOMA and Lincoln have no coded SID, so there are no departures to generate and a departure strip cannot name a procedure. The generator draws only on the five KOMA STARs, the runways of the flow set above, and overflights by radial and distance. Nothing is graded: the aircraft fly the published track and the feed says what they did.'
 };
