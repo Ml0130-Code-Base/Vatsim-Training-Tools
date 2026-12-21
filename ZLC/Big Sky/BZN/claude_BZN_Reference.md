@@ -37,7 +37,7 @@ Frequency from BOI 7110.2B 3-4-1a, confirmed independently by BZN FCT Clearance 
 
 **Local airspace:** runways 3/21, 11/29, 11G/29G, 12/30, and airspace as depicted on the sector file. Tower use of radar is **limited**.
 
-**Runway selection:** runway 12 (East) in calm wind; runway 30 (West) when the tailwind component exceeds 5 knots.
+**Runway selection** (BZN FCT, Local, 3. Procedures (1) Runway operations (a) and (b), `source-docs/txt/BZN_FCT.txt` lines 76-79): runway 12 (East) in calm wind; runway 30 (West) when the tailwind component exceeds 5 knots. The order names only those two cases. **The deck reads every other wind as runway 12** (owner, 2026-12-21, issue #90), works the component on runway 12 from its CIFP bearing turned true with the field variation (an observation reports a true wind), and applies the rule to the steady wind, not the gust. Before #90 the deck said Bozeman had no flow, because the VATGlasses blocks carry no runway gate; that is still true of the blocks, and the flow comes from this rule instead.
 
 **LAHSO** is authorized on runway 12 only, daytime only, propeller aircraft FAA Group 7 and below, dry runway, tailwind under 3 knots, ceiling 1,000 and visibility 3 reported at the field, not during reported wind shear. Runway 12 ALD is 6,841 ft, rounded down to 6,800 ft when a pilot requests it. Excluded: all air carrier and air taxi, all jets, all solo students, BE60, Super DC-3 (C-117, R4D-8), HERN DH-114, PAY3.
 

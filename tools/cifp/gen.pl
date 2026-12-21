@@ -321,6 +321,28 @@ if (defined $only && $only eq 'rwys') {
   }
   $out = "var RWYS = {\n".join(",\n", @r)."\n};\n";
 }
+# ---- deck data: RWYBRG, each runway's magnetic bearing and the field's magnetic variation (issue #90) ----
+# Read where a rule is stated as a wind component on a runway (Bozeman's runway selection).
+# Variation is degrees, east positive. A runway CIFP codes with a true bearing goes under
+# brgTrue rather than brg, so nothing downstream mistakes one for the other.
+if (defined $only && $only eq 'rwybrg') {
+  my @r;
+  for my $apt (@{$F->{apts}}) {
+    my $A = $M->{apt}{$apt};
+    if (!$A) { push @r, "  $apt:null"; next; }
+    my ($h,$v) = ($A->{magvar} // '') =~ /^([EW])(\d{4})$/;
+    my $var = defined $h ? sprintf('%.1f', ($h eq 'W' ? -1 : 1) * $v / 10) : 'null';
+    my (@m,@t);
+    for my $id (sort rwsort keys %{$A->{rwy}}) {
+      (my $x=$id) =~ s/^RW//;
+      my $b = $A->{rwy}{$id}{brg} // '';
+      if ($b =~ /^(\d{4})T$/) { push @t, sprintf("'%s':%.1f", $x, $1/10); }
+      elsif ($b =~ /^\d{4}$/) { push @m, sprintf("'%s':%.1f", $x, $b/10); }
+    }
+    push @r, "  $apt:{magvar:$var, brg:{".join(',',@m)."}".(@t ? ", brgTrue:{".join(',',@t)."}" : '')."}";
+  }
+  $out = "var RWYBRG = {\n".join(",\n", @r)."\n};\n";
+}
 if (defined $only && $only eq 'deck') {
   my ($so,$sf) = deck_proc_block('STARS','E');
   my ($do,$df) = deck_proc_block('SIDS','D');

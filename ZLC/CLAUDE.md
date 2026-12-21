@@ -143,7 +143,7 @@ Named on the page as numbered slots so the gaps are visible rather than discover
 
    Three things to keep true here. **Procedures are keyed by airport, then by procedure**,
    because an identifier is not unique across fields. **`flies` is true since 2026-10-27** — the
-   fly block (before the PAGES block, which stays last) flies the published track — while `track:true` says the ladder is carried, and the two are different claims the strip row labels differently. BOI3 is a radar-vectored SID with no fix and the player flies it as a straight stand-in line from the field to a charted fix on KBOI's published procedures (the fly block's vector-SID rule, 2026-10-27), with the coded part said in words; Bozeman has no runway gate, so a Bozeman drill has no flow and its strips carry no runway; a drill is held to one area's field (`only:true`), because the two areas share no airspace. And a **runway transition
+   fly block (before the PAGES block, which stays last) flies the published track — while `track:true` says the ladder is carried, and the two are different claims the strip row labels differently. BOI3 is a radar-vectored SID with no fix and the player flies it as a straight stand-in line from the field to a charted fix on KBOI's published procedures (the fly block's vector-SID rule, 2026-10-27), with the coded part said in words; Bozeman's blocks have no runway gate, so its flow names a runway instead, from the tower's runway-selection rule (BZN FCT, Local, 3. Procedures (1), issue #90), and its strips carry that runway; a drill is held to one area's field (`only:true`), because the two areas share no airspace. And a **runway transition
    named `RW10L` is the procedure's runway, not the flow**: the flow branch lives in the
    geometry (item 3), and nothing in this block touches it.
 
@@ -187,6 +187,8 @@ Named on the page as numbered slots so the gaps are visible rather than discover
    straight between fixes. Root `CLAUDE.md` §9 recorded the divergence; this closes the block half of it.
 3. **Configuration.** S56 procedures branch on North Flow vs South Flow almost everywhere; the selector does not model flow yet, so duty text shows both branches. BOI branches on East vs West Flow the same way.
 
+   **Bozeman's blocks carry no gate**, so its flow is not in the geometry; since 2026-12-21 it is the tower's runway-selection rule (BZN FCT, Local, 3. Procedures (1), issue #90), carried as `RWY_RULE` and worked from the observed wind on runway 12's CIFP bearing.
+
    **The geometry now carries the branch**, which is the natural way to model it when the selector grows one: every airspace block in `_shared/source-vatglasses/airspace.json` is gated on a runway configuration, and there are exactly four across the dataset — `KSLC 34L/R, 35` (North), `KSLC 16L/R, 17` (South), `KBOI 10L/R` (East), `KBOI 28L/R` (West). Selecting a flow selects which blocks exist. Big Sky shows it most clearly: Alpine and Sage **swap shapes** between east and west flow over the same total airspace.
 4. **Engine and grading.** Since 2026-10-27 Big Sky and S56 fly the published CIFP tracks on a real clock (issue #76); neither has a sector engine and neither grades anything, and there are no standing training items. In M98 the standing items came out of real session notes and were not invented to fill the slot; the same should happen here, which is what the S56 notes section is for.
 
@@ -209,8 +211,8 @@ local HTTP, which prints `SMOKE PASS: N checks passed.` That is the same check i
   Valley), no combining cycle; North and South flow with 32 North altitude blocks; six `OPEN_Q`; CIFP 261001
   (13 STARs, 15 SIDs, 164 fixes, **Hill Air Force Base zero**, SLC4 a vector SID, NICHOL absent); `STANDING`
   empty; the facility outline (32 vertices); the pages block last.
-- **Big Sky - 122 checks passed (2026-12-21; 121 earlier that day, 120 on 2026-12-18 and 102 before; the new ones are the starting-speed check, issue #87, and the strip contract reading its runways from the procedures block's `RWYS`, issue #75).** Seven blocks; three sectors (SAG 119.600, ALP 126.900, APB 118.975); **no fold
-  ever crosses an area**; Boise East and West flow and Bozeman none; persistence under `bigsky-drill-deck-v1`
+- **Big Sky - 135 checks passed (2026-12-21; 122 earlier that day, before Bozeman's flow, issue #90; 121 before that, 120 on 2026-12-18 and 102 before; the new ones are the starting-speed check, issue #87, and the strip contract reading its runways from the procedures block's `RWYS`, issue #75).** Seven blocks; three sectors (SAG 119.600, ALP 126.900, APB 118.975); **no fold
+  ever crosses an area**; Boise East and West flow from the gates, and Bozeman East (12) and West (30) from the tower's wind rule, its edge cases (exactly 5 knots stays on 12, gusts said and not used, a variable wind gives no flow), the runway bearings against CIFP, the strips carrying the flow's runway and the weather reader picking the flow from an observation; persistence under `bigsky-drill-deck-v1`
   with the frame and the weather text coexisting; CIFP 261001 (5 + 5 STARs, 2 + 5 SIDs, 94 fixes, BOI3 a vector
   SID); the two area outlines (Boise 42 vertices, Bozeman 30) and that the contract hands the player the one for the area in play; `STANDING` empty; the third page named *What this tool knows*, not *Notes and log*.
 - **Both share a tail** that drives the player: the 50-strip ceiling, a track built from the procedure table's own

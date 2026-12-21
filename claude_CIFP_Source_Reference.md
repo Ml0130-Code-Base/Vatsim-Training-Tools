@@ -293,7 +293,7 @@ apply to it.
 
 ```
 Cifp.pm      the fixed-column reader (load_cifp) and the fix resolver
-gen.pl       <FAACIFP18> <cycle> <C90|AZO|S56|BIGSKY|R90> [airports|idtable|deck|rwys]
+gen.pl       <FAACIFP18> <cycle> <C90|AZO|S56|BIGSKY|R90> [airports|idtable|deck|rwys|rwybrg]
 assemble.sh  <FAC> <cycle> [workdir]   keep the preamble, regenerate the rest, in a candidate file
 verify.pl    <FAACIFP18> <IN_CIFP.txt rows> <airports...>   decoded set against the manifest
 rwy.pl       <FAACIFP18> <airports...>   the runway and localizer records, readable
@@ -309,6 +309,10 @@ and R90 keep it beside `PFIX` and their strip contracts read it (issue #75). C90
 same lists as `runwaysCifp` in block 1. `R90` is in the table for `deck` and `rwys` only:
 `assemble.sh` does not rebuild its reference. Its deck was pulled for KOMA and KLNK alone, so
 `deck` there also writes the five STARs CIFP 260903 codes at KOFF.
+
+`gen.pl ... rwybrg` prints `RWYBRG`: each runway's magnetic bearing and the field's magnetic
+variation (east positive), for a rule stated as a wind component on a runway. A runway CIFP codes
+with a true bearing goes under `brgTrue`. Big Sky carries it for Bozeman's runway selection (issue #90).
 
 ### Record offsets (1-based columns, ARINC 424-18 as the FAA writes it)
 

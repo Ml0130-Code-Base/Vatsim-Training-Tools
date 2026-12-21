@@ -245,8 +245,53 @@ var FLOWS = {
   {id:'E', label:'East Flow',  gate:'KBOI 10L/R'},
   {id:'W', label:'West Flow',  gate:'KBOI 28L/R'}
  ],
- BZN:[]   /* Bozeman's blocks carry no runway gate — they exist in every configuration */
+ /* Bozeman's blocks carry no runway gate — they exist in every configuration — so its flow
+    is not in the geometry. It is the tower's runway-selection rule (RWY_RULE below), and a
+    flow here names its runway rather than a gate (issue #90). */
+ BZN:[
+  {id:'E', label:'East Flow',  rwy:'12', src:'BZN FCT, Local, 3. Procedures (1)(a)'},
+  {id:'W', label:'West Flow',  rwy:'30', src:'BZN FCT, Local, 3. Procedures (1)(b)'}
+ ]
 };
+
+/* A flow chosen from the wind by a stated rule. BZN FCT, Local, 3. Procedures,
+   (1) Runway operations: "(a) Use runway 12 (East) during calm wind operations.
+   (b) Use runway 30 (West) when the tailwind component exceeds 5 knots."
+   The SOP names only those two cases. Every other wind keeps runway 12: the
+   deck's literal reading, confirmed by the owner 2026-12-21 (issue #90).
+   Boise has no such rule; its flow is the D-ATIS or the trainee's pick. */
+var RWY_RULE = {
+ BZN:{field:'KBZN', base:'E', on:'12', over:5, then:'W',
+      src:'BZN FCT, Local, 3. Procedures (1) Runway operations (a) and (b)',
+      reading:'Any other wind keeps runway 12 — the deck’s reading of a rule that names only calm wind and a tailwind over 5 knots (owner, 2026-12-21, issue #90).'}
+};
+/* What the rule gives for a wind as the reader writes it: 'calm', 'DDD/SS' or
+   'DDD/SSGgg'. Bozeman has no D-ATIS, so what is read is an observation, and an
+   observation's wind is from true north: the runway's magnetic bearing is turned
+   true with the field's variation, both from the procedures block (CIFP). The
+   component compared is the steady wind; a gust is reported beside it, not used. */
+function flowFromWind(area, wind){
+ var R = RWY_RULE[area];
+ if(!R) return null;
+ var B = window.ZLC && window.ZLC.RWYBRG && window.ZLC.RWYBRG[R.field];
+ if(!wind) return {flow:null, tail:null, text:'No wind was read, so the rule has nothing to work on.'};
+ if(wind === 'calm') return {flow:R.base, tail:0, text:'Calm wind: runway ' + R.on + ' (' + R.src + ').'};
+ var m = /^(\d{3}|VRB)\/(\d{1,3})(?:G(\d{1,3}))?$/.exec(String(wind));
+ if(!m) return {flow:null, tail:null, text:'The wind is not in a form the rule can use.'};
+ if(m[1] === 'VRB') return {flow:null, tail:null, text:'A variable wind has no direction, so it has no component on runway ' + R.on + ', and the rule is not applied.'};
+ if(!B || B.brg[R.on] == null || B.magvar == null) return {flow:null, tail:null, text:'Runway ' + R.on + '’s bearing is not carried, so the component cannot be worked out.'};
+ var tru = B.brg[R.on] + B.magvar, ang = (parseInt(m[1], 10) - tru) * Math.PI / 180;
+ var tail = -parseInt(m[2], 10) * Math.cos(ang), gust = m[3] ? -parseInt(m[3], 10) * Math.cos(ang) : null;
+ var r1 = function(x){ return Math.round(x * 10) / 10; };
+ var flow = tail > R.over ? R.then : R.base;
+ var what = tail > 0 ? 'a tailwind of ' + r1(tail) + ' knots' : (tail < 0 ? 'a headwind of ' + r1(-tail) + ' knots' : 'no along-runway component');
+ var text = 'On runway ' + R.on + ' that is ' + what + ' (runway ' + R.on + ' ' + B.brg[R.on].toFixed(1) + '° magnetic, '
+  + B.magvar.toFixed(1) + '° east, wind read as true). ' + (flow === R.then
+   ? 'Over ' + R.over + ' knots of tailwind: runway ' + flowsFor(area).filter(function(f){ return f.id === R.then; })[0].rwy + '.'
+   : 'Not over ' + R.over + ' knots of tailwind: runway ' + R.on + '.');
+ if(gust != null && gust > R.over && tail <= R.over) text += ' The gust would give ' + r1(gust) + ' knots of tailwind; the rule is applied to the steady wind.';
+ return {flow:flow, tail:r1(tail), text:text};
+}
 
 var AREAS = [
  {
@@ -354,7 +399,7 @@ var DIVERGE = {
 /* ---------- 3. State ---------- */
 var state = {
  area:'BOI',
- flow:{BOI:'E', BZN:null},
+ flow:{BOI:'E', BZN:'E'},
  open:{SAG:1},
  seat:'SAG'
 };
@@ -496,13 +541,15 @@ function areasHtml(){
 function flowHtml(){
  var fs=flowsFor(state.area);
  if(!fs.length){
-  return '<div class="zlc-bar"><span class="sub" style="margin-left:0">Bozeman’s airspace carries no runway gate — the same blocks exist in every configuration.</span></div>';
+  return '<div class="zlc-bar"><span class="sub" style="margin-left:0">This area carries no flow: its blocks exist in every configuration and no rule picks a runway.</span></div>';
  }
  var h=fs.map(function(f){
   return '<button class="'+(curFlow()===f.id?'on':'')+'" onclick="zlcFlow(\''+f.id+'\')">'+esc(f.label)+'</button>';
  }).join('');
  var fo=flowObj();
- return '<div class="zlc-bar">'+h+'<span class="sub">gate '+esc(fo?fo.gate:'')+'</span></div>';
+ var R=RWY_RULE[state.area];
+ return '<div class="zlc-bar">'+h+'<span class="sub">'+(fo && fo.gate ? 'gate '+esc(fo.gate) : (fo ? 'runway '+esc(fo.rwy)+' &middot; '+esc(fo.src) : ''))+'</span></div>'
+  +(R ? '<div class="zlc-note">Picked from the wind: '+esc(R.src)+' &mdash; runway '+esc(R.on)+' in calm wind, runway '+esc(fs.filter(function(x){ return x.id===R.then; })[0].rwy)+' when the tailwind component exceeds '+R.over+' knots. '+esc(R.reading)+' The weather reader on this page works it out from a pasted observation.</div>' : '');
 }
 
 function sectorsHtml(){
@@ -689,7 +736,7 @@ function stubHtml(){
   +'<p>Carried since 2026-09-02. All three Big Sky sectors have a lateral extent, runway-gated altitude blocks and an ownership chain, from the VATGlasses ZLC dataset &mdash; trusted because ZLC vARTCC owns and maintains it. <b>Still missing: the Ellis Corridor, the pre-arranged coordination areas and the arrival zones.</b> VATGlasses draws sectors, not gates, and Appendices 1B, 1C, 1D, 2 and 3 remain chart images with no text layer.</p></div>'
 
   +'<div class="zlc-stub part"><span class="lbl">Slot 2 &middot; filled</span><h3>Flow</h3>'
-  +'<p>Also arrived with the geometry. Every block is gated on a runway configuration, and Big Sky uses two &mdash; <code>KBOI 10L/R</code> East and <code>KBOI 28L/R</code> West. Alpine and Sage hold the same two bands over the same total airspace and <b>swap shapes</b> between the flows: 17 and 26 vertices one way, 30 and 45 the other. The selector above now models this. Bozeman is not gated at all.</p></div>'
+  +'<p>Also arrived with the geometry. Every block is gated on a runway configuration, and Big Sky uses two &mdash; <code>KBOI 10L/R</code> East and <code>KBOI 28L/R</code> West. Alpine and Sage hold the same two bands over the same total airspace and <b>swap shapes</b> between the flows: 17 and 26 vertices one way, 30 and 45 the other. The selector above now models this. Bozeman is not gated at all, so its flow comes from the tower instead: the runway-selection rule of BZN FCT, Local, 3. Procedures (1), stated with the flow buttons above.</p></div>'
 
   +'<div class="zlc-stub block"><span class="lbl">Slot 3 &middot; live blocker</span><h3>Handoff identifiers</h3>'
   +'<p>Big Sky has <b>does not carry the handoff IDs yet</b>, and the geometry did not help: the community dataset carries none, and its keys (<code>B1S</code>, <code>B1A</code>, <code>B1Z</code>) are display handles, not STARS IDs. STARS-side identifiers come from vNAS, always &mdash; and the ZLC vNAS record is now held (<code>ZLC/_vnas/ZLC_vnas.json</code>, pulled 2026-10-22) and carries them, but this tool does not yet.</p></div>'
@@ -804,6 +851,7 @@ window.ZLC = {
  secById:secById, areaById:areaById, sectorsIn:sectorsIn,
  isOpen:isOpen, ownerOf:ownerOf, answerFor:answerFor, openCount:openCount,
  flowsFor:flowsFor, curFlow:curFlow, flowObj:flowObj, blocksFor:blocksFor,
+ RWY_RULE:RWY_RULE, flowFromWind:flowFromWind,
  FOOTPRINT:FOOTPRINT,
  envelope:envelope, ft:ft, bandTxt:bandTxt,
  render:render, esc:esc,
@@ -1192,19 +1240,26 @@ function wxRead(text){
 }
 
 /* ---------- 3. Which flow those runways describe ---------- */
-/* Big Sky's FLOWS are keyed by AREA, and only the BOI area has any:
+/* Big Sky's FLOWS are keyed by AREA. Boise's are runway gates in the geometry:
    "KBOI 10L/R" is East and "KBOI 28L/R" is West, decoded in
-   ZLC/_shared/claude_ZLC_Sector_Geometry_Reference.md. BZN's blocks carry
-   no runway gate — they exist in every configuration — which the deck
-   already records, so a Bozeman observation gets its weather read and no
-   flow, correctly rather than as a gap.
+   ZLC/_shared/claude_ZLC_Sector_Geometry_Reference.md, and a broadcast's
+   advertised runways pick one. Bozeman's blocks carry no gate; its flows name
+   a runway, and with no D-ATIS there is rarely a runway to match, so the
+   deck's RWY_RULE picks one from the observed wind (BZN FCT runway
+   selection, issue #90).
 
-   Runway numbers are read out of the deck's own FLOWS gates rather than
+   Runway numbers are read out of the deck's own FLOWS rather than
    restated, per invariant 5. */
-function flowFor(land, dep){
+function flowFor(land, dep, wind){
  var all = land.concat(dep);
  var area = (state.field === 'KBOI') ? 'BOI' : 'BZN';
  var FLOWS = (DECK && DECK.FLOWS && DECK.FLOWS[area]) || [];
+ if(!all.length && DECK && DECK.RWY_RULE && DECK.RWY_RULE[area] && DECK.flowFromWind){
+  var w = DECK.flowFromWind(area, wind), wf = (w && w.flow) ? FLOWS.filter(function(f){ return f.id === w.flow; })[0] : null;
+  if(wf) return {flow:wf.id, text:'<b>' + esc(wf.label) + '</b> <span class="bskw-dim">— runway ' + esc(wf.rwy) + '. ' + esc(w.text)
+   + ' Selecting it above sets the flow.</span>'};
+  return {text:'<span class="bskw-note">no flow from the wind.</span> <span class="bskw-dim">' + esc(w ? w.text : '') + '</span>'};
+ }
  if(!FLOWS.length){
   return {text:'<span class="bskw-dim">' + esc(state.field)
    + ' has no runway-gated blocks — its sectors exist in every configuration, so there is no '
@@ -1214,11 +1269,11 @@ function flowFor(land, dep){
  var nums = all.map(function(r){ return r.replace(/[LRC]$/, ''); });
  var hit = [];
  FLOWS.forEach(function(f){
-  var gnums = (String(f.gate || '').match(/\d{1,2}/g) || []);
+  var gnums = (String(f.gate || f.rwy || '').match(/\d{1,2}/g) || []);
   if(nums.filter(function(n){ return gnums.indexOf(n) >= 0; }).length) hit.push(f);
  });
  if(hit.length === 1){
-  return {text:'<b>' + esc(hit[0].label) + '</b> <span class="bskw-dim">— ' + esc(hit[0].gate)
+  return {text:'<b>' + esc(hit[0].label) + '</b> <span class="bskw-dim">— ' + esc(hit[0].gate || ('runway ' + hit[0].rwy))
    + '. Selecting it above switches the area blocks to that flow.</span>'};
  }
  if(hit.length > 1){
@@ -1347,7 +1402,7 @@ function rows(o){
  if(o.ots.length) add('Out of service', o.ots.map(function(x){
    return esc(x.what) + ' on ' + esc(x.rwys.join(' and ')); }).join('; '));
  if(o.notices) add('Not read as the flow', '<span class="bskw-dim">' + esc(o.notices) + '</span>');
- var fl = flowFor(o.land, o.dep);
+ var fl = flowFor(o.land, o.dep, o.wind);
  add('Flow', fl.text);
  b.innerHTML = r.join('');
 }
@@ -1703,6 +1758,15 @@ var APT = {
 var RWYS = {
   KBOI:['10L','10R','28L','28R'],
   KBZN:['03','11','11G','12','21','29','29G','30']
+};
+
+/* RUNWAY BEARINGS. Each runway's magnetic bearing (section P, subsection G) and the
+   field's magnetic variation, east positive (the airport record), exactly as
+   `tools/cifp/gen.pl <FAACIFP18> 261001 BIGSKY rwybrg` writes them. Read where a rule
+   is stated as a wind component on a runway: Bozeman's runway selection (issue #90). */
+var RWYBRG = {
+  KBOI:{magvar:13.0, brg:{'10L':102.0,'10R':102.0,'28L':282.0,'28R':282.0}},
+  KBZN:{magvar:13.0, brg:{'03':33.0,'11':123.0,'11G':123.0,'12':123.0,'21':213.0,'29':303.0,'29G':303.0,'30':303.0}}
 };
 
 var PFIX = {
@@ -2100,7 +2164,7 @@ function mount(){
    One copy, reachable through the deck's namespace (house rule 5). */
 /* This deck declares no ROUTES or DEPS of its own, so the procedure
    tables below ARE the deck's copy and hang directly on the namespace. */
-NS.PFIX = PFIX; NS.RWYS = RWYS; NS.STARS = STARS; NS.SIDS = SIDS; NS.CIFP_CYCLE = CYCLE; NS.APT = APT;
+NS.PFIX = PFIX; NS.RWYS = RWYS; NS.RWYBRG = RWYBRG; NS.STARS = STARS; NS.SIDS = SIDS; NS.CIFP_CYCLE = CYCLE; NS.APT = APT;
 NS.procOf = procOf; NS.kindOf = kindOf; NS.fixLL = fixLL;
 NS.procsAt = procsAt; NS.fieldsWith = fieldsWith; NS.transitionsOf = transitionsOf;
 NS.trackTo = trackTo; NS.endsOnVector = endsOnVector; NS.stripProcs = stripProcs;
@@ -3166,8 +3230,9 @@ else { mount(); }
    not the airport reference point; a departure starts at the airport reference point
    (CIFP section P, subsection A) and runs a straight stand-in to its first coded fix. No outline is
    drawn: the VATGlasses polygons are not read by this block. Bozeman's
-   airspace blocks carry no runway gate, so a Bozeman drill has no flow
-   and its strips carry no runway. The positions a transmission can
+   airspace blocks carry no runway gate, so its flow names a runway
+   instead of a gate (BZN FCT runway selection, issue #90), and its
+   strips carry that runway. The positions a transmission can
    switch to are this deck's own sectors, answered through its own
    combining chain (ownerOf, answerFor).
 
@@ -3210,7 +3275,7 @@ window.FLY_FACILITY = {
  outline:function(){ var f = NS.FOOTPRINT && NS.FOOTPRINT[area() === 'BZN' ? 'BZN' : 'BOI']; return f ? [f.points] : []; },
  airportLL:function(icao){ return (NS.APT && NS.APT[icao]) || null; },
  flow:function(){
-  var f = NS.flowObj ? NS.flowObj() : null, r = f ? gateRunways(f.gate) : [];
+  var f = NS.flowObj ? NS.flowObj() : null, r = f ? (f.rwy ? [f.rwy] : gateRunways(f.gate)) : [];
   /* only: the two areas share no airspace, so a drill for one carries no traffic for the other */
   return {airport:field(), land:r, dep:r.slice(), only:true, name:(f ? f.label : 'no runway flow at ' + field())};
  },

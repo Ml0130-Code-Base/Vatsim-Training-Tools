@@ -108,7 +108,20 @@ try {
 
   /* ============ 3. Flow and presets ============ */
   assert('Boise has East and West flows, gated on the runway configuration', ZL.FLOWS.BOI.map(f => f.id + ':' + f.gate).join('|') === 'E:KBOI 10L/R|W:KBOI 28L/R');
-  assert('Bozeman has no runway gate, so no flow', ZL.FLOWS.BZN.length === 0 && ZL.flowsFor('BZN').length === 0);
+  /* Issue #90: Bozeman's blocks carry no gate, so its flow is the tower's runway-selection rule
+     (BZN FCT, Local, 3. Procedures (1)), and a flow names a runway instead of a gate. */
+  assert('Bozeman has East and West flows naming runways 12 and 30, not a gate, each citing the FCT order',
+    ZL.FLOWS.BZN.map(f => f.id + ':' + f.rwy).join('|') === 'E:12|W:30' && ZL.FLOWS.BZN.every(f => !f.gate && /^BZN FCT, Local, 3\. Procedures \(1\)\([ab]\)$/.test(f.src)));
+  assert('the runway rule is Bozeman\'s alone: runway 12 unless the tailwind on it exceeds 5 knots, and says it is the deck\'s reading',
+    Object.keys(ZL.RWY_RULE).join() === 'BZN' && ZL.RWY_RULE.BZN.on === '12' && ZL.RWY_RULE.BZN.over === 5 && ZL.RWY_RULE.BZN.base === 'E' && ZL.RWY_RULE.BZN.then === 'W' && /reading/.test(ZL.RWY_RULE.BZN.reading));
+  const fw = w => ZL.flowFromWind('BZN', w);
+  assert('calm wind gives runway 12', fw('calm').flow === 'E');
+  assert('the component is worked on runway 12 turned true: 316 at 6 is a 6-knot tailwind and gives runway 30', fw('316/6').flow === 'W' && fw('316/6').tail === 6);
+  assert('exactly 5 knots of tailwind does not exceed 5 and stays on runway 12', fw('316/5').flow === 'E' && fw('316/5').tail === 5);
+  assert('a headwind and a direct crosswind both stay on runway 12', fw('136/20').flow === 'E' && fw('226/20').flow === 'E' && Math.abs(fw('226/20').tail) < 0.1);
+  assert('the rule is applied to the steady wind, and a gust over the limit is said, not used', fw('316/4G12').flow === 'E' && /gust/.test(fw('316/4G12').text));
+  assert('a variable wind, no wind and an unreadable wind give no flow rather than a guess', fw('VRB/3').flow === null && fw('').flow === null && fw('fresh').flow === null);
+  assert('Boise has no wind rule', ZL.flowFromWind('BOI', '280/20') === null);
   assert('presets are per area', ZL.PRESETS.BOI.map(p => p.id).join() === 'combined,split' && ZL.PRESETS.BZN.map(p => p.id).join() === 'open');
   assert('every preset opens only sectors in its own area', Object.keys(ZL.PRESETS).every(a => ZL.PRESETS[a].every(p => Object.keys(p.open).every(k => ZL.secById(k).area === a))));
   assert('the VATGlasses credit is carried: CC BY-NC-SA 4.0, ZLC dataset, pinned', ZL.CREDIT.licence === 'CC BY-NC-SA 4.0' && /^c469b42/.test(ZL.CREDIT.commit) && /ZLC vARTCC/.test(ZL.CREDIT.dataset));
@@ -371,6 +384,30 @@ try {
   const ringBzn = FF.outline();
   globalThis.zlcArea(areaWas);
   assert('the contract hands the player the ring of the area in play and never the other area\'s', ringBoi.length === 1 && ringBoi[0] === FPB.BOI.points && ringBzn.length === 1 && ringBzn[0] === FPB.BZN.points);
+  /* Issue #90: a Bozeman drill carries the runway its flow names, the reader picks that flow from an
+     observed wind, and the bearings are the CIFP runway records written by gen.pl rwybrg. */
+  const RB = NSO.RWYBRG;
+  assert('the runway bearings are the CIFP records: Bozeman 12 at 123.0 and 30 at 303.0 magnetic, 13.0 east, Boise 10L/R and 28L/R',
+    !!RB && RB.KBZN.magvar === 13 && RB.KBZN.brg['12'] === 123 && RB.KBZN.brg['30'] === 303 && RB.KBOI.magvar === 13
+    && Object.keys(RB.KBOI.brg).sort().join() === '10L,10R,28L,28R' && Object.keys(RB.KBZN.brg).sort().join() === NSO.RWYS.KBZN.slice().sort().join());
+  globalThis.zlcArea('BZN');
+  globalThis.zlcFlow('W');
+  const fBznW = FF.flow();
+  globalThis.zlcFlow('E');
+  const fBznE = FF.flow();
+  globalThis.zlcArea('BOI');
+  const fBoi = FF.flow();
+  globalThis.zlcArea(areaWas);
+  assert('a Bozeman drill lands and departs the runway its flow names, and only at Bozeman',
+    fBznW.airport === 'KBZN' && fBznW.land.join() === '30' && fBznW.dep.join() === '30' && fBznW.name === 'West Flow' && fBznE.land.join() === '12' && fBznE.only === true);
+  assert('a Boise drill still takes its runways from the flow gate', fBoi.airport === 'KBOI' && fBoi.land.length === 2 && fBoi.land.every(r => /^(10|28)[LR]$/.test(r)));
+  const WX = globalThis.bskw, fieldWas = WX.state.field;
+  WX.state.field = 'KBZN';
+  const rw1 = WX.flowFor([], [], '316/10'), rw2 = WX.flowFor([], [], 'calm'), rw3 = WX.flowFor([], [], 'VRB/3'), rw4 = WX.flowFor(['30'], [], '136/10');
+  WX.state.field = fieldWas;
+  assert('the weather reader picks Bozeman\'s flow from an observed wind when nothing names a runway',
+    rw1.flow === 'W' && /West Flow/.test(rw1.text) && rw2.flow === 'E' && !rw3.flow && /no flow from the wind/.test(rw3.text));
+  assert('an advertised runway still wins over the wind at Bozeman', /West Flow/.test(rw4.text) && /runway 30/.test(rw4.text));
   assert('the start-positions preview draws it, dashed, on the live scope\'s own code', /<polygon[^>]*stroke-dasharray/.test(pv.svg));
 
   /* ============ 13. What the transmit box hears, and where generated traffic starts ============
