@@ -68,8 +68,8 @@ Method: take the SimAware ring we already carry, sample it every nautical mile, 
 | **IND** | `IND TRACON Boundary` (`01H1ANPCMZ93CWNMTBPSP38P85`) | 2024-09-30 | 73 to 77% | **Disagrees**, section 6. |
 | **SDF** | `SDF TRACON Boundary` (`01GZRPETBPZ0B20JM5K9T6Z1F8`) | 2024-08-05 | 36 to 38% | **Disagrees**, section 6. |
 | **C90** | `C90 MAIN` (`01GFM1XR7B4QB9YXD1YFRDCA8H`) | 2026-07-09 | 65%, mean 0.51, worst 5.1 NM | Partly matches; not resolved. The ring is not isolated in this map. |
-| **S56** | `S56 107 N Flow Base Map`, `S56 109 South Flow Base Map` | 2025-11-07 | 59 to 60%, mean 0.8, worst 5.3 NM | Partly matches; not resolved. |
-| **Big Sky** (BOI, BZN) | none identified | - | - | Three BOI maps tried, none holds the ring. Not found, not absent. |
+| **S56** | `S56 107 N Flow Base Map`, `S56 109 South Flow Base Map` | 2025-11-07 | 59 to 60%, mean 0.8, worst 5.3 NM | Partly matches; not resolved. **2026-12-21:** the outline the deck draws (the VATGlasses union, not the SimAware ring) is in `ERAM_FILTER 04_APPROACH_CONTROL_BOUNDARIES` (`01J6A5XBAEAFTZ26MAHGQXEZ5H`, 2026-05-18), worst 0.60 NM. |
+| **Big Sky** (BOI, BZN) | none identified | - | - | Three BOI maps tried, none holds the ring. Not found, not absent. **2026-12-21:** both outlines the deck draws are in `ERAM_FILTER 04_APPROACH_CONTROL_BOUNDARIES`, to 0.09 and 0.07 NM; Boise's sector split disagrees with VATGlasses (`ZLC/_shared/claude_ZLC_Sector_Geometry_Reference.md`). |
 
 **The reading that matters: where a vNAS outline was found it is the same polygon SimAware carries, to a tenth of a mile.** SimAware's boundaries are facility-maintained (README gate, `claude_Community_Geometry_Sources.md` section 4.2), and the facilities draw both from one sector file. So the two are **one source seen twice**, not two confirmations, and moving a deck from SimAware to vNAS changes the citation and the change detector, not a vertex. The M98 boundary check in section 4.1 of that file stands as it was; vNAS adds the same ring with a dated map id.
 
