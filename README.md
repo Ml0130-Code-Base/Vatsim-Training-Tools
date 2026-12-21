@@ -223,8 +223,9 @@ recorded drive of the page, *unverified*, or *contradicted* by a named issue. **
 states an aviation value**; it cites the reference markdown that holds it, which stays
 authoritative. The issue is still the work item. A change under `openspec/changes/` is the plan
 for one issue. It is opened for work that changes a master block, changes behaviour in more than
-one deck, or adds a capability, and it is archived when the work lands. The five master blocks
-have specs; the deck shell, the honesty registries and the CIFP pipeline come next (issue #80).
+one deck, or adds a capability, and it is archived when the work lands. The five master blocks, the
+deck shell, the honesty registries, the CIFP pipeline and M98 have specs; the vNAS pipeline and site
+publishing do not yet (issue #80).
 
 `openspec/specs/zmp/`, `zau/`, `zlc/` and `zid/` belong to their ARTCC's tree for the rule above.
 The rest of `openspec/` is repo-level. When a commit stages specs, this must print nothing, or
@@ -235,7 +236,7 @@ git diff --cached --name-only -- openspec/specs | cut -d/ -f3 | grep -x -E 'zmp|
 ```
 
 Every deck carries a smoke test that asserts the block count, the data spine, that nothing
-spatial is fabricated, and that the graded-items list is empty:
+spatial is fabricated, and, everywhere but M98, that the graded-items list is empty:
 
 ```bash
 node smoke-test.mjs r90-drill-deck.html
@@ -243,10 +244,10 @@ node smoke-test.mjs r90-drill-deck.html
 
 **There is no Node on the machine this repository is written on**, so a harness is run through
 the `smoke-test-browser.html` beside it, served over local HTTP.
-- Eight decks have that runner and pass: M98, C90, AZO, S56, Big Sky, IND, SDF and CVG. IND, SDF
-  and CVG were last run on 2026-11-18.
-- R90 and ZMP Center have only the `.mjs`, and ZMP Center's cannot pass against the current deck
-  (issue #69).
+- Eight decks have that runner and pass, last run 2026-12-21: M98, C90, AZO, S56, Big Sky, IND, SDF
+  and CVG.
+- R90 and ZMP Center have only the `.mjs`. R90's passes through the ZID runner (2026-12-21); ZMP
+  Center's cannot pass against the current deck (issue #69).
 
 Changes are also checked by driving the real page. The same honesty the tools apply to their own
 data applies to claims about testing them.

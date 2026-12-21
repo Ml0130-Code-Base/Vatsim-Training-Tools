@@ -81,8 +81,8 @@ without editing the deck.
 ### Requirement: Three pages, switched by a function named for the tool
 A deck SHALL mount its sections in workflow order and then move them into three views:
 **Set up a drill**, **Fly it** and a third page. The third page SHALL be named for what the deck has:
-**Notes and log** where the deck has a notes layer, and a name that claims no notes layer where it
-has none. The switcher SHALL be a function named for the tool. Section ids SHALL survive the move,
+a name that says notes (**Notes and log**, or **Notes and map** at C90 and AZO) where the deck keeps notes
+or a debrief log, and a name that claims neither where it has neither. The switcher SHALL be a function named for the tool. Section ids SHALL survive the move,
 so any lookup by id still finds its section.
 
 #### Scenario: The three pages

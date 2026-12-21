@@ -219,8 +219,9 @@ deck that builds a drill out of strips, so a hand-built drill cannot be longer t
   owner, not a number from any facility document, and nothing here is aviation data. M98 does not
   carry this block and keeps its own copy of the number; **if it ever moves it moves in both.**
 - **What it does not cover:** a drill that arrives some other way (a stored drill, a pasted
-  scenario) is not trimmed by this. No deck loads strips from storage today; the day one does, it
-  must call `refuseAdd` or check `MAX` itself.
+  scenario) is not trimmed by this. In the decks with the drill master, *Open* loads a saved drill's
+  strips into the builder without checking `MAX`; the generator caps its own count at `MAX`, and the
+  player refuses to load a drill longer than `MAX`, so an over-long one can be opened and cannot be flown.
 
 ## 5. Ready-made contracts
 

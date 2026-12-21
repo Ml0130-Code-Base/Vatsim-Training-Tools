@@ -16,8 +16,8 @@ certification at several facilities. Four ARTCCs, ten tools:
 | `ZID/SDF/sdf-drill-deck.html` | SDF — Louisville TRACON | terminal, STARS | `SDF` | Tier 1 shell + published-track player |
 | `ZID/CVG/cvg-drill-deck.html` | CVG — Cincinnati TRACON | terminal, STARS | `CVG` | Tier 1 shell + published-track player |
 
-Each facility folder carries its own `CLAUDE.md` with the verified data, the engine map and
-the roadmap for that facility. **This file carries what is true everywhere.** Read it before
+Each facility has a `CLAUDE.md` with its verified data, engine map and pointers to its open issues:
+one per facility under `ZMP/`, one per ARTCC at `ZAU/`, `ZLC/` and `ZID/` (§9). **This file carries what is true everywhere.** Read it before
 standing up a new facility or making a structural change to an existing tool. On aviation
 data the facility file always wins; on architecture this one does, and a real disagreement
 between them is a bug in one of them.
@@ -206,14 +206,16 @@ paste-merge cannot silently bind the wrong engine to the wrong data. `DD` belong
 
 **Three pages, not one scroll.** Sections mount in workflow order and are then moved into
 view wrappers by `buildPages()`: **Set up a drill** · **Fly it** · **Notes and log**. The
-switcher is named for the tool (`ddbPage`, `rdPage`, `zdPage`, `page`); placing a strip or
+switcher is named for the tool (`ddbPage`, `rdPage`, `zdPage`, `zlcPage`, `indPage`, `sdfPage`, `cvgPage`;
+C90 and AZO still use a bare `page`). The third page is named for what the deck has: *Notes and map* at
+C90 and AZO, *What this tool knows* at Big Sky (§9). Placing a strip or
 loading a drill jumps to Fly, *build a drill for this* jumps to Set up. **Section ids survive
 the move**, so anything that looks one up still works.
 
 **Design system, copied verbatim.** `--bg --panel --panel2 --ink --dim --dim2 --line --green
 --amber --red`, `--display --body --mono`. Dark radar aesthetic. **No new fonts, no new accent
 colours.** New CSS classes are namespaced to the tool: `dd-`/`ddb-`, `rd-`/`rdb-`,
-`zd-`/`zdb-`, `zlc-`. **One owner-approved exception (2026-10-22): M98's SID tracks carry an
+`zd-`/`zdb-`, `zlc-`. **One owner-approved exception (2026-10-22): M98's SID tracks carry a
 ten-SID palette** (`SID_HUES` in the M98 deck: eight hues, two reused by non-conflicting SIDs), used on SID tracks and their key and
 nowhere else — an exception for that one job, not licence for another tool to add accents.
 
@@ -297,14 +299,15 @@ stating a crossing altitude is a third copy that no CIFP roll updates. A tool's 
 that facility and never restates a master or `deck-shell` requirement.
 
 **How existing behaviour gets in.** Through baseline changes: ADDED requirements written from the
-block reference and the harness, no tool change, archived on landing. The order is the five masters
-first (byte-identical code with written contracts), then `deck-shell` and `honesty`, then
-`pipelines/cifp` before the CIFP 261126 roll (#65). **Facility specs are written only when facility
-work touches them, never in bulk**, because a bulk backfill would be written from the code, and the
-code is what a spec exists to check.
+block reference and the harness, no tool change, archived on landing. **Written so far (2026-12-21):** the
+five masters, `deck-shell`, `honesty`, `pipelines/cifp`, and one facility spec, `zmp/m98`. **Not yet
+written:** `pipelines/vnas` and `site-publishing` (issue #80). **Facility specs are written only when
+facility work touches them, never in bulk**, because a bulk backfill would be written from the code,
+and the code is what a spec exists to check.
 
 **Every scenario names its proof**: the harness check that asserts it, *"checked by driving the
-page"*, or *"unverified"*. That is invariant 2 applied to the specs: a gap a spec shows is one
+page"*, *"unverified"*, or *"contradicted by #N"* where a deck is known not to do it yet and the issue
+is open. That is invariant 2 applied to the specs: a gap a spec shows is one
 someone can close.
 
 ---
@@ -520,7 +523,7 @@ section says what is true, not what to do about it next.
   `'S56'`). Defensible — they are never on the same page — and it stopped being a
   divergence on **2026-09-06**: every block in both decks now guards on the discriminator
   rather than on there being only one ZLC tool loaded.
-- **Storage keys.** Nine tools use `<basename>-v1`, S56 included — its key was renamed off the
+- **Storage keys.** All ten tools use `<basename>-v1`, S56 included — its key was renamed off the
   status word and the deck still reads `zlc-s56-skeleton-v1` once, to migrate. **Big Sky had no
   persistence at all until 2026-10-28** (issue **#45**): it now keeps the frame (area, open sectors, seat,
   flows) under `bigsky-drill-deck-v1` key `deck`, beside the weather reader's `wx`, and saved drills under
@@ -531,9 +534,12 @@ section says what is true, not what to do about it next.
   **#42** and **#46**). **None of the four has a `PRIOR` array**: C90 and AZO keep their debriefs in
   `ddb.state.entries`, S56 and Big Sky keep no drill ledger at all, so their practice log is the only one. The
   four `smoke-test.mjs` files have run only in the browser runner.
-- **The notes layer exists at C90 (anchored rail) and S56 (typed notes against `OPEN_Q`), and
-  nowhere else.** AZO has the practice-log half without the rail. **Copy the C90 rail rather
-  than reinventing it** — issues **#43** (AZO) and **#45** (Big Sky).
+- **The notes layer exists at C90 and the three ZID decks (anchored rail) and at S56 (typed notes
+  against `OPEN_Q`), and not at AZO or Big Sky.** AZO has the practice-log half without the rail. **Copy
+  the C90 rail rather than reinventing it** — issues **#43** (AZO) and **#45** (Big Sky).
+- **Six decks carry an observation fetch that invariant 6 forbids.** R90, ZMP Center, C90, AZO, S56 and
+  Big Sky call `api.weather.gov` for a field with no D-ATIS, beside the D-ATIS call. Whether to remove it
+  or to change the invariant is the owner's decision, issue **#72**; until then neither is fixed.
 - **S56's copy of the master strip block was one revision behind, and caught up 2026-09-06.**
   The block had gained a `track` flag separating *this deck's engine can fly it* (`flies`) from
   *the published ladder is carried* (`track`); it landed everywhere but S56, which was being
@@ -791,7 +797,7 @@ it since `f98fb28` (owner, 2026-10-20)**, so they are on Pages. See `ZID/CLAUDE.
 
 **The site is still not the repository.** Pages publishes the staged `_site/` directory built
 by `build-site.sh`, which contains the landing page and the ten tools and nothing else —
-about 3.5 MB (measured 2026-10-28; M98 alone is most of it). `build-site.sh` fails the build if any other file reaches `_site/`. That guard
+about 3.7 MB (measured 2026-12-21; M98 alone is the largest part). `build-site.sh` fails the build if any other file reaches `_site/`. That guard
 is no longer about secrecy, since the repository is public either way; it is about the site
 staying the thing it claims to be, and about the next person who adds a data file not silently
 widening what the Pages domain serves.
@@ -838,10 +844,10 @@ column is where we stand.
 | Limit | Us |
 |---|---|
 | Source repository — **recommended** 1 GB | 305 MB, and the PDF sets are growing (§6) |
-| Published site — hard 1 GB | 3.5 MB |
+| Published site — hard 1 GB | 3.7 MB |
 | Bandwidth — soft 100 GB/month | not a factor for one trainee |
 | Builds — soft 10/hour, **waived for a custom Actions workflow** | ours is custom, so waived |
-| Artifact — `tar.gz`, under 10 GB, **no symbolic or hard links** | 3.5 MB, no links anywhere in the tree |
+| Artifact — `tar.gz`, under 10 GB, **no symbolic or hard links** | 3.7 MB, no links anywhere in the tree |
 | Deployment timeout — 10 minutes | seconds |
 
 **The plan rule, in their words:** *"If the account that owns the repository uses GitHub Free
@@ -986,7 +992,7 @@ described in the present tense where the tool is described — the engine map, t
 and the issue thread carries the history of how it got there. The commit is the other half of
 that record.
 
-**A file may cite an issue the way it cites a document.** *"NICHOL is not in CIFP — issue #41"*
+**A file may cite an issue the way it cites a document.** *"NICHOL is not in CIFP — issue #47"*
 is a pointer, and pointers are fine. A list of pointers under a heading called **Roadmap** is
 the thing this rule removes.
 

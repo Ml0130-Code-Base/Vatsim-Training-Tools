@@ -158,6 +158,11 @@ magnetic one. A deck SHALL read these lists and bearings from the one table the 
 - **THEN** the list is the procedures block's runway table for that field, not a second typed list
 - **PROOF** S56, Big Sky and R90 harnesses: "each field's strip runways are the procedures block's CIFP runway records"; C90 harness: "every airport carries the CIFP runway list it was built from"
 
+#### Scenario: A ZID deck's runway table is not regenerated
+- **WHEN** the pipeline runs for IND, SDF or CVG
+- **THEN** it writes the procedure tables and field positions, but no kept script writes the runway list, bearings and ILS data those decks hold in `FAC.fields`
+- **PROOF** contradicted by #65
+
 #### Scenario: Bearings for a wind rule
 - **WHEN** a deck works a rule stated as a wind component on a runway
 - **THEN** the bearing and the variation come from the pipeline's bearing table for that cycle, and the deck holds the same runways in its bearing table as in its runway table

@@ -87,7 +87,7 @@ Counted from `IN_CIFP.txt`, cycle 260903.
 
 | Field | SIDs | STARs | Approaches | Facility / issue |
 |---|---|---|---|---|
-| KMSP | **12** | **8** | 26 | M98 — **9 of the 12 SIDs carried**, see §3.1 |
+| KMSP | **12** | **8** | 26 | M98 — this cycle's SID set was retired on 2026-10-29, see §3.2 |
 | KOMA | 0 | **5** | 24 | R90 — #5 |
 | KLNK | 0 | 0 | 10 | R90 — #5 |
 | KORD | **0** | **11** | 50 | C90 — #1 |
@@ -119,6 +119,9 @@ KOMA   AANDY2 HOWRY3 LANTK2 MARWI4 TIMMO1
   and KLNK get nothing. **Do not read a zero as "this field has no SIDs"** — read it as "CIFP
   does not code them at this field", which is a different statement and leaves the chart as
   the only source.
+- **AZO gets nothing but approaches.** None of KAZO, KGRR, KMKG or KBTL has a coded SID or
+  STAR. #4's AZO half is not closed by this at all, and that is a property of the fields
+  rather than of the dataset.
 
 ### 3.1 A radar-vectored departure is NOT automatically outside CIFP — corrected 2026-09-07
 
@@ -153,7 +156,12 @@ the AZO fields. **MSP9 is not in the cycle**, and no `ORD9` exists in it. The 66
 shows zero it is a gap **at that field**, not a category the dataset cannot carry. Those fields
 plainly do run radar-vector departures; the chart is the only source for them.
 
-### 3.2 M98 carries nine of the twelve MSP SIDs, and the three it lacks are the Runway 17 set
+### 3.2 M98 carried nine of the twelve MSP SIDs of cycle 260903, and the three it lacked were the Runway 17 set
+
+> **History since 2026-10-29.** This section describes the SID set that cycle 261029 replaced. The deck
+> now carries the 261029 set, decoded from CIFP (issue #61, `ZMP/M98 Training/claude_MSP_SID_Reference.md`),
+> and the AANAH row it calls open was settled and applied on 2026-10-26 (issue #22). The owner's rule
+> about published-but-never-assigned departures is the part that still applies.
 
 `IN_CIFP.txt` lists twelve SIDs at KMSP. The M98 deck's `DEPS` carries nine — COULT, KBREW,
 LEINY, ORSKY, RST, SCHEP, SMERF, WLSTN, ZMBRO. Missing: **HSTIN6, MEDOW5, SLAYR4**, and
@@ -200,9 +208,6 @@ carries join points truncated at the LOA's 60 NM limit and no crossing restricti
 that pull happens, the three stay out of the assignable list**, and whatever carries them is
 labelled published-but-never-assigned rather than merged into `DEPS`. One table, one
 provenance — root `CLAUDE.md` §11.
-- **AZO gets nothing but approaches.** None of KAZO, KGRR, KMKG or KBTL has a coded SID or
-  STAR. #4's AZO half is not closed by this at all, and that is a property of the fields
-  rather than of the dataset.
 
 ## 4. What this does not give
 
@@ -240,7 +245,11 @@ fix, ELLKO included.
 That is a strong result for the dataset and the reason to trust it at the facilities we cannot
 check.
 
-## 6. The conflict, named and not resolved
+## 6. The conflict, named here and since resolved
+
+> **Resolved 2026-09-06 in favour of CIFP.** `claude_MSP_STAR_Reference.md` carries ELLKO at or above
+> 11,000 off NITZR and 10,000 off BLUEM, and the deck's NITZR ladders match. The text below is the finding
+> as it was first written.
 
 **On the NITZR STAR, CIFP crosses ELLKO at or above 11,000. Our reference and the tool say
 10,000.**
@@ -317,8 +326,8 @@ blocks carry: one fix per line, and each procedure as one line of JSON with sort
 the airport reference point of every field with a coded STAR or SID into `PFIX`, to six decimals,
 because the decks read a field's position from there. At 261001 it reproduces all three decks'
 `STARS` and `SIDS` line for line. `PFIX` matches except for **12 coordinates**: 3 at IND, 3 at SDF and
-6 at CVG. Each is an exact tie in the fifth decimal (ARCAB's longitude is 85�17'41.73", which is
-85.294925�). The generator that built those decks summed degrees + (minutes + seconds/60)/60, while
+6 at CVG. Each is an exact tie in the fifth decimal (ARCAB's longitude is 85°17'41.73", which is
+85.294925°). The generator that built those decks summed degrees + (minutes + seconds/60)/60, while
 this decoder sums degrees + minutes/60 + seconds/3600, so the binary result rounds the other way. That
 is about a metre. The decoder keeps its own order, because that order reproduces the ZLC, ZAU and R90
 decks; the roll moves those 12 to it. `assemble.sh` does not rebuild the ZID references. Their field
@@ -414,7 +423,8 @@ approaches, KSLC 8/11/22, KBOI 2/5/16, KBZN 5/5/9). So what the audit found was 
   record (that runway has an LDA approach and no ILS). In 261029 both records agree at both.
   The references print both numbers.
 
-**Cycle 261029** (posted early, effective 2026-10-29) is not carried by any deck. It renames
+**Cycle 261029** (effective 2026-10-29) is carried by M98 only, for its SIDs. The other decks stayed on their
+older cycles. It renames
 BLOKR8 to BLOKR9 at four satellites, CARTR1/PITTT2/SKEES6/YUTES2 to CARTR2/PITTT3/SKEES7/YUTES3
 at Salt Lake City, lengthens Kalamazoo 17/35 to 6,952 ft and moves FALIA at Bozeman to 8,200.
-Rolling to it is issue #65; the decoder reproduces the whole job.
+The owner skipped that roll; the next one is 261224, issue #65, and the decoder reproduces the whole job.

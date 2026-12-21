@@ -22,7 +22,7 @@ rules:
     - Never state an aviation value (frequency, altitude, speed, fix, coordinate, runway, procedure
       name). Name the slot or table and cite the reference file that holds it.
     - Every scenario names its proof on its last line, either the harness check that asserts it,
-      "checked by driving the page", or "unverified".
+      "checked by driving the page", "unverified", or "contradicted by #N" for an open issue.
     - Facility specs carry only what is particular to that facility; never restate a master or
       deck-shell requirement.
     - Never add to STANDING, and never quote a practice log or an OJT session review.

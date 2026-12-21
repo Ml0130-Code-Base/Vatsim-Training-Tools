@@ -4,9 +4,11 @@ Pulled and verified **2026-09-04**, 1953Z–2052Z. **Read this before porting th
 parser to any other tool.** It answers two questions the port depends on and a third it did
 not expect:
 
-1. **Does the facility's field have a D-ATIS at all?** Six of our twenty-three do.
-2. **Single or split broadcast?** **KMSP is the only split one we work**, and one of only
-   thirteen in the country.
+1. **Does the facility's field have a D-ATIS at all?** Six of the twenty-three surveyed on
+   2026-09-04 do (KMSP counted alone, without M98's five satellites, none of which has one). The
+   three ZID fields were added on 2026-10-20 and all three do, §10.
+2. **Single or split broadcast?** **KMSP and, since the ZID decks, KCVG are the split ones we
+   work**, two of only thirteen in the country.
 3. **Does the field write its flow the way MSP does?** **No. Not one of them does**, and two
    of them do not carry a notice heading at all — which is the anchor the parse window uses.
 
@@ -57,7 +59,8 @@ A D-ATIS box on the AZO tool would have no input on any of its six fields.
 
 **The thirteen split fields nationwide**, for context on how unusual MSP is: KATL, KCLE, KCLT,
 KCVG, KDEN, KDFW, KDTW, KMCO, KMIA, **KMSP**, KPHL, KPIT, KTPA. **M98's two-box arrival and
-departure interface is the exception.** Every other tool in this repo needs one box.
+departure interface is the exception.** Every other tool surveyed here needs one box; CVG, added on
+2026-10-20, is the second split field (§10).
 
 ## 3. What each field's flow line actually says
 
@@ -152,8 +155,9 @@ Run against the text in §3, unmodified.
 
 **It fails loudly rather than silently in every case** — `missed` carries "landing runways" and
 the tool says so — which is the behaviour invariant 3 asks for and is the reason this is a
-porting problem rather than a correctness incident. **No tool other than M98 has a D-ATIS
-reader today, so nothing is currently wrong in the repo.**
+porting problem rather than a correctness incident. **On 2026-09-04 no tool other than M98 had a
+D-ATIS reader.** Since then six decks carry a shared reader (§9) and the three ZID decks carry the
+master (§10, `claude_DATIS_Block_Reference.md`); the table above is about M98's parser only.
 
 ## 6. What a port would have to settle first
 
@@ -188,8 +192,8 @@ of these fields and is the right place to *read* one, but it sends **no
 `access-control-allow-origin` header** on any endpoint, so the request is refused from every
 origin. Tested three ways on 2026-09-04 and it fails all three: `curl -D -` shows no CORS
 header on either `/api/data/metar` or `/cgi-bin/data/metar.php`, and a real `fetch()` from a
-served page returns *"blocked by CORS policy"* for both. This corroborates the note already in
-the M98 roadmap — the same host was tried in 2026-09-01 and did not answer.
+served page returns *"blocked by CORS policy"* for both. The same host was tried from M98 on
+2026-09-01 and did not answer.
 
 **`api.weather.gov` is the same National Weather Service data and does send the header**, so
 that is what the button calls: `https://api.weather.gov/stations/<ID>/observations/latest`.
@@ -226,8 +230,11 @@ carries no wind group and the reader reports it as unread. That is the intended 
 asks the source that fits the field — the D-ATIS feed where the field publishes one, the
 observation otherwise — so it is one call with a source that follows the field rather than a
 second network dependency. It is never on a path the tool needs, every failure hands straight
-to the paste box, and the parser it feeds is the same one paste uses. That is the test
-invariant 6 sets, and this passes all three parts of it.
+to the paste box, and the parser it feeds is the same one paste uses.
+
+> **Disputed since.** That paragraph is the 2026-09-04 reasoning. Root `CLAUDE.md` invariant 6 now
+> names *a METAR fallback* as a second call and forbids it, and six decks carry this one. Which of the
+> two gives way is an open owner decision, issue #72.
 
 ## 8. Fixtures
 
@@ -348,7 +355,7 @@ in R90 and ZMP, and were brought up in the same pass. Re-check before assuming i
 
 ### Still true, and still not fixed by this
 
-**Issue #58.** KOMA writes two bare-list approach clauses in one sentence and the bare-list
+**Issue #62** (#58 was folded into it on 2026-10-28). KOMA writes two bare-list approach clauses in one sentence and the bare-list
 branch reads only the first, so Omaha landing 36, 32L and 32R reads as 36. That is a flow bug,
 not a closures bug, and the R90 smoke test asserts the wrong behaviour deliberately so the day
 it is fixed the line fails and gets updated with it.

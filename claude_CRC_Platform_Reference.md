@@ -22,7 +22,7 @@ the client cannot express is grading the wrong thing.
 | | **STARS** | **ERAM** |
 |---|---|---|
 | Job | Terminal — TRACON and radar tower | En route — ARTCC |
-| Our facilities | M98, R90, C90, AZO, S56, Big Sky | ZMP |
+| Our facilities | M98, R90, C90, AZO, S56, Big Sky, IND, SDF, CVG | ZMP |
 | Position identity | **TCP** = subset digit + sector ID (`1D`) | Sector ID |
 | Command style | Function key + **slew** (click a target) | Typed **Q-commands** in the MCA |
 | Menu surface | **DCB** — a button bar with submenus | **Toolbars** with tear-off submenus |
@@ -133,7 +133,7 @@ are `+ . * /` and backtick.
 
 **Entering the same value twice undoes the entry; clearing twice restores the prior value.**
 
-> **For our tools:** R90 roadmap item 3 — scratchpad-encoded approach clearances from R90 3-10
+> **For our tools:** issue #31 — scratchpad-encoded approach clearances from R90 3-10
 > — is expressible as real keystrokes, with a real length limit. The 3-to-4-character cap is
 > worth checking against R90's longest encoded entry before building the drill, and the
 > runway-alone-means-visual rule fits inside it comfortably.

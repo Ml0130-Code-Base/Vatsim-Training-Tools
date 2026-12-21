@@ -25,14 +25,14 @@ of the *facility documents*. It is no longer true of ZLC and ZAU, and this file 
 
 **VATGlasses carries real sector polygons with real altitude stratums for ZLC and ZAU, and
 nothing at all for ZMP.** SimAware carries a lateral facility footprint — no altitudes — for
-all seven of our facilities including M98 and R90. VAT-Spy carries ARTCC outer boundaries
+every terminal facility we work, M98 and R90 included. VAT-Spy carries ARTCC outer boundaries
 only. None of the three is a facility document, so none of them outranks an SOP or an LOA;
 all three are **community-maintained second sources**, and that is the tier they are used at.
 
 | Source | Sector polygons | Altitude stratums | Ownership chain | Our facilities covered |
 |---|---|---|---|---|
 | **VATGlasses** `lennycolton/vatglasses-data` | yes | **yes** | **yes** | ZLC (S56, Big Sky), ZAU (C90, AZO) — **no ZMP** |
-| **SimAware TRACON** `VATSIM-Radar/simaware-tracon-project` | facility footprint only | no | no | **all seven**, incl. M98 and R90 |
+| **SimAware TRACON** `VATSIM-Radar/simaware-tracon-project` | facility footprint only | no | no | **every terminal facility**, incl. M98, R90 and (2026-10-18) IND, SDF, CVG |
 | **VAT-Spy** `VATSIM-Radar/vatspy-data-project` | ARTCC outline only | no | no | KZLC, KZAU, KZMP |
 | **vatsim-radar** `VATSIM-Radar/vatsim-radar` | — | — | — | **not a data source** — it is the consumer |
 
@@ -48,12 +48,12 @@ reference** — `app/utils/server/vatglasses.ts` names the upstream repository, 
 - **Repository** `https://github.com/lennycolton/vatglasses-data`
 - **Pulled at commit** `c469b4299d7a4e39590e002b8c922880c5c92a91`, dated **2026-08-26T03:21:04Z**
 - **Licence** **CC BY-NC-SA 4.0** (`LICENSE`) — attribution, **non-commercial**, share-alike.
-  See §6; this is the one real constraint on using it.
+  See §7; this is the one real constraint on using it.
 - **Format specification** the repository wiki, `Static-Data-Format.md` and
   `Ownership-Data-Format.md`. Quoted below by field.
 - **Provenance policy** README: *"As a general rule, you should be local staff to add a new
   region"*, and PRs *"without a valid source will be automatically closed."* Contributions
-  come from vACC/vARTCC staff. **This is a sourcing policy, not a source** — see §5.
+  come from vACC/vARTCC staff. **This is a sourcing policy, not a source** — see §7.
 
 ### File layout
 
@@ -195,18 +195,19 @@ zma zny zoa zob zse zsu ztl`. **M98 and R90 get nothing from VATGlasses**, and r
 
 ---
 
-## 4. SimAware TRACON — footprints for all seven, no altitudes
+## 4. SimAware TRACON — footprints for every terminal facility, no altitudes
 
 - **Repository** `https://github.com/VATSIM-Radar/simaware-tracon-project`
 - **Pulled at commit** `cf9feb3b1ada2a80804fe65777669647e27396fd`, dated **2025-03-30T04:56:23Z**
 - **Licence** **none published** — there is no `LICENSE` file (checked, HTTP 404). Treat as
-  all-rights-reserved and see §6.
+  all-rights-reserved and see §7.
 - **Format** one GeoJSON `Feature` per file under `Boundaries/<facility>/<sector>.json`.
   Documented properties are `id`, `prefix`, `suffix`, `name`, `label_lat`, `label_lon`.
   **There is no altitude field in the schema and none in the data** — confirmed by grep across
   all nine files we care about.
 
-Every one of our facilities is present:
+Every facility worked on 2026-09-02 is present. IND, SDF and CVG were pulled later and are recorded in
+`ZID/_shared/claude_ZID_Sector_Geometry_Reference.md`:
 
 | File | `id` / `prefix` | Vertices | Extent | Centroid |
 |---|---|---|---|---|
@@ -416,14 +417,16 @@ requirements, not open questions:
 - **Non-commercial.** A personal certification-training toolset for one controller is
   comfortably inside this. It is a constraint on redistribution, not on use.
 - **Share-alike binds derivatives.** Polygons pasted into a `<NS>` data spine make that block
-  a derivative work. **If this repository is ever made public, that is a licensing decision
-  about the files the geometry lands in** — flag it then; it does not block use now.
+  a derivative work. **The repository has been public since 2026-09-04** (root `CLAUDE.md` §13), so
+  this applies now: the vendored datasets and any block carrying their polygons are published under
+  CC BY-NC-SA 4.0, with the attribution above.
 - **Attribute the dataset and its commit, not "VATSIM Radar".** Each vendored file carries its
   upstream path and pinned SHA alongside it.
 
-**SimAware publishes no licence at all**, which is a weaker position than a restrictive one,
-and it has no ownership registry. **It stays unvendored** and is referenced only as the lead it
-is (§4.1, R90).
+**SimAware publishes no licence at all**, which is a weaker position than a restrictive one, however
+well its contributions are gated (§4.2). **Its files stay unvendored.** The owner has moved two things
+onto it: the M98/RST boundary segment (2026-09-23, issue #59) and the IND, SDF and CVG outlines
+(2026-10-19). Each says so where it is drawn.
 
 The VAT-Spy wiki note is a useful precedent for the expected etiquette: *"copying coordinates
 directly from this repository will require you to add an attribution to each airport in your
@@ -436,7 +439,7 @@ copies are independent even though they come from one upstream repository.
 
 ---
 
-## 7. Pull recipes
+## 8. Pull recipes
 
 Reproducible with `curl` alone; no Node, no `jq`, consistent with §12 of root `CLAUDE.md`.
 
@@ -466,12 +469,12 @@ git clone --depth 1 https://github.com/lennycolton/vatglasses-data.wiki.git
 
 ---
 
-## 8. What this changes, and what it does not
+## 9. What this changes, and what it does not
 
 **Changed — ZLC.** S56's nine sectors and Big Sky's three now have lateral shapes and
 runway-dependent altitude blocks available. This is the gate root `CLAUDE.md` §7 names for the
-Tier 1 → Tier 2 jump, and for ZLC it is open. Both ZLC tools are Tier 0 and need the reference
-layer first (§9 of root `CLAUDE.md`).
+Tier 1 → Tier 2 jump, and for ZLC it is open. Both ZLC tools have been Tier 1 since 2026-10-28; what
+they lack for Tier 2 is a flown session (root `CLAUDE.md` §3).
 
 **Changed — ZAU.** C90 and AZO have a footprint and a ceiling — enough for *inside/outside* and
 *under the lid*, not for *which sector*. ZAU's 19 en route sectors are fully described, which
@@ -479,8 +482,9 @@ matters only if a ZAU en route tool is ever built.
 
 **Unchanged — ZMP.** M98 and R90 get no stratums and no sector geometry. SimAware offers
 footprints good to a couple of miles; the owner-verified M98 boundary remains better than
-anything here and stays authoritative. **R90 remains blocked**, and the owner-supplied-points
-ask in `claude_R90_Gap_Analysis.md` stands.
+anything here and stays authoritative. **R90's sector split remains blocked** (vNAS has since given
+the Omaha outline, see the note at the top), and the owner-supplied-points ask in
+`claude_R90_Gap_Analysis.md` stands.
 
 **Unchanged — the invariants.** Nothing here is a facility document. The engine still must not
 assert what it cannot know, `SLOTS` still moves only when a table is filled in the same commit,
