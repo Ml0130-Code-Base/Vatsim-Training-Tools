@@ -124,11 +124,11 @@ every reference table and rule, the vNAS and vATIS sections, handoff IDs, `SLOTS
 builder and notebook** (the frame, the three-page wrapper `Set up a drill` / `Fly it` / `Notes and log` (the Fly page holds the player alone, as M98's does; the lateral footprint, the published procedures, the positions and the fields and configurations tables sit at the top of the third page, and Set up reads *Position Setup* first, then the D-ATIS and the flow, then the drill builder, as M98's does. *Position Setup* carries M98's four sub-panels by name - *Quick setups* (every radar position open, only this seat open), *Which seat are you working*, *Open around you*, *What that resolves to* - with *Configuration and weather* between the third and fourth, because M98 sets those in its Edit panel and these decks set them here; the drill builder carries *Generate*, *Edit*, *Special observation*, *Landline events*, *Brief*, *Start positions* (the player's own scope code, `fly.preview`), *Flown on* and *Saved drills*. A special observation or a landline call is a notice the author typed, fired once by the player's clock, never graded, and the player does not re-plan a strip when a special observation changes the configuration. M98's *What your notes want next* is not built: it names standing items and `STANDING` is `[]`), persistence, the
 note rail copied from C90 with a `data-note` anchor on every table and slot, the practice log), **the published
 procedures** (the R90 block with the namespace changed, keyed by airport then by procedure) and **the flight strips**
-(the master block, byte for byte from `../../strip-block.html`, with a contract derived from the procedures block and
-`flies:true, track:true`) and **the route draw** (the master block, byte for byte from `../../routedraw-block.html`: M98's *Routes drawn* bar - open procedure, all STARs, all SIDs, all SIDs + STARs, off - on the lateral-footprint plot, reading the procedures block's own tracks and the deck's own projection, `fpProject`; the *tracked traffic* mode becomes *open procedure* because there is no traffic; see `../../claude_RouteDraw_Block_Reference.md`). and **the D-ATIS block** (the master `../../datis-block.html` behind a contract; sets the frame). Splice any new block before the **last** `</body>`.
+(the master block, byte for byte from `../strip-block.html`, with a contract derived from the procedures block and
+`flies:true, track:true`) and **the route draw** (the master block, byte for byte from `../routedraw-block.html`: M98's *Routes drawn* bar - open procedure, all STARs, all SIDs, all SIDs + STARs, off - on the lateral-footprint plot, reading the procedures block's own tracks and the deck's own projection, `fpProject`; the *tracked traffic* mode becomes *open procedure* because there is no traffic; see `../claude_RouteDraw_Block_Reference.md`), **the D-ATIS block** (the master `../datis-block.html` behind a contract; sets the frame), and the fly and drill masters described below. Splice any new block before the **last** `</body>`.
 
-**The D-ATIS block is the one network call, and it is optional.** Block 6 (the master `../../datis-block.html`,
-`../../claude_DATIS_Block_Reference.md`) reads a pasted or fetched D-ATIS - the fetch asks `atis.info` and nothing else, every
+**The D-ATIS block is the one network call, and it is optional.** Block 6 (the master `../datis-block.html`,
+`../claude_DATIS_Block_Reference.md`) reads a pasted or fetched D-ATIS - the fetch asks `atis.info` and nothing else, every
 failure hands to the paste box, and there is no METAR fallback - matches the runways in use against the deck's own
 configuration table and, when **exactly one** configuration fits, sets the frame's configuration, wind and flight category
 through the builder's `setFrame`. Several fits, or none, set nothing and are stated. **KIND, KSDF and KCVG each publish a
@@ -143,10 +143,10 @@ use is not drawn. Only the primary field is trimmed (a configuration names that 
 RACYR6 carry no runway transition in CIFP, so they cannot be trimmed and are drawn in every flow** - the page says so. A button
 turns the trim off.
 
-**`flies` is true on every procedure strip, and the strip row says it.** The fly block (block 7, the master `../../fly-block.html`) flies a strip along the track the procedures block builds, straight between fixes, with the published crossings and speeds and nothing else; the drill block (block 8, `../../drill-block.html`) builds around the strip row. Both are checked against their masters with the one-liner in `../claude_Fly_Block_Reference.md` section 7, never by date. IND's SIDs carry almost no altitude in CIFP (DAWNN1 above 10000 at DAWNN, MAREO1 above 3000 at LUIJE), so the drill gives an IND departure a cleared altitude of its own. Saved drills live under `<basename>-fly-v1`.
+**`flies` is true on every procedure strip, and the strip row says it.** The fly block (block 7, the master `../fly-block.html`) flies a strip along the track the procedures block builds, straight between fixes, with the published crossings and speeds and nothing else; the drill block (block 8, `../drill-block.html`) builds around the strip row. Both are checked against their masters with the one-liner in `../claude_Fly_Block_Reference.md` section 7, never by date. IND's SIDs carry almost no altitude in CIFP (DAWNN1 above 10000 at DAWNN, MAREO1 above 3000 at LUIJE), so the drill gives an IND departure a cleared altitude of its own. Saved drills live under `<basename>-fly-v1`.
 
 **The decks were assembled from one template by a script that is not committed.** They are ordinary single files and are
-maintained by editing them; the three copies are expected to diverge, as the five strip-block copies elsewhere are kept
+maintained by editing them; the three copies are expected to diverge, as the strip-block copies elsewhere are kept
 in step by `diff`, not by a generator. Root `CLAUDE.md` section 11: regenerate nothing from a build step.
 
 ## Testing
@@ -181,5 +181,5 @@ The drill generator draws a callsign at a field from the operators the owner's p
 Commit after each completed subtask. Cite the document and chapter for any aviation number in the commit message.
 **One commit touches one ARTCC:** everything under `ZID/` may share a commit - IND, SDF and CVG together. Root
 `CLAUDE.md` section 14. **The shared callsign document is now copied into `ZID/_shared/`, so the synchronised-update
-exception of section 14 is live:** a change to `claude_US_Carrier_Callsigns.md` must land in the `ZMP/` copies and this one
+exception of section 14 is live:** a change to `claude_US_Carrier_Callsigns.md` must land in the three `ZMP/` copies, `ZAU/_shared/`, `ZLC/_shared/` and this one
 in the same commit, `md5sum` checked, carrying nothing else.

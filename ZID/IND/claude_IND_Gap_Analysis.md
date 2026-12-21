@@ -2,7 +2,7 @@
 
 Assembled 2026-10-19 from a full read of the saved Indianapolis (IND) ATCT SOP page, the vNAS record for ZID, CIFP 261001 and the ZID vATIS profile (serial 2026081300).
 
-**The headline: every SECTOR boundary in the SOP is a picture, and the only community geometry for ZID is a lateral outline.** VATGlasses has no ZID dataset (checked 2026-10-18; the upstream list carries zab, zak, zau, zeg, zhn, zhu, zjx, zlc, zma, zny, zoa, zob, zse and others, not zid). **SimAware publishes the lateral `IND` outline, and it is carried in the deck** (owner decision, 2026-10-19;  vertices, about  sq NM, no altitudes, no licence, about two miles at best and unchecked at ZID). It says whether a point is inside the facility and nothing about which sector owns it or under what ceiling, so every sector, flow and altitude gap below stands. See `../_shared/claude_ZID_Sector_Geometry_Reference.md`.
+**The headline: every SECTOR boundary in the SOP is a picture, and the only community geometry for ZID is a lateral outline.** VATGlasses has no ZID dataset (checked 2026-10-18; the upstream list carries zab, zak, zau, zeg, zhn, zhu, zjx, zlc, zma, zny, zoa, zob, zse and others, not zid). **SimAware publishes the lateral `IND` outline, and it is carried in the deck** (owner decision, 2026-10-19; 27 vertices, about 5689 sq NM, no altitudes, no licence, about two miles at best and unchecked at ZID). It says whether a point is inside the facility and nothing about which sector owns it or under what ceiling, so every sector, flow and altitude gap below stands. See `../_shared/claude_ZID_Sector_Geometry_Reference.md`.
 
 **A lead worth testing, not a result:** the saved SOP pages hold the sector diagrams as **SVG files**, not raster images. SVG is machine-readable, so the artwork can be measured directly - the problem becomes georeferencing it (fitting the drawn fixes to CIFP fix coordinates), not extracting it. Nothing here has been measured. See root `CLAUDE.md` section 7: a community or traced boundary is second-tier and must carry its stated tolerance.
 
@@ -36,7 +36,7 @@ All unspecified (`claude_IND_TTS_Voicing.md`). GIIBS, JAKKS, KOLTS, RACYR, SMUKE
 
 ### 7. Is there a D-ATIS for KIND?
 
-Not surveyed. `claude_DATIS_Field_Survey.md` covers the fields the other decks work; KCVG appears in its national list but KIND and KSDF are not checked. No ZID deck has a D-ATIS reader.
+**Answered 2026-10-20: yes.** KIND publishes one combined D-ATIS (`claude_DATIS_Field_Survey.md` section 10), and the deck reads it through the D-ATIS master. It states landing runways only, so no departure runway is assumed.
 
 ## Part 2 - not stated in any document, and not recoverable by anyone
 
