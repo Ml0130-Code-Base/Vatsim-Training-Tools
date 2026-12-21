@@ -295,7 +295,8 @@ apply to it.
 Cifp.pm      the fixed-column reader (load_cifp) and the fix resolver
 gen.pl       <FAACIFP18> <cycle> <C90|AZO|S56|BIGSKY|R90> [airports|idtable|deck|rwys|rwybrg]
 assemble.sh  <FAC> <cycle> [workdir]   keep the preamble, regenerate the rest, in a candidate file
-verify.pl    <FAACIFP18> <IN_CIFP.txt rows> <airports...>   decoded set against the manifest
+verify.pl    <FAACIFP18> <IN_CIFP.txt rows> <airports...>   decoded set against the manifest;
+             exit 1 on a mismatch or an unresolved fix, 2 when it compared nothing
 rwy.pl       <FAACIFP18> <airports...>   the runway and localizer records, readable
 ```
 
@@ -352,6 +353,11 @@ approach transition, any other letter is the final segment.
 - **`verify.pl` against `IN_CIFP.txt`:** 286 procedures at the 24 Tier 0 fields, decoded set
   equal to manifest set at every field, and every fix resolves. Its other check compares a
   runway's category with its localizer's.
+  **Until 2026-12-21 the kept script could not reproduce that count** (issue #91): it read an
+  airport variable its loop never set, so it compared no procedure at any field and still printed
+  *"mismatches: 0"*. Fixed, it reproduces 286 at the 24 fields on both 261001 and 260903, catches a
+  manifest with one procedure dropped or renamed, and exits 2 rather than passing when it compared
+  none. Read the count, not only the mismatch line. `rwy.pl` had the same slip in its heading line.
 - **Prove a class of change before shipping it.** The phantom-leg correction was shown by
   collapsing the repeated fix in each old line and comparing with the new one: 84 of 84.
 

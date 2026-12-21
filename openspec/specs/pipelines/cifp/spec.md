@@ -188,7 +188,7 @@ none SHALL NOT read as a pass.
 #### Scenario: A check at fields the cycle codes
 - **WHEN** the manifest check runs on a cycle at fields that cycle codes procedures for
 - **THEN** it compares every one of those procedures and prints a non-zero count
-- **PROOF** contradicted by #91: on 2026-12-21, against the cycle the Big Sky deck carries, it printed a count of zero and no mismatch, because it reads an airport variable its loop never sets
+- **PROOF** unverified: no harness runs the pipeline (it was *contradicted by #91* until the fix on 2026-12-21)
 
 #### Scenario: A runway and its localizer disagree
 - **WHEN** a runway record and its localizer record give different categories
