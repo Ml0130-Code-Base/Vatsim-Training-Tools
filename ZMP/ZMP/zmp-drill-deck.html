@@ -698,8 +698,15 @@ function load(){
     if(raw){ var p = JSON.parse(raw); if(p && typeof p === 'object'){ state = p; } }
   }catch(e){ storageOk = false; }
 }
+/* Read, merge, write (issue #70): the weather reader keeps its pasted text under this same key, as wx,
+   and owns it. Writing the builder's state over the whole key erased it. */
 function save(){
-  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  try{
+    var o = null; try{ o = JSON.parse(localStorage.getItem(KEY)); }catch(e2){ o = null; }
+    if(!o || typeof o !== 'object') o = {};
+    for(var k in state){ if(k !== 'wx') o[k] = state[k]; }
+    localStorage.setItem(KEY, JSON.stringify(o));
+  }
   catch(e){ storageOk = false; }
 }
 
@@ -896,7 +903,7 @@ function mount(){
 }
 
 window.zdb = {
-  state:function(){ return state; },
+  KEY:KEY, state:function(){ return state; },
   hist:hist, PRIOR:PRIOR, PAGES:PAGES, zdPage:zdPage,
   storageOk:function(){ return storageOk; }
 };
@@ -1437,7 +1444,7 @@ if(!DECK){ return; }   /* deck absent — do nothing, per the block contract */
    separate arrival and departure ATIS with its own information letter
    each — so both halves go in the one box with a blank line between them
    and both are read. */
-var STORE_KEY  = 'zmp-drill-deck-v1';
+var STORE_KEY  = (window.zdb && window.zdb.KEY) || null;   /* the builder's key, typed once (issue #70) */
 var DATIS_URL  = 'https://atis.info/api/';
 var DATIS_NAME = 'atis.info';
 var FIELDS = [
