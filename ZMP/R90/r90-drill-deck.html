@@ -2149,6 +2149,18 @@ if(!NS) return;                    /* deck absent — do nothing, per the block 
 
 var CYCLE = '260903';
 
+/* RUNWAYS. Every runway CIFP 260903 codes at each field (section P, subsection G),
+   exactly as `tools/cifp/gen.pl <FAACIFP18> 260903 R90 rwys` writes it. The strip
+   contract reads its runway lists from here rather than typing them a second time
+   (issue #75), so a re-pull changes one copy. */
+var RWYS = {
+  KOMA:['14L','14R','18','32L','32R','36'],
+  KLNK:['14','17','18','32','35','36'],
+  KOFF:['13','31'],
+  KMLE:['12','30'],
+  KCBF:['14','18','32','36']
+};
+
 var PFIX = {
   AANDY:[41.82167,-96.06528], BAARK:[41.13573,-95.89536], BLUFS:[41.52254,-96.06503], BOYSS:[41.26458,-96.27368],
   BRIKK:[41.34138,-95.79415], BRKSR:[42.07293,-96.18452], CANIO:[41.64669,-95.97306], CRPET:[41.26852,-96.04891],
@@ -2480,7 +2492,7 @@ function mount(){
    One copy, reachable through the deck's namespace (house rule 5). */
 /* This deck declares no ROUTES or DEPS of its own, so the procedure
    tables below ARE the deck's copy and hang directly on the namespace. */
-NS.PFIX = PFIX; NS.STARS = STARS; NS.SIDS = SIDS; NS.CIFP_CYCLE = CYCLE;
+NS.PFIX = PFIX; NS.RWYS = RWYS; NS.STARS = STARS; NS.SIDS = SIDS; NS.CIFP_CYCLE = CYCLE;
 NS.procOf = procOf; NS.kindOf = kindOf; NS.fixLL = fixLL;
 NS.procsAt = procsAt; NS.fieldsWith = fieldsWith; NS.transitionsOf = transitionsOf;
 NS.trackTo = trackTo; NS.endsOnVector = endsOnVector; NS.stripProcs = stripProcs;
@@ -2513,14 +2525,18 @@ else { mount(); }
    ================================================================ */
 (function(){ 'use strict';
 var PROCS = window.RD;
+/* The runways come from the procedures block's RWYS, the CIFP runway records stamped
+   with that block's cycle, rather than typed here a second time (issue #75). A field
+   it has no record for answers null: the runway control then offers nothing. */
+function rwysOf(icao){ return (PROCS && PROCS.RWYS && PROCS.RWYS[icao]) ? PROCS.RWYS[icao].slice() : null; }
 window.STRIP_FACILITY = {
  id:'R90', prefix:'rdst',
  airports:{
-  KOMA:{name:"Eppley Airfield", rwys:['14L','14R','18','32L','32R','36']},
-  KLNK:{name:"Lincoln", rwys:['14','17','18','32','35','36']},
-  KOFF:{name:"Offutt AFB", rwys:['13','31']},
-  KMLE:{name:"Millard", rwys:['12','30']},
-  KCBF:{name:"Council Bluffs", rwys:['14','18','32','36']},
+  KOMA:{name:"Eppley Airfield", rwys:rwysOf('KOMA')},
+  KLNK:{name:"Lincoln", rwys:rwysOf('KLNK')},
+  KOFF:{name:"Offutt AFB", rwys:rwysOf('KOFF')},
+  KMLE:{name:"Millard", rwys:rwysOf('KMLE')},
+  KCBF:{name:"Council Bluffs", rwys:rwysOf('KCBF')},
  },
  /* DERIVED, not typed out again. Two reasons, and the second is a bug
     this replaces. A hand-typed inventory is a second copy of numbers

@@ -676,6 +676,14 @@ try {
     assert('the frame line and the ceiling read the same area for the seat', ['RW', 'RL'].every(k => { st.seat = k; const ok = FF.frame().text.indexOf(globalThis.RD.fmtAlt(DR.ceiling().ft)) >= 0; st.seat = seat0; return ok; }));
   }
 
+  /* Issue #75: the strip runways are the procedures block's RWYS, the CIFP runway records, not typed a second time. */
+  {
+    const c0 = html.indexOf('window.STRIP_FACILITY = {'), c1 = html.indexOf('arrivals:', c0), P = globalThis.RD, A = globalThis.STRIP_FACILITY.airports;
+    assert('each field\'s strip runways are the procedures block\'s CIFP runway records, and the contract types no runway list',
+      c0 > 0 && c1 > c0 && !/rwys"?\s*:\s*\[/.test(html.slice(c0, c1)) && !!P.RWYS &&
+      Object.keys(A).every(k => A[k].rwys && A[k].rwys.length && JSON.stringify(A[k].rwys) === JSON.stringify(P.RWYS[k])));
+  }
+
   console.log('\n' + checks + ' checks passed.');
 } catch (e) {
   console.error('FAIL: threw —', e && e.stack ? e.stack : e);
