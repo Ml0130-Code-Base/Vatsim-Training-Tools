@@ -16,7 +16,8 @@ Tooling available in this environment:
 
 - `pdftotext` = **xpdf 4.00** (`/mingw64/bin/pdftotext`), *not* poppler.
   It has no `-bbox` / `-bbox-layout`, so no true glyph coordinates are obtainable.
-- No Python (`python` is the Microsoft Store stub), so no pypdf / pdfplumber / PyMuPDF.
+- No page renderer was in use when this was written. `tools/pdf/render.ps1` renders these charts since
+  2026-12-22 (root `CLAUDE.md` section 6), which is the *visual read* section 6 below asks for.
 - No `strings`; PDF internals were probed with `grep -a`.
 
 Two independent extractions were run on every file and cross-checked:

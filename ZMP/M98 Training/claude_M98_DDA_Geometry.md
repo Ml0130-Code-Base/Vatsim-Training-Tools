@@ -10,10 +10,10 @@ numbers can be argued with rather than trusted.
 
 ## How the images were obtained
 
-No `pdftoppm`, no Node, no working Python on the machine. The chart pages are embedded JPEGs, so
+The chart pages are embedded JPEGs. There was no page renderer in use then, so
 they were carved straight out of the PDF byte stream by walking JPEG segment markers
 (`scratchpad/carve.pl`) — 60 images out of `MSP_M98_LOA.pdf`, of which three are the dispersal
-area sheets:
+area sheets. (Since 2026-12-22 `tools/pdf/render.ps1` renders a page directly, root `CLAUDE.md` section 6.)
 
 | Sheet | Configuration | Note |
 |---|---|---|

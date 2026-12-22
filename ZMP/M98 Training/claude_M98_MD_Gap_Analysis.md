@@ -50,11 +50,11 @@ These map directly onto the standing coaching items. **Item 0 is the exception a
 
 **What to send, if points are the answer.** The same form the M98 lateral boundary arrived in — **MSP radial/DME pairs**, read off the chart. Half a mile is an honest tolerance and the tool states it; nothing here needs survey accuracy.
 
-**Why this is an ask and not work.** Both mechanical paths are closed, re-checked **2026-09-08**: there is no rasteriser on the machine to carve the remaining chart images — `pdftoppm`, `pdfimages`, ImageMagick and Ghostscript are all absent, `python` resolves to the Microsoft Store stub and `convert` to `C:\Windows\system32\convert.exe`, the FAT-to-NTFS tool. And **community geometry does not close it either**, checked 2026-09-02: VATGlasses has no ZMP dataset at all, and SimAware carries a lateral footprint with no altitudes, which cannot describe a cutout or an extension.
+**One of the two mechanical paths is open again (2026-12-22).** The chart pages can be rendered with `tools/pdf/render.ps1` (root `CLAUDE.md` section 6), so items 1 and 2 can be measured and item 3 looked for on the redrawn 26B sheets, which nobody has done yet. The points above stay the better answer where the owner has them. **Community geometry still does not close it**, checked 2026-09-02: VATGlasses has no ZMP dataset at all, and SimAware carries a lateral footprint with no altitudes, which cannot describe a cutout or an extension.
 
 ### 0c. Where the Feeder's airspace ends and the Final's begins — M98 7110.26B Appendix A (added 2026-12-18, issue #26)
 
-The order draws this line in Appendix A, which is an image nobody has read, and gives no words for it.
+The order draws this line in Appendix A, which is an image nobody has read yet (it can be rendered, 0b above), and gives no words for it.
 The Final drills need a point by which the Feeder must have the handoff accepted, so the deck stands
 one in: the first fix on each gate's own ladder that crosses at its SOP 4-4c handoff floor. On a 12s
 that is GREAK for NITZR, BLUEM and KKILR, SPUKI for TORGY, CMMOE for MUSCL and KAYQU for BAINY. **It is

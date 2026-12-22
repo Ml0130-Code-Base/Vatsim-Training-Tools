@@ -93,8 +93,7 @@ Absent by design until issue #36 — routes, a tick loop, aircraft objects, a pa
 - `node smoke-test.mjs zmp-drill-deck.html` runs the headless harness — same shape as M98's: split on `<script>`/`</script>`, assert the block count, evaluate each block in order against DOM stubs, then assert the data spine. **A literal `</script>` inside a block would break both the page and the harness. Don't write one.**
 - Current assertions cover the block count (**the harness still asserts 3 and the deck has 4, so it fails before any other check runs: issue #69**), that all 33 sectors are present and unique, that every sector's frequency is in the 118–137 MHz band, that stratum decoding matches the altitude filter, that the six Area groupings partition the 33 sectors exactly, that the combine point is Sector 11, and that `STANDING` is empty (a guard that fails loudly the day someone invents training items).
 - The handoff section adds: all 29 neighbouring STARS facilities carried, the 17/12 split between `OneLetterAndSubset` and `FullStarsIdOnly`, that `M1H`/`O1X`/`M2Y` compose correctly, that **LAN does not compose to an invented letter** (its record is adapted `OneLetterAndSubset` with no single-character ID — guessing `N` would fabricate a keystroke), that `C05` pads a single digit, that **the M98→RST and RST→M98 numbers differ**, and that adapted TCPs with nobody on them stay empty.
-- **What was actually verified (2026-09-01):** the folder was served over a local PowerShell `HttpListener` and the page was driven in a real browser. Confirmed: three blocks parse, `zd-handoff` mounts into `zdb-page-notes`, the 29-row and 119-row tables render, the resolver returns `09` · `M1H` · `M2Y` · `O1X` · `B1G` · `W` · `N` for the pairs above, LAN renders as **"none / not composable"**, and the console is clean. **That is a browser check. The smoke test had not been run then.**
-- **There is no Node on the owner's machine** (checked 2026-09-01: no `node`, no `python`, no `jq`; `perl`, `curl` and `pdftotext` are present). Run through the ZID browser runner on 2026-12-21, the harness **fails at the block count** and checks nothing after it (issue #69). Say so plainly rather than implying it passed.
+- **It does not pass.** Run through the ZID browser runner (root `CLAUDE.md` section 12) on 2026-12-21, it **fails at the block count** and checks nothing after it (issue #69). Say so plainly rather than implying it passed.
 
 ## Where the work is tracked
 
@@ -104,7 +103,7 @@ is an intention and belongs somewhere it can be closed.
 
 | | |
 |---|---|
-| **#35** | Sector boundaries are pictures. **Everything else is blocked behind it.** Owner-supplied points, starting with Area 2 and Area 3 around M98 and 26/27/37 around R90 — not all 27 |
+| **#35** | Sector boundaries are pictures, and the charts can be rendered and measured since 2026-12-22. **Everything else is blocked behind it.** Owner-supplied points are still the better answer, starting with Area 2 and Area 3 around M98 and 26/27/37 around R90 — not all 27 |
 | **#36** | An en route traffic model, **not M98 with the gates removed** |
 | **#37** | AIT and Data Block Coordination as gradeable objects — **the best first grading target, and it needs no geometry** |
 | **#38** | Fly a first OJT session. `STANDING` stays `[]` until one is, and the smoke test asserts it |

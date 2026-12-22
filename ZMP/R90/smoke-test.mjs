@@ -15,10 +15,9 @@ const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1
 
    THIS COUNT IS A GUARD, NOT A FORMALITY. It was left at 3 while the
    weather and strips blocks landed, so the harness would have refused
-   to run against the very deck it describes — and nobody noticed,
-   because there is no Node on the owner's machine and it has never
-   been executed (root CLAUDE.md §12). Update it in the same commit
-   that adds a block. */
+   to run against the very deck it describes, and nobody noticed
+   because nobody had run it. It runs in a browser (root CLAUDE.md
+   section 12). Update it in the same commit that adds a block. */
 const EXPECTED_BLOCKS = 8;
 const blocks = scripts;
 if (blocks.length !== EXPECTED_BLOCKS) { console.error("FAIL: expected " + EXPECTED_BLOCKS + " extension blocks, found " + blocks.length); process.exit(1); }

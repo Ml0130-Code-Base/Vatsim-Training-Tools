@@ -2,7 +2,7 @@
 
 Pulled and measured **2026-10-22** against the ZMP record of **2026-10-01** (`ZMP_vnas.json`, refreshed the same day). Read root `claude_vNAS_Source_Reference.md` first for the endpoint, the puller and the method; this file is the ZMP result. It supersedes the statements in this tree that vNAS carries no geometry.
 
-**Result in one line:** vNAS has the M98 boundary as a closed nine-vertex line and the R90 Omaha ring inside a large map; it has no sector split we can identify yet; and the M98 ring agrees with the owner's list to about a mile except at one vertex.
+**Result in one line:** vNAS has the M98 boundary as a closed nine-vertex line and the R90 Omaha ring inside a large map; it has the R90 Radar Final and Lincoln Final shapes (2026-12-22) and no other sector split we can identify yet; and the M98 ring agrees with the owner's list to about a mile except at one vertex.
 
 ## 1. The M98 boundary - `M98 106 AIRSPAC`
 
@@ -71,7 +71,18 @@ Fetched and not matched to anything: `M98 109 ZMP` (123 lines, 43.89 to 45.89 N)
 - **Lincoln: `R90 201 L  SHELF` is a line across the SimAware LNK polygon (read 2026-12-21; the wedge owner-confirmed the same day, see below).** `01H7Y164JSDDWFKKBQ9YGREJJQ`, 2023-08-16, 58 dashed segments and no closed shape. It runs from 41.259 N 96.793 W south to about 40.83 N 96.73 W, just east of KLNK, then southeast to 40.508 N 96.225 W. **Both ends sit on SimAware LNK vertices** (41.258889 N 96.793056 W and 40.508333 N 96.225 W, to the third decimal). So it splits SimAware's Lincoln polygon into a western part holding KLNK and an eastern wedge. `R90 250 SHELF2` (`01H7Y164K70YHHHN99XFKFW8Y3`) draws the same line's two ends and leaves out the middle. The map has no altitudes, and nothing names the wedge. ZMP-R90 LOA paragraph 4.d.5 speaks of "the R90 west shelf over R90 LNK". **The owner confirmed on 2026-12-21 that the eastern wedge is that shelf, owned up to 15,000.** R90 LNK keeps at or below 10,000 beneath it (LOA paragraph 3). The line comes no nearer than about 40.6 NM to KOMA (flat-earth, from the map's vertices). The wedge's other edges are still SimAware's. The copy in the owner's CRC cache (`%LOCALAPPDATA%\CRC\VideoMaps\ZMP\`) is byte-identical to the public endpoint's (md5 checked on this map).
 - **`R90 008 ZMP` is not the outline.** Its extent (40.53 to 41.67 N, 95.90 to 91.74 W) does not match the Omaha ring, and 0 of 336 samples fall within 0.5 NM of it.
 - **Tested and not the outline:** `R90 003 S FLOW`, `007 STATE`, `055 OFF TACAN FIXES`, `060 STARS N`, `061 STARS S`, `140 MVA LAB`, `253 MVA` (each under 5% of samples within 0.5 NM). **Named, not read:** `R90 254 FUS MVA`, `212 LNKTMVA` and the per-runway `LNK` and `OMA` approach maps.
-- **No sector split identified.** R90 is still blocked on its internal boundaries (issue #29). It now has an outline source for the first time, and the ZID decks show what a deck does with an outline alone: it answers "is this point inside the facility" and nothing else.
+- **Radar Final and Lincoln Final are identified (2026-12-22), by map number and by shape.** R90 7220.10B Appendix A prints a map number beside each shape, and the vNAS map with that STARS number draws the same outline. Compared by eye, the rendered page against a plot of the map; nothing has been measured or extracted.
+
+  | Area | Flow, as the order prints it | Order page | vNAS map | ULID |
+  |---|---|---|---|---|
+  | RF | North Flow RWY 32L/32R/36 Primary | 15 | `R90 002 N FLOW` | `01H7Y164HHEVSPV779ERXF42T2` |
+  | RF | South Flow, all runways | 15 | `R90 003 S FLOW` | `01H7Y164HJBKXXD8D73CVESM8N` |
+  | RF | North Flow RWY 36 Primary, ILS approaches | 15 | `R90 004 RWY 36` | `01H7Y164HJB26K8JG0BTSNJGFF` |
+  | LF | North Flow | 14 | `R90 255 LF NORT` | `01H7Y164K9V3V4AN2F5G0TDB5D` |
+  | LF | South Flow | 14 | `R90 256 LF SOUT` | `01H7Y164KAEWVPXJYMA6YY86PH` |
+
+  All five are dated 2023-08-16. **They are dashed two-point segments mixed with centrelines and a far-off sentinel line, not closed rings**, and the RF outlines have a gap where the order draws an arc, so a ring has to be assembled. 255 and 256 also carry the Lincoln outline and other drawing. The altitudes are in the order, not the maps. **Named, not read:** `R90 301 L NFLOW`, `302 L SFLOW`, `303 LNKT N`, `304 LNKT S`, `220 LNKNFLO` and `221 LNKSFLO`, which may be the LNK tower areas.
+- **No East/West split identified.** That half of issue #29 is still open. R90 also has an outline source, and the ZID decks show what a deck does with an outline alone: it answers "is this point inside the facility" and nothing else.
 
 ## 5. ZMP Center
 

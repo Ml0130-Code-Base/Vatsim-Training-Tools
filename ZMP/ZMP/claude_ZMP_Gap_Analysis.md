@@ -59,9 +59,11 @@ Work that is available in the documents and simply has not been walked yet.
 
 ## Part 3 — Unread because it is a picture
 
+**Every page below can be rendered and read since 2026-12-22** (`tools/pdf/render.ps1`, root `CLAUDE.md` section 6). UNREAD here means nobody has yet.
+
 | File | Status |
 |---|---|
-| `ZMP_High_Sectors.pdf` | **No text layer at all** — vector artwork with text converted to outlines. Entirely UNREAD. |
+| `ZMP_High_Sectors.pdf` | **No text layer at all** — vector artwork with text converted to outlines. Rendered as a test 2026-12-22 and fully legible; **not transcribed or measured**. |
 | `ZMP_Approach_Sectors.pdf` | **No text layer** — raster scan, 8.9 MB. Entirely UNREAD. |
 | `ZMP_Low_Sectors.pdf` | **Has a label layer** (~56 KB) — sector numbers, altitude strata (`23,000 & BLW`, `15,000 & BLW`, `12,000 & BLW`, `10,000 & BLW`, `8,000 & BLW`, `4,000 & BLW`), navaid identifiers, Area labels and neighbouring-centre names are all recoverable. **Positional association is not** — pdftotext scrambles the layout, so a sector number and an altitude string appearing near each other in the text proves nothing. *(This corrects `../M98 Training/claude_Source_Documents_Index.md`, which records this file as having no text layer.)* |
 | 7200.1O `Sector NN Map` pages | 33 pictures, one per sector. UNREAD. |

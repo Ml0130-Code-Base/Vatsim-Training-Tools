@@ -45,8 +45,9 @@ are clean, so re-download rather than trusting an old local copy.
 
 ## Documents that are pictures, and what is therefore still unread
 
-These carry no usable text layer. Anything that would come off them remains **unverified** and
-must not be inferred:
+These carry no usable text layer. **They can be rendered and read since 2026-12-22**
+(`tools/pdf/render.ps1`, root `CLAUDE.md` section 6); none has been yet. Until a page is read, anything that
+would come off it remains **unverified** and must not be inferred:
 
 - `ZMP_Low_Sectors.pdf`, `ZMP_High_Sectors.pdf`, `ZMP_Approach_Sectors.pdf` — the ZMP sector
   maps. The sector *numbers* around M98 are recoverable from ZMP-M98 LOA Table 1 (see
@@ -106,7 +107,7 @@ are both untouched by it. Full statement of what it can and cannot answer in the
 | committed? | **No.** Whether the briefing is public is not known, and the repository is public (root `CLAUDE.md` §13). The transcription is in `claude_M98_PBN_Phase_II_Reference.md` |
 | not an order | a briefing ahead of the SOP and LOA revisions it announces; **it supersedes nothing** |
 
-**Reading it without a rasteriser.** `pdftotext -layout` gets the slide text. The images were carved with
+**How it was read.** `pdftotext -layout` gets the slide text. The images were carved with
 a `perl` script that finds each `/DCTDecode` stream and writes it out as a `.jpg` — the same method that
 recovered the DDA chart pages — and read by eye. The airspace charts' altitude blocks were **not** transcribed.
 

@@ -51,14 +51,14 @@ The High Sectors and Approach Sectors charts genuinely have no text layer — Hi
 
 ## Documents that are pictures, and what is therefore still unread
 
-- `ZMP_High_Sectors.pdf`, `ZMP_Approach_Sectors.pdf` — entirely UNREAD.
+- `ZMP_High_Sectors.pdf`, `ZMP_Approach_Sectors.pdf` — not transcribed.
 - **All 33 `Sector NN Map` pages inside 7200.1O** — every sector boundary in the centre.
 - **7200.1O Appendix 02** — the three-mile single-site areas. Only three radii survive, in the Sector 01, 02 and 03 narratives.
 - **7200.1O Appendix 03 Figure 1** — the delegated-airspace overview.
 - **7200.1O Chapter 10** — all six event-split diagrams, two per split.
 - Several LOA attachments carrying airspace depictions and route diagrams.
 
-No PDF rasteriser is available on this machine — `pdftoppm`, `pdfimages`, ImageMagick, Ghostscript and Python are all absent. `pdftotext`, `perl` and `curl` are present. **Picture pages could not be recovered visually and must not be inferred.**
+**These can be rendered and read since 2026-12-22** (`tools/pdf/render.ps1`, root `CLAUDE.md` section 6). `ZMP_High_Sectors.pdf` was rendered as a test and is fully legible: sector numbers, boundaries, the Area legend, a scale bar and the date 10/08/20. Nothing has been transcribed or measured from any of them, so they still must not be inferred.
 
 ## A second source, and its limits
 

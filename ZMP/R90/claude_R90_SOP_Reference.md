@@ -8,7 +8,7 @@ recorded as "not stated in <file>".
 
 | Document | Text file read | PDF beside it | Pages | Read status |
 |---|---|---|---|---|
-| Omaha TRACON SOP, Order R90 7220.10B CHG 2, eff. 10/27/2024 | `C:/Dev/Vatsim-Training-Tools/ZMP/R90/source-docs/txt/R90_Order_7220_10B.txt` | `.../source-docs/R90_Order_7220_10B.pdf` | 18 | Text layer read in full; 6 image-only regions UNREAD (§1) |
+| Omaha TRACON SOP, Order R90 7220.10B CHG 2, eff. 10/27/2024 | `C:/Dev/Vatsim-Training-Tools/ZMP/R90/source-docs/txt/R90_Order_7220_10B.txt` | `.../source-docs/R90_Order_7220_10B.pdf` | 18 | Text layer read in full; 6 image-only regions, five read since 2026-12-22, p18 UNREAD (§1) |
 | Omaha Eppley ATCT, Order OMA ATCT 7110.4A CHG 1 | `.../txt/OMA_ATCT_7110_4A.txt` | `.../source-docs/OMA_ATCT_7110_4A.pdf` | 3 | Read in full. No appendices, no maps, no image-only pages. |
 | Lincoln ATCT, Order LNK ATCT 7110.6A, footer date 12/26/18 | `.../txt/LNK_ATCT_7110_6A.txt` | `.../source-docs/LNK_ATCT_7110_6A.pdf` | 5 | Text layer read in full; pages 4–5 image-only, UNREAD (§1) |
 
@@ -17,10 +17,9 @@ re-ran `pdftotext -layout -f N -l N` page by page against the PDFs to (a) confir
 dropped between chunks and (b) prove which pages carry no text layer. A per-page character count
 was taken for all three PDFs; pages reported below as image-only returned only their heading text.
 
-**No page rasterizer is available in this environment** (`pdftotext` is present at
-`/mingw64/bin/pdftotext`; `pdftoppm`, `pdfimages`, ImageMagick, Ghostscript and Python are all
-absent). The image-only content therefore could not be viewed and is listed as UNREAD rather than
-guessed at.
+**The picture pages could not be viewed when this file was written.** Since 2026-12-22 a page can be
+rendered with `tools/pdf/render.ps1` (root `CLAUDE.md` section 6). Pages 8, 12, 13, 14 and 15 of the R90 order
+have been read that way and are transcribed in 2.10 and 2.17; the rest of section 1 is still unread.
 
 Encoding note: the `pdftotext` output renders en/em dashes as the replacement character `�`
 (e.g. `NOTE � All missed approaches`, `Arrival Areas � Area "A" �`). Below these are rendered as
@@ -31,16 +30,16 @@ Encoding note: the `pdftotext` output renders en/em dashes as the replacement ch
 ## 1. IMAGE-ONLY / UNREAD INVENTORY (read this first)
 
 These pages contain a heading in the text layer and nothing else. The substance is a picture with
-no text layer, and no rasterizer was available, so the content is **UNREAD**. Do not author
-airspace geometry from this extraction.
+no text layer. The last column says what was missing from the text; **rows marked READ have since been
+read off the rendered page, and no boundary has been measured.** Do not author airspace geometry from this file.
 
 | Doc | PDF page | Heading present in text layer | What is therefore UNREAD |
 |---|---|---|---|
-| R90 7220.10B | 8 | `3-4. COMBINING/DECOMBINING POSITIONS` / `Positions are normally combined as follows:` | **The entire combining/decombining table.** The sentence ends with a colon and the next text is `3-5.` — the table that follows the colon is an image. Which position combines into which, and the resulting frequency/callsign, are UNREAD. |
-| R90 7220.10B | 12 | `APPENDIX A` / `R90 Omaha Sector Boundaries` | Omaha sector boundary map — the lateral limits and altitude strata of RW, RE, RF, RO. |
-| R90 7220.10B | 13 | `APPENDIX A` / `R90 Lincoln Sector Boundaries` | Lincoln sector boundary map. |
-| R90 7220.10B | 14 | `APPENDIX A` / `Lincoln Final (LF) Airspace` | LF airspace lateral/vertical limits. |
-| R90 7220.10B | 15 | `APPENDIX A` / `RADAR Final Boundaries` | RADAR Final (RF) boundary limits. |
+| R90 7220.10B | 8 | `3-4. COMBINING/DECOMBINING POSITIONS` / `Positions are normally combined as follows:` | **READ 2026-12-22, see 2.10.** The combining chart, which the text layer omits. |
+| R90 7220.10B | 12 | `APPENDIX A` / `R90 Omaha Sector Boundaries` | Omaha sector boundary map. **Altitudes READ 2026-12-22, see 2.17**; lateral limits seen, not measured. |
+| R90 7220.10B | 13 | `APPENDIX A` / `R90 Lincoln Sector Boundaries` | Lincoln sector boundary map. **Altitude READ 2026-12-22, see 2.17**; lateral limits seen, not measured. |
+| R90 7220.10B | 14 | `APPENDIX A` / `Lincoln Final (LF) Airspace` | LF airspace. **Altitude READ 2026-12-22, see 2.17**; lateral limits seen, not measured. |
+| R90 7220.10B | 15 | `APPENDIX A` / `RADAR Final Boundaries` | RADAR Final (RF) boundary. **Altitude and map-by-flow READ 2026-12-22, see 2.17**; lateral limits seen, not measured. |
 | R90 7220.10B | 18 | `APPENDIX D` / `Prearranged Coordination Airspace` | The PACP airspace depiction that §3-9.b.1 and §3-9.b.2 both explicitly rely on ("as depicted in Appendix D"). Without it the PACP rule is not actionable. |
 | LNK ATCT 7110.6A | 4 | `APPENDIX 1. LNK TOWER AIRSPACE` / `NORTH CONFIGURATION` | LNK tower Area "A" / Area "B" lateral limits, north config. Cited by §4.c.1 and §4.c.2. |
 | LNK ATCT 7110.6A | 5 | `APPENDIX B. LNK TOWER AIRSPACE` / `SOUTH CONFIGURATION` | LNK tower Area "A" / Area "B" lateral limits, south config. |
@@ -207,15 +206,30 @@ picture.'"
   2. Observe and monitor overall position operation to determine if assistance is needed.
   3. If assistance is needed, provide or summon it as appropriate.
 
-### 2.10 §3-4 Combining/decombining positions (p8) — **TABLE IS A PICTURE, UNREAD**
-
-Complete text-layer content of this paragraph:
+### 2.10 §3-4 Combining/decombining positions (p8) — read from the rendered page 2026-12-22
 
 > `3-4. COMBINING/DECOMBINING POSITIONS`
 > `Positions are normally combined as follows:`
 
-That is all. The combining matrix is an image with no text layer (§1). **Which positions combine
-into which, and under what callsign/frequency, is not stated in text in R90_Order_7220_10B.txt.**
+What follows is a chart, a tree with **RW** at the top and arrows running down (R90 7220.10B 3-4):
+
+| Box | Drawn under |
+|---|---|
+| RW | the top of the tree |
+| RE | RW |
+| RO | RW |
+| LW | RW |
+| RF | RE |
+| LF | LW |
+
+The chart gives no frequencies or callsigns and does not say what the arrows mean. **Reading a box as folding
+into the one above it is ours**; it matches the vNAS parent chain at every position but Radar Offutt.
+
+**Conflict, named and not resolved: Radar Offutt.** The order draws RO under **RW**. vNAS parents TCP `O.1`
+to `L.1`, Radar Lincoln (`../_vnas/ZMP_vnas.json`, R90 `starsConfiguration.tcps`). vNAS also puts
+`LNK_F_APP` on that same `O.1`, the Lincoln Final conflict in `claude_ZMP_Handoff_ID_Reference.md` 5.1, and
+`O.1` under `L.1` is what the order draws for Lincoln Final. The deck does not carry the chart yet (issue #30).
+
 Related rule that IS text: §3-2 requires a full Position Relief Briefing for combining and
 decombining.
 
@@ -250,7 +264,7 @@ conditions. **LW** must ensure all LNK arrivals have approach information and ai
 
 > As-written anomaly: **"LW" is used here but is not defined anywhere in the order.** §2-1 names the
 > Lincoln en-route/feeder position "Radar Lincoln" with STARS ID **L** / callsign LNK_L_APP. The
-> order never expands "LW". Flag for the authoring phase; do not silently rewrite it to "RL" or "L".
+> order's text never expands "LW"; the p13 chart prints it with Radar Lincoln's 124.0 (2.17).
 
 Abbreviations used in this paragraph and where they are anchored: RW = Radar West, RE = Radar East,
 RF = Radar Final, RO = Radar Offutt, LF = Lincoln Final (all from §2-1 position names). "LW" is
@@ -372,12 +386,37 @@ The only CBF runway stated in text is **Rwy 36** (from "I = ILS Rwy 36").
 | `V` = VOR | |
 | `VA` = Visual Approach | |
 
-### 2.17 Appendix A (pp12–15) — **all four pages are pictures, UNREAD**
+### 2.17 Appendix A (pp12–15) — read from the rendered charts 2026-12-22, outlines not measured
 
-Text layer holds only these headings: p12 `R90 Omaha Sector Boundaries`; p13 `R90 Lincoln Sector
-Boundaries`; p14 `Lincoln Final (LF) Airspace`; p15 `RADAR Final Boundaries`. See §1. No sector
-boundary, altitude stratum, shelf, or delegated-airspace limit for any R90 sector is stated in text
-anywhere in R90_Order_7220_10B.txt.
+The text layer holds only the four headings; everything below is printed on the charts. **No outline has been
+measured off them**, so no shape is here.
+
+| Area | As printed | Page |
+|---|---|---|
+| RW | `15,000 and below` / `Excluding LNK/RO/RF Airspace` | 12 |
+| RE | `15,000 and below` / `Excluding RO/RF Airspace` | 12 |
+| RO | `3,000 and below` | 12 |
+| LNK | `10,000 and below` | 12 |
+| LW | `10,000 and down` / `124.0/270.3` | 13 |
+| LF | `4,000 MSL and below` / `Excluding LNK ATCT airspace` / `Frequencies: 128.15/270.3` | 14 |
+| RF | `4,000 MSL and below` / `Excluding RO/Omaha ATCT/Offutt ATCT airspace.` | 15 |
+
+**RF and LF change shape with the flow, and each shape has a map number.** vNAS serves maps with the same
+numbers and the same shapes, with coordinates (`../_vnas/claude_ZMP_vNAS_Geometry_Reference.md` section 4):
+
+| Area | Flow, as printed | Map |
+|---|---|---|
+| RF | `North Flow RWY 32L/32R/36 Primary` | 2 |
+| RF | `SOUTH Flow All Runways` | 3 |
+| RF | `North Flow RWY 36 Primary ILS Approaches` | 4 |
+| LF | `NORTH FLOW` | 255 |
+| LF | `SOUTH FLOW` | 256 |
+
+Page 15 adds: `NOTE: SUP/CIC has final authority to determine Radar final map. Map 4 is normally used when RWY 36
+is the primary runway and ILS approaches are in use.`
+
+**LW is Radar Lincoln.** The text never expands it, but page 13 prints LW with 124.0, which 2-1 gives to Radar
+Lincoln.
 
 ### 2.18 Appendix B (p16) — Position Relief Checklists — HAS TEXT, verbatim
 
@@ -475,8 +514,6 @@ R90_Order_7220_10B.txt.
 ### 2.20 Appendix D (p18) — Prearranged Coordination Airspace — **PICTURE, UNREAD**
 
 Text layer: heading only. See §1. The PACP geometry that §3-9.b depends on is unavailable.
-
----
 
 ## 3. OMA ATCT ORDER 7110.4A CHG 1 — Omaha Eppley Tower
 
@@ -803,9 +840,9 @@ MLE, PMV, HNR, FET, AHQ, AFK, TQE, SCB, SDA, RDK, BIE, CEK, 93Y, SWT, and the FL
 
 | Requested item | Status |
 |---|---|
-| Sector boundaries — Omaha sectors, Lincoln sectors, Lincoln Final (LF), RADAR Final | Pictures only (R90 Appendix A pp12–15). **UNREAD.** No verbal description anywhere. |
+| Sector boundaries — Omaha sectors, Lincoln sectors, Lincoln Final (LF), RADAR Final | Pictures only (R90 Appendix A pp12–15). **Altitudes read 2026-12-22 (2.17)**; outlines not measured. |
 | PACP airspace geometry | Picture only (R90 Appendix D p18). **UNREAD.** Rule text exists (3-9), geometry does not. |
-| Combining / decombining rules | Picture only (R90 p8 under 3-4). **UNREAD.** Only the lead-in sentence and the 3-2 briefing requirement are text. |
+| Combining / decombining rules | **Read 2026-12-22 (2.10)**, a chart on p8 under 3-4. |
 | LNK tower Area A / Area B lateral limits | Pictures only (LNK Appendices 1 and B, pp4–5). **UNREAD.** Vertical limits ARE text: A = SFC–3000 MSL, B = SFC–4000 MSL (LNK 4.c.1, 4.c.2). |
 | **Class B dimensions** | Not stated in any of the three documents. Class B is never mentioned. |
 | **Class C dimensions** | Class C is referenced by name only — OMA 7110.4A 5.c.3, LNK 7110.6A 4.c.3 and 6.a.4. **No dimensions, radii, or altitudes given in either order.** |
@@ -825,8 +862,8 @@ MLE, PMV, HNR, FET, AHQ, AFK, TQE, SCB, SDA, RDK, BIE, CEK, 93Y, SWT, and the FL
 
 ## 7. As-written anomalies to preserve (do NOT silently correct in authoring)
 
-1. **"LW"** in R90 3-8 is undefined; §2-1 calls the position "Radar Lincoln" (STARS ID **L**,
-   LNK_L_APP). Do not assume LW = Radar Lincoln in published material without a source.
+1. **"LW"** in R90 3-8 is undefined in the text; §2-1 calls the position "Radar Lincoln" (STARS ID **L**,
+   LNK_L_APP). The Appendix A chart on p13 labels it LW with 124.0, Radar Lincoln's frequency (2.17).
 2. R90 1-3 cancels "vZMP R90 SOP **7110**.10B CHG 1" while the order itself is **7220**.10B.
 3. R90 TOC omits **3-6**, which exists in the body.
 4. R90 2-1 preamble promises voice channels; the table has none.

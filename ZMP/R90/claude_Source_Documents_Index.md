@@ -22,15 +22,15 @@ PDFs live in `source-docs/`; `pdftotext -layout` extractions live in `source-doc
 
 ## Documents that are pictures, and what is therefore still unread
 
-**This is the defining problem of the R90 document set.** Ten of the nineteen SOP pages carry text; the geometry is on the rest. The extraction is clean and complete for everything that *is* text — these pages simply have no text layer.
+**This is the defining problem of the R90 document set.** Ten of the nineteen SOP pages carry text; the geometry is on the rest. The extraction is clean and complete for everything that *is* text — these pages simply have no text layer. **They can be rendered since 2026-12-22** (`tools/pdf/render.ps1`, root `CLAUDE.md` section 6).
 
-| Doc | Page | Heading present in text | What is UNREAD |
+| Doc | Page | Heading present in text | What the text layer lacks |
 |---|---|---|---|
-| R90 7220.10B | 8 | `3-4. COMBINING/DECOMBINING POSITIONS` | **The entire combining table.** The lead-in sentence ends in a colon and the next text is `3-5.` |
-| R90 7220.10B | 12 | `R90 Omaha Sector Boundaries` | RW / RE / RF / RO lateral limits and strata |
-| R90 7220.10B | 13 | `R90 Lincoln Sector Boundaries` | Lincoln sector limits |
-| R90 7220.10B | 14 | `Lincoln Final (LF) Airspace` | LF lateral and vertical limits |
-| R90 7220.10B | 15 | `RADAR Final Boundaries` | **The RF boundary — the single most valuable missing item in the facility** |
+| R90 7220.10B | 8 | `3-4. COMBINING/DECOMBINING POSITIONS` | **READ 2026-12-22**, SOP reference 2.10 |
+| R90 7220.10B | 12 | `R90 Omaha Sector Boundaries` | Strata **READ 2026-12-22**, SOP reference 2.17; lateral limits not measured |
+| R90 7220.10B | 13 | `R90 Lincoln Sector Boundaries` | Altitude **READ 2026-12-22**, 2.17; lateral limits not measured |
+| R90 7220.10B | 14 | `Lincoln Final (LF) Airspace` | Altitude **READ 2026-12-22**, 2.17; the shapes are vNAS maps 255 and 256 |
+| R90 7220.10B | 15 | `RADAR Final Boundaries` | Altitude and map-by-flow **READ 2026-12-22**, 2.17; the shapes are vNAS maps 2, 3 and 4 |
 | R90 7220.10B | 18 | `Prearranged Coordination Airspace` | The PACP geometry that §3-9.b.1 and §3-9.b.2 both explicitly depend on |
 | ZMP–R90 LOA | 5 | `ATTACHMENT "A" — R90 DELEGATED AIRSPACE` | All lateral geometry, the East/West/LNK split, the "R90 west shelf over R90 LNK", the ZMP/R90 common boundary |
 | ZMP–R90 LOA | 6 | `ATTACHMENT "B" — OMAHA STARs` | Every fix, crossing restriction and the geometry of LANTK, MARWI, TIMMO, HOWRY, AANDY |
@@ -42,7 +42,7 @@ PDFs live in `source-docs/`; `pdftotext -layout` extractions live in `source-doc
 
 The appendices that **do** carry real text are only **Appendix B** (the radar position relief checklist) and **Appendix C** (the STARS map list, 137 entries — complete, but with **no legend**).
 
-No PDF rasteriser is available on this machine — `pdftoppm`, `pdfimages`, ImageMagick, Ghostscript and Python are all absent. `pdftotext`, `perl` and `curl` are present. **Picture pages could not be recovered visually and must not be inferred.** The asks that would unblock them are listed in `claude_R90_Gap_Analysis.md` Part 1.
+**The rows not marked READ are still unread, and must not be inferred.** The asks that would unblock what is left are in `claude_R90_Gap_Analysis.md` Part 1.
 
 ## Documents that do not exist in the pull
 

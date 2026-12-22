@@ -13,8 +13,8 @@ it is written as "not stated in `<file>`".
 | D3 | `C:\Dev\Vatsim-Training-Tools\ZMP\R90\source-docs\txt\ZMP_Control_Towers.txt` (PDF: `..\ZMP_Control_Towers.pdf`) | 1 p | graphic chart with a **partial** text layer |
 | D4 (cross-read) | `C:\Dev\Vatsim-Training-Tools\ZMP\ZMP\source-docs\txt\ZAU_ZMP_Approach_Controls_LOA.txt` | 7 pp | full text |
 
-Notes on the toolchain: `pdftoppm` / `pdfimages` / `pdfinfo` / ImageMagick are **not installed** on this
-machine, so picture-only pages could not be rasterized and read. They are listed as UNREAD below.
+Picture-only pages had not been viewed when this was written and are listed as UNREAD below. They can be
+rendered since 2026-12-22 (`tools/pdf/render.ps1`, root `CLAUDE.md` section 6).
 
 `C:\Dev\Vatsim-Training-Tools\ZMP\ZMP\source-docs\txt\LOA_ZMP_R90.txt` is **byte-identical** to D1
 (verified with `diff`) — same document, two copies in the tree.
@@ -263,7 +263,7 @@ callsigns are stated in `ZMP_R90_LOA.txt`.
 ## 8. D1 attachments — PICTURE-ONLY, UNREAD
 
 Both attachment pages carry **only a title line in the text layer**; the substance of both pages is
-graphics with no extractable text, and this machine has no PDF rasterizer, so their content is
+graphics with no extractable text. Neither page has been rendered and read yet, so their content is
 **UNREAD**.
 
 - **Page 5 — ATTACHMENT "A" — R90 DELEGATED AIRSPACE.** Full text layer of the page is:

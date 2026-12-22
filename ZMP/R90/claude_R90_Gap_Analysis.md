@@ -2,7 +2,7 @@
 
 Assembled 2026-09-01 from a full read of the three R90-side documents (`R90_Order_7220_10B.txt`, `OMA_ATCT_7110_4A.txt`, `LNK_ATCT_7110_6A.txt`), the ZMP-R90 LOA, the ZMP Minor TRACON Reference, and the vNAS facility record.
 
-**The headline: every boundary in R90 is a picture.** Not one sector boundary, airspace limit or coordination area is described in words anywhere in the R90 document set. Ten of the eighteen pages of the SOP carry text; the geometry is on the other eight. This is not a transcription failure — the extraction is clean and complete for everything that *is* text. The pages simply have no text layer, and no PDF rasteriser is available on this machine (`pdftoppm`, `pdfimages`, ImageMagick, Ghostscript and Python are all absent; `pdftotext`, `perl` and `curl` are present).
+**The headline: every boundary in R90 is a picture, and five of them now have a public source.** The vNAS maps `R90 002`, `003`, `004`, `255` and `256` are the Radar Final and Lincoln Final shapes the order prints (found 2026-12-22, item 1). Not one sector boundary, airspace limit or coordination area is described in words anywhere in the R90 document set. Ten of the eighteen pages of the SOP carry text; the geometry is on the other eight. This is not a transcription failure — the extraction is clean and complete for everything that *is* text. The pages simply have no text layer. **They can be rendered and read since 2026-12-22** (`tools/pdf/render.ps1`, root `CLAUDE.md` section 6): pages 8, 12, 13, 14 and 15 have been, and page 18, the LOA attachments and the LNK appendices have not.
 
 ---
 
@@ -16,13 +16,17 @@ These are the asks. Each is stated as *the smallest thing that unblocks the most
 
 Radar Final (`V`, 133.325) is the position everything else feeds. The SOP's arrival rules turn on it directly — an arrival "must be on a procedure or assigned a heading or direct a fix that **penetrates RF airspace**", and the setup "must allow the aircraft to conduct a stabilized approach" (R90 3-8). Without the RF boundary the tool cannot tell whether a vector penetrates it, which means it cannot grade the single most-graded skill in a terminal facility.
 
-**Smallest useful form:** the RF polygon as radial/DME off the OMA VOR or the field, plus its floor and ceiling. If the shape differs by flow (north vs south), both.
+**Answered in outline 2026-12-22, not yet in the deck.** Page 15 prints three RF shapes by flow with map numbers 2, 3 and 4, `4,000 MSL and below`, and the vNAS maps with those numbers draw the same shapes with coordinates (`../_vnas/claude_ZMP_vNAS_Geometry_Reference.md` section 4). What is left is extracting the ring from the dashed segments and the gaps in it.
+
+**The ask, if that fails:** the RF polygon as radial/DME off the OMA VOR or the field, plus its floor and ceiling. If the shape differs by flow (north vs south), both.
 
 ### 2. The Omaha sector split — RW / RE / RO
 
 `R90 7220.10B` Appendix A p12, `R90 Omaha Sector Boundaries`. **Picture.**
 
 Radar West, Radar East and Radar Offutt divide the Omaha airspace and the tool currently cannot say which seat owns a given piece of sky. This is what makes "who do I coordinate with" answerable, and it is what M98's `arrivalSideFor` / `feederFor` do for the metroplex.
+
+**Altitudes read 2026-12-22** (`claude_R90_SOP_Reference.md` 2.17); the dividing line is drawn on page 12 and has not been measured, and no vNAS map has been identified as it.
 
 **Smallest useful form:** the dividing line(s) between West and East — most facilities split on a runway centreline extension or a radial — plus the Offutt sector's lateral limits and its altitude stratum.
 
@@ -32,7 +36,9 @@ Radar West, Radar East and Radar Offutt divide the Omaha airspace and the tool c
 
 Lincoln is a separate problem inside the same facility, with its own final. It also sits under the **10,000 ft** ceiling rather than 15,000, which makes it the one place in R90 where the vertical limit changes — and the tool cannot draw where that change happens.
 
-**Smallest useful form:** the LNK sector's lateral limits, the LF airspace, and — most importantly — **where the R90 LNK area ends and R90 West/East begins**, because that is the line where the ceiling steps from 10,000 to 15,000.
+**Lincoln Final is answered in outline 2026-12-22**: maps 255 (north flow) and 256 (south flow), `4,000 MSL and below`, the same way as Radar Final above.
+
+**Smallest useful form:** the LNK sector's lateral limits, and — most importantly — **where the R90 LNK area ends and R90 West/East begins**, because that is the line where the ceiling steps from 10,000 to 15,000.
 
 ### 4. The "R90 west shelf over R90 LNK"
 
@@ -50,11 +56,9 @@ Named in ZMP-R90 LOA 4.d.5, depicted nowhere in text. The LOA gives ZMP control 
 
 ### 6. The combining / decombining table
 
-`R90 7220.10B` p8, under §3-4. The lead-in sentence "Positions are normally combined as follows:" is text; **the table after the colon is an image.** Which of the six positions collapses into which, and on whose frequency, is unknown.
+**Read 2026-12-22**, `claude_R90_SOP_Reference.md` 2.10. The chart on page 8 is a tree: RE, RO and LW under RW, RF under RE, LF under LW. It gives no frequencies, and the deck does not carry it yet (issue #30).
 
-This is not geometry — it is a short table, and it is probably the cheapest single item on this list to supply. It unblocks the drill frame's "open around you" line, which in the M98 tool drives `applyReceivers()` and therefore every frequency and handoff check.
-
-**Smallest useful form:** six rows — position, combines into, resulting frequency.
+**What is left to ask:** where Radar Offutt folds. The order draws RO under Radar West; vNAS parents its TCP `O.1` to Radar Lincoln. Which one do controllers use?
 
 ### 7. LNK tower Area A / Area B lateral limits
 
@@ -87,7 +91,7 @@ These cannot be recovered by supplying points; they need either another document
 
 Do **not** silently correct these in authoring; they are what the document says.
 
-1. **`LW`** is used in R90 3-8 and never defined. §2-1 names the position "Radar Lincoln" (STARS ID `L`, `LNK_L_APP`). Do not publish `LW` = Radar Lincoln without a source.
+1. **`LW`** is used in R90 3-8 and never defined. §2-1 names the position "Radar Lincoln" (STARS ID `L`, `LNK_L_APP`). The Appendix A chart on page 13 is the source: it labels Radar Lincoln's 124.0 as LW.
 2. **R90 1-3 cancels "vZMP R90 SOP 7110.10B CHG 1"** while the order itself is numbered **7220.10B**.
 3. The record of changes lists **"Original Publication"** against two different dates (Dec 23 2018 and Jul 1 2023).
 
