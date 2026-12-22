@@ -2,7 +2,7 @@
 
 Single-file, offline-first HTML training tools for VATSIM controllers working Salt Lake City ARTCC terminal facilities. Built on the pattern established by `../ZMP/M98 Training/` — read that CLAUDE.md before making architectural decisions here.
 
-**Current state: skeleton.** The position selectors are real and their data is verified. The sector-level traffic engine and the grading are not built. **Big Sky carries a published-track player and a drill builder since 2026-10-27 (issue #76, `../claude_Fly_Block_Reference.md`): the aircraft fly the CIFP 261001 SIDs and STARs straight between fixes, the *Set up a drill* page holds *Position Setup* (M98's four sub-panels by name: *Quick setups*, *Which seat are you working*, *Open around you*, *What that resolves to*) and then the drill builder (*Generate*, *Edit*, *Special observation*, *Landline events*, *Brief*, the strips, *Start positions*, *Flown on*, *Saved drills*), and nothing is graded. The seat's vertical structure and top-down table are reference and sit on the third page. A special observation or a landline call is a notice the author typed, fired once, and the player does not re-plan strips already flying. Both ZLC decks reached Tier 1 on 2026-10-28 (issue #46): the reference layer, a smoke test, and for Big Sky persistence (issue #45).** **S56 carries the same player and builder since 2026-10-27**, with its own procedures block from CIFP 261001 (13 STARs and 15 SIDs across seven fields; Hill Air Force Base has none) and a *Configuration* sub-panel for its North and South flow ahead of the four named ones. Stubs on the page say so by name rather than rendering something plausible and empty.
+**Current state: both decks are Tier 1** (root `CLAUDE.md` section 3). The position selectors are real and their data is verified. The sector-level traffic engine and the grading are not built. **Big Sky carries a published-track player and a drill builder since 2026-10-27 (issue #76, `../claude_Fly_Block_Reference.md`): the aircraft fly the CIFP 261001 SIDs and STARs straight between fixes, the *Set up a drill* page holds *Position Setup* (M98's four sub-panels by name: *Quick setups*, *Which seat are you working*, *Open around you*, *What that resolves to*) and then the drill builder (*Generate*, *Edit*, *Special observation*, *Landline events*, *Brief*, the strips, *Start positions*, *Flown on*, *Saved drills*), and nothing is graded. The seat's vertical structure and top-down table are reference and sit on the third page. A special observation or a landline call is a notice the author typed, fired once, and the player does not re-plan strips already flying. Both ZLC decks reached Tier 1 on 2026-10-28 (issue #46): the reference layer, a smoke test, and for Big Sky persistence (issue #45).** **S56 carries the same player and builder since 2026-10-27**, with its own procedures block from CIFP 261001 (13 STARs and 15 SIDs across seven fields; Hill Air Force Base has none) and a *Configuration* sub-panel for its North and South flow ahead of the four named ones. Stubs on the page say so by name rather than rendering something plausible and empty.
 
 Treat correctness of aviation data as safety-critical for training value: **never invent procedures, fixes, altitudes, frequencies or paragraph citations.** Every operational number must trace to a document in `source-docs/`.
 
@@ -117,7 +117,7 @@ Named on the page as numbered slots so the gaps are visible rather than discover
 
    **It is trusted because ZLC vARTCC owns the dataset.** Upstream `Owners.xlsx` names Adam Earl (`shadeddude`) as its manager, and locally managed sets receive *"periodic bulk updates when local sector files change"* — so these polygons come from the facility's own sector file. It also confirmed all twenty ZLC frequencies in `_shared/claude_ZLC_Positions_Reference.md`. It is still **not a facility document**: an SOP outranks it, and one divergence is already recorded (the Bozeman fold, `B1Z → 06` against the AFV tree's `08 → 06`). Licence is **CC BY-NC-SA 4.0** — any tool drawing these shapes **must credit VATGlasses on the page**.
 
-   **Still names without shapes:** the gates, the P2/P3/P4 areas and the Heber Shelf line. VATGlasses draws sectors, not gates. Recovering those still means carving the images out of the PDFs and measuring them, the way `claude_M98_DDA_Geometry.md` was produced.
+   **Still names without shapes:** the gates, the P2/P3/P4 areas and the Heber Shelf line. VATGlasses draws sectors, not gates. Recovering those means rendering the pages (`tools/pdf/render.ps1`, root `CLAUDE.md` section 6) and measuring them, the way `claude_M98_DDA_Geometry.md` was produced.
 2. **Routes and fixes — almost entirely closed by CIFP (2026-09-06).** The two
    `claude_*_CIFP_Procedures.md` files carry every published SID, STAR and approach at both
    facilities, with each fix's crossing altitude, speed limit and coordinates. Of the fixes
@@ -211,16 +211,15 @@ panel.
 
 ## Testing
 
-Each deck ships `smoke-test.mjs` and `smoke-test-browser.html` (2026-10-28, issue #46). **There is no Node on
-the owner's machine**, so the harness was run through the browser runner (a copy of the ZID one), served over
-local HTTP, which prints `SMOKE PASS: N checks passed.` That is the same check in another engine, not
-`node smoke-test.mjs`. Both decks export `ZLC.STANDING = []`, added the same day so the harness could assert it.
+Each deck ships `smoke-test.mjs` and `smoke-test-browser.html`, run as root `CLAUDE.md` section 12 says. Both decks
+export `ZLC.STANDING = []` so the harness can assert it. **The counts below are the current ones; replace them when
+they change.**
 
-- **S56 - 124 checks passed (2026-12-21; 123 earlier that day, 121 on 2026-12-18 and 104 before; the newest is the strip contract reading its runways from the procedures block's `RWYS`, issue #75, and before it are the starting-speed check for generated arrivals, issue #87, and the storage key typed once with the builder merging rather than overwriting the weather, issue #70).** Seven blocks; nine sectors with the stated frequencies, three roots (Lake, Bear,
+- **S56 - 124 checks passed (2026-12-21).** Seven blocks; nine sectors with the stated frequencies, three roots (Lake, Bear,
   Valley), no combining cycle; North and South flow with 32 North altitude blocks; six `OPEN_Q`; CIFP 261001
   (13 STARs, 15 SIDs, 164 fixes, **Hill Air Force Base zero**, SLC4 a vector SID, NICHOL absent); `STANDING`
   empty; the facility outline (32 vertices); the pages block last.
-- **Big Sky - 135 checks passed (2026-12-21; 122 earlier that day, before Bozeman's flow, issue #90; 121 before that, 120 on 2026-12-18 and 102 before; the new ones are the starting-speed check, issue #87, and the strip contract reading its runways from the procedures block's `RWYS`, issue #75).** Seven blocks; three sectors (SAG 119.600, ALP 126.900, APB 118.975); **no fold
+- **Big Sky - 135 checks passed (2026-12-21).** Seven blocks; three sectors (SAG 119.600, ALP 126.900, APB 118.975); **no fold
   ever crosses an area**; Boise East and West flow from the gates, and Bozeman East (12) and West (30) from the tower's wind rule, its edge cases (exactly 5 knots stays on 12, gusts said and not used, a variable wind gives no flow), the runway bearings against CIFP, the strips carrying the flow's runway and the weather reader picking the flow from an observation; persistence under `bigsky-drill-deck-v1`
   with the frame and the weather text coexisting; CIFP 261001 (5 + 5 STARs, 2 + 5 SIDs, 94 fixes, BOI3 a vector
   SID); the two area outlines (Boise 42 vertices, Bozeman 30) and that the contract hands the player the one for the area in play; `STANDING` empty; the third page named *What this tool knows*, not *Notes and log*.
@@ -229,8 +228,8 @@ local HTTP, which prints `SMOKE PASS: N checks passed.` That is the same check i
   standing item, the *Position Setup* sub-panels by name, scheduled events and the start positions preview.
 - **What the transmit box hears and where generated traffic starts** (section 13, 2026-12-18, issues #84, #79 and #85):
   a table of phrases against the altitude, speed and heading expected, crossings flown to their fix, the generated
-  arrivals against their own ladder, and every generated overflight under the deck's ceiling. The crossing sweep now
-  judges every strip; it set aside 21 at Big Sky and 5 at S56 until the generator was fixed.
+  arrivals against their own ladder, and every generated overflight under the deck's ceiling. The crossing sweep
+  judges every strip.
 - **The overflight ceiling is read from the sector blocks each deck already carries, not stored again:** the top of the
   highest block, 22,400 at S56 and 16,400 in either Big Sky area (`_shared/claude_ZLC_Sector_Geometry_Reference.md`,
   VATGlasses ZLC at `c469b42`). It says only "not above all of it". The ceiling over one point depends on the sector
