@@ -4046,6 +4046,57 @@ try {
     D.setFlow(was);
   }
 
+  /* ============ the generator's runway follows the drill's configuration ============
+     Until 2026-12-22 every generated strip that was given a runway was given 12R or 12L, whatever
+     the field was landing; and a debrief looked its position up by 12R/12L alone and threw on 30L. */
+  {
+    const D = globalThis.DD, G = globalThis.ddb, was = D.flowCfg();
+    const CARRIED = ['12', '12-17', '30', '30-17', '30-35', '17-22', '30/12'], FOC = ['free', 'sep', 'maintain', 'floors', 'speed', 'posthandoff'];
+    const wrong = [], heavy = [], given = {}, flips = {};
+    for (const cfg of CARRIED)
+      for (const focus of FOC)
+        for (let seed = 1; seed <= 20; seed++) {
+          const d = G.gen({ seed, cfg, focus, count: 4 }), land = G.configById(cfg).land;
+          d.ac.forEach((a, i) => {
+            if (!a.rwy) return;
+            (given[cfg] = given[cfg] || {})[a.rwy] = 1;
+            if (land.indexOf(a.rwy) < 0) wrong.push(cfg + ' ' + a.rwy);
+            if (D.wakeOf(a.type).heavy && cfg !== '17-22' && ['12R', '30L'].indexOf(a.rwy) < 0) heavy.push(cfg + ' ' + a.type + ' ' + a.rwy);
+            if (cfg === '17-22' && a.rwy !== D.transitionFor(cfg, a.gate)) wrong.push(cfg + ' ' + a.gate + ' ' + a.rwy);
+            if (focus === 'posthandoff' && i === 0 && !D.wakeOf(a.type).heavy) (flips[cfg] = flips[cfg] || {})[a.rwy] = 1;
+          });
+          if (G.validate(d).warnings.some(w => /not a runway that configuration lands/.test(w))) wrong.push(cfg + ' warned');
+        }
+    assert('every runway the generator gives is one the configuration lands', wrong.length === 0 && Object.keys(given).length === CARRIED.length, wrong.length + '; ' + wrong.slice(0, 4).join(', '));
+    assert('a generated heavy is told 12R or 30L, never the other parallel', heavy.length === 0, heavy.slice(0, 3).join(', '));
+    assert('the runway-flip strip of a post-handoff drill gets the other parallel in its own flow',
+      ['12', '12-17'].every(c => Object.keys(flips[c]).join() === '12L') && ['30', '30-17', '30-35', '30/12'].every(c => Object.keys(flips[c]).join() === '30R'), JSON.stringify(flips));
+
+    const said = (cfg, gate, rwy) => { D.setFlow(cfg); return G.validate({ name: 'r', cfg, ac: [{ cs: 'D1', type: 'B738', gate, route: 'X', rwy, dtg: 20, alt: 11000, ias: 250, mode: 'published', ckdIn: true }] })
+      .warnings.some(w => /not a runway that configuration lands/.test(w)); };
+    assert('the runway check reads what a configuration lands, not the digits in its name',
+      said('30/12', 'NITZR', '12R') && said('30-17', 'NITZR', '17') && said('30', 'NITZR', '12R') && !said('30/12', 'NITZR', '30L') && !said('17-22', 'NITZR', '22') && !said('12', 'MUSCL', '12L'));
+
+    /* the debrief names the position each aircraft was sent to, on any runway */
+    const deb = (cfg, extra, over) => {
+      const d = G.gen(Object.assign({ seed: 3, cfg, count: 1 }, extra)); d.name = 'debrief';
+      G.runDrill(JSON.parse(JSON.stringify(d)));
+      const a = D.sim.ac[0]; Object.assign(a, over, { switched: true });
+      try { const x = G.draftFromSim(); return { a, pos: D.receiverFor(a).pos, banked: x.banked.join('|'), open: x.open.join('|') }; }
+      catch (e) { return { a, pos: '', banked: 'THREW ' + e.message, open: '' }; }
+    };
+    const l30 = deb('30', { mixGates: ['NITZR'] }, { rwy: '30L', flashed: 'S' });
+    assert('a switched aircraft on 30L can be debriefed', l30.banked.includes(l30.a.cs + ' flashed to S then switched'), l30.banked);
+    const bare = deb('30', { mixGates: ['NITZR'] }, { rwy: '30R', flashed: null });
+    assert('and one switched with no flash names the position that owns it', bare.pos !== '' && bare.open.includes(bare.a.cs + ' switched to ' + bare.pos + ' without a flash'), bare.banked + ' / ' + bare.open);
+    const out = deb('12', { arrivals: 0, deps: 1 }, { flashed: 'ZMP' });
+    assert('a departure is written up as flashed to Center, not to a Final', out.banked.includes(out.a.cs + ' flashed to ZMP then switched'), out.banked);
+    const twr = deb('30', { mixGates: ['NITZR'] }, { rwy: '30L', twrSw: true, twrAt: 7 }), late = deb('30', { mixGates: ['NITZR'] }, { rwy: '30L', twrSw: true, twrAt: 11 });
+    assert('a switch to Tower is written up as one: inside the window banked, outside it open',
+      twr.banked.includes('switched to MSP Tower at 7.0 NM') && !/without a flash/.test(twr.open) && late.open.includes('switched to MSP Tower at 11.0 NM, outside'), twr.banked + ' / ' + twr.open + ' / ' + late.open);
+    D.setFlow(was);
+  }
+
   /* issue #86: getElementById returns only the first of two, so a repeated id sends one box's code to the other */
   {
     const seen = {}, twice = [];

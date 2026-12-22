@@ -6055,6 +6055,18 @@ function pushMix(key, total){
  for(var k=0;k<left;k++) out[order[k%3]]++;
  return {arrivals:out[0], deps:out[1], overflights:out[2]};
 }
+/* the parallel a heavy jet's transition serves, in each flow — ZMP-M98 LOA Table 2, note c */
+var HEAVY_RWYS=['12R','30L'];
+/* THE RUNWAY THE GENERATOR TELLS A STRIP TO EXPECT, IN ITS OWN CONFIGURATION. It used to write 12R or
+   12L whatever the field was landing, so a 30s drill carried arrivals expecting a departure runway.
+   `flip` asks for the parallel a heavy is not given. Where Table 2 assigns no parallels (17-22) it is
+   the runway the gate's own transition serves, and with nothing assigned it is left unissued. */
+function genRwy(cfg, gate, flip){
+ var rws=DD.assignableRwys(cfg)||[];
+ var main=rws.filter(function(x){ return HEAVY_RWYS.indexOf(x)>=0; })[0];
+ if(!main) return DD.transitionFor(cfg, gate)||'';
+ return flip ? (rws.filter(function(x){ return x!==main; })[0]||main) : main;
+}
 /* What the generator left out for want of a ladder, and why — one wording for the brief and the check */
 function leftOutLine(L){
  var why=DD.flowCarried(L.cfg)
@@ -6083,6 +6095,7 @@ function gen(o){
     ROUTES and FLOORS, which hold whichever flow was loaded last — and a special observation can
     leave that somewhere else, so a 12s was built on the 30s' ladders without a word. */
  if(o.cfg && DD.flowCfg()!==o.cfg) DD.setFlow(o.cfg);
+ var inCfg=o.cfg||DD.flowCfg();
  var asked=(o.mixGates && o.mixGates.length) ? o.mixGates.slice() : GATES.slice();
  /* A GATE WITH NO LADDER HERE IS LEFT OUT OF THE DRAW, and the drill says so: KKILR on a 17-22, and
     all six where ZMP-M98 LOA Table 2 has no row (4, 22, 4-35). Until issue #83 they were drawn
@@ -6103,7 +6116,7 @@ function gen(o){
  var n=mixN.arrivals-nSatA;              /* the MSP gates build the rest; none of a satellite push's */
  var leftOut=null;
  if(n>0 && noLadder.length){
-  leftOut={cfg:o.cfg||DD.flowCfg(), gates:noLadder, strips:(mix.length ? 0 : n)};
+  leftOut={cfg:inCfg, gates:noLadder, strips:(mix.length ? 0 : n)};
   if(!mix.length){
    n=0;
    mixN={total:mixN.total, arrivals:nSatA, deps:mixN.deps, overflights:mixN.overflights,
@@ -6153,8 +6166,8 @@ function gen(o){
    if(focus==='speed'){ r.mode='assigned'; r.asg=pick(rnd,[210,220,230,250]); r.ias=r.asg; }
    /* heavy jets take the 12R/30L transition in every config — ZMP Table 2c.
       The class comes off the type, so the flip can only go to one that is not. */
-   if(near){ r.rwy = (focus==='posthandoff' && i===0 && !DD.wakeOf(r.type).heavy) ? '12L' : '12R'; r.altim=true; }
-   else if(rnd()<0.35){ r.rwy='12R'; }
+   if(near){ r.rwy = genRwy(inCfg, gate, focus==='posthandoff' && i===0 && !DD.wakeOf(r.type).heavy); r.altim=true; }
+   else if(rnd()<0.35){ r.rwy=genRwy(inCfg, gate, false); }
   } else {
    r.dtg = Math.round(total*10)/10; r.spawnAt = spawnT; spawnT += ri(rnd,press.spawn[0],press.spawn[1]);
    r.alt = Math.min(24000, capAt(gate, 0) + ri(rnd,6000,9000));
@@ -6376,7 +6389,7 @@ function genFinal(o){
   /* a heavy jet is assigned the 12R/30L transition (ZMP-M98 LOA 5.b(c)), so on any other one the
      type is drawn again rather than the strip being built in breach */
   var ft, cs;
-  do{ ft=pick(rnd,FLEET); }while(DD.wakeOf(ft.t).heavy && !/^(12R|30L)$/.test(G.trans));
+  do{ ft=pick(rnd,FLEET); }while(DD.wakeOf(ft.t).heavy && HEAVY_RWYS.indexOf(G.trans)<0);
   do{ cs=ft.c+ri(rnd,120,2980); }while(used[cs]);
   used[cs]=1;
   var fdr=DD.feederFor(DD.cfgFlow(cfg), g);
@@ -6655,7 +6668,9 @@ function validate(rec){
     errs.push(tag2+' is assigned runway '+a.rwy+' at '+dest+', and that field’s runway inventory is not in the reference set. Leave the runway unissued.');
    if(a.rwy && dap.rwys.indexOf(a.rwy)<0)
     errs.push(tag2+' is assigned runway '+a.rwy+', which is not a runway at '+dest+'. That field has '+dap.rwys.join(', ')+'.');
-   if(a.rwy && String(rec.cfg||'').indexOf(String(a.rwy).replace(/[LRC]$/,''))<0)
+   /* against what the configuration LANDS, not against its name: a 30/12 has 12 in its name and lands
+      the 30s, so a strip on 12R there passed without a word */
+   if(a.rwy && dest==='KMSP' && rec.cfg && configById(rec.cfg).land.indexOf(a.rwy)<0)
     warns.push(tag2+' is assigned runway '+a.rwy+' in a '+rec.cfg+' configuration, which is not a runway that configuration lands. Configuration follows the wind and is never a free pick (MSP-M98 LOA 9) — check the frame.');
    if(a.rwy && DD.sideOfRunway(a.rwy)===null)
     warns.push(tag2+' is assigned runway '+a.rwy+'. SOP 4-2 splits 4, 22, 17 and 35 west and east of the localizer rather than north and south, so the receiver falls back to the side the gate feeds — the frame is right, the vectoring is not modelled.');
@@ -6700,7 +6715,7 @@ function validate(rec){
      assigned it, that is coordinated or M98 is advised before the handoff.
      Neither of those is something the tool can see, so it says which two
      things would make it legitimate rather than refusing the strip. */
-  if(roleOf(a)==='arrival' && wk.heavy && a.trans && ['12R','30L'].indexOf(a.trans)<0){
+  if(roleOf(a)==='arrival' && wk.heavy && a.trans && HEAVY_RWYS.indexOf(a.trans)<0){
    warns.push((a.cs||'A heavy')+' is a '+wk.label+' ('+a.type+') on the '+a.trans+' transition — heavy jets take the 12R/30L transition in every configuration (ZMP-M98 LOA 5.b(c), Table 2c). That is legitimate two ways and neither is visible to the tool: M98 needed it and asked the aircraft whether it could accept '+a.trans+', or ZMP assigned it and coordinated, or advised M98 before the handoff. Say which when you brief it.');
   }
   /* A RUNWAY OTHER THAN THE TABLE 2 ONE IS LEGAL, AND IT IS WORTH SAYING WHY.
@@ -6901,9 +6916,15 @@ function draftFromSim(){
  var tally=tallyFeed(), banked=[], open=[], tm=timingSummary(), crit=false, flag=false;
  DD.sim.feed.forEach(function(e){ if(e.kind==='crit') crit=true; if(e.kind==='flag') flag=true; });
  DD.sim.ac.forEach(function(a){
-  var rec=DD.RECEIVER[a.rwy||'12R'];
-  if(a.switched && a.flashed) banked.push(a.cs+' flashed to '+rec.pos+' then switched — sequence in order');
-  else if(a.switched) open.push(a.cs+' switched to '+rec.pos+' without a flash on record');
+  /* THE POSITION IT WAS ACTUALLY SENT TO. This read DD.RECEIVER by runway, which has keys for 12R and
+     12L only: a switched aircraft on 30L threw and nothing could be banked, a departure was written up
+     as flashed to a Final, and a Final drill's switch to Tower read as a handoff with no flash. */
+  if(a.twrSw){
+   var tx=DD.TWR_XFER, inWin=(a.twrAt==null || (a.twrAt>=tx.min-0.05 && a.twrAt<=tx.max+0.05));
+   (inWin?banked:open).push(a.cs+' switched to MSP Tower'+(a.twrAt==null?'':' at '+a.twrAt.toFixed(1)+' NM'+(inWin?'':', outside '+tx.src+'’s '+tx.min+' to '+tx.max)));
+  }
+  else if(a.switched && a.flashed) banked.push(a.cs+' flashed to '+a.flashed+' then switched — sequence in order');
+  else if(a.switched) open.push(a.cs+' switched to '+DD.receiverFor(a).pos+' without a flash on record');
   else if(!a.alive) open.push(a.cs+' ran off the end of the tail still on frequency');
   else open.push(a.cs+' left unresolved when the drill was called');
   if(a.rwyAuto) open.push(a.cs+' took the Table 2 default at SAVVG — the runway word was never said');
