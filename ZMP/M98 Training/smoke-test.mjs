@@ -3991,6 +3991,61 @@ try {
     assert('a drill flown twice still calls the same loss on final', first === 1 && losses() === 1 && D.sim.losFlag);
   }
 
+  /* ============ issue #83: a gate with no ladder is left out of the draw, and named ============
+     Until 2026-12-22 the generator drew all six gates in every configuration, so in a 4, a 22, a 4-35
+     and for KKILR in a 17-22 there was no floor to start above and the altitude came out NaN. */
+  {
+    const D = globalThis.DD, G = globalThis.ddb, was = D.flowCfg();
+    const ALL = ['12', '12-17', '30', '30-17', '30-35', '17-22', '30/12', '4', '22', '4-35'], NONE = ['4', '22', '4-35'];
+    const isArr = a => (a.role || 'arrival') === 'arrival', msp = d => d.ac.filter(a => isArr(a) && D.LADDER[a.gate]);
+    const bad = [], refused = [];
+    let strips = 0;
+    for (const cfg of ALL)
+      for (const o of [{ count: 3 }, { count: 4, focus: 'sep' }, { count: 4, focus: 'floors' }, { count: 6, arrivals: 3, deps: 2, overflights: 1 },
+                       { count: 8, push: 'all-arrival' }, { count: 8, push: 'sat-arrival-light' }])
+        for (let seed = 1; seed <= 20; seed++) {
+          const d = G.gen(Object.assign({ seed, cfg }, o));
+          d.ac.forEach(a => { strips++; if (![a.alt, a.dtg, a.ias, a.spawnAt].every(Number.isFinite)) bad.push(cfg + ' ' + a.cs + ' ' + a.gate); });
+          /* the 17-22 and others have weather minima of their own; only what is said about a strip is the generator's doing */
+          const e = G.validate(d).errors.filter(x => /^Strip /.test(x) || / IFR with no route/.test(x));
+          if (e.length) refused.push(cfg + ': ' + e[0]);
+        }
+    assert('no generated strip carries a NaN in any of the ten configurations', strips > 3000 && bad.length === 0, bad.length + ' of ' + strips + '; ' + bad.slice(0, 3).join(', '));
+    assert('and no strip the generator built is refused in any of them', refused.length === 0, refused.length + '; ' + refused.slice(0, 2).join(' | '));
+
+    const empty = NONE.map(cfg => ({ cfg, d: G.gen({ seed: 5, cfg, count: 3 }) }));
+    assert('an arrivals-only drill where Table 2 has no row is refused, naming the reason and the configuration',
+      empty.every(x => x.d.ac.length === 0 && G.validate(x.d).errors.some(e => e.includes('3 MSP arrivals were left out') && e.includes('Table 2 has no row for the ' + x.cfg + ' configuration'))),
+      G.validate(empty[0].d).errors.join(' | '));
+    const mixed = NONE.map(cfg => G.gen({ seed: 5, cfg, count: 6, arrivals: 3, deps: 2, overflights: 1 }));
+    assert('a mixed drill there keeps its departures and overflights, and says how many arrivals were left out',
+      mixed.every(d => d.ac.length === 3 && !d.ac.some(isArr) && /3 strips .* 2 departures, 1 overflight/.test(d.brief) && d.brief.includes('3 MSP arrivals were left out')
+        && G.validate(d).warnings.some(w => w.includes('3 MSP arrivals were left out')) && !G.validate(d).errors.some(e => /left out/.test(e))),
+      mixed[0].brief);
+    const facility = NONE.map(cfg => G.gen({ seed: 5, cfg, count: 10, push: 'all-arrival' }));
+    assert('a whole-facility push there keeps the satellite arrivals, which fly their own ladders',
+      facility.every(d => d.ac.length > 0 && msp(d).length === 0 && d.ac.every(a => D.SAT_ROUTES[a.gate]) && d.leftOut.strips === 10 - d.ac.length));
+
+    const crda = [];
+    for (let seed = 1; seed <= 40; seed++) crda.push(G.gen({ seed, cfg: '17-22', count: 6 }));
+    assert('a 17-22 never draws KKILR, still builds every strip asked for, and names what it left out',
+      crda.every(d => d.ac.length === 6 && !d.ac.some(a => a.gate === 'KKILR') && G.validate(d).warnings.some(w => /^KKILR was left out of the draw/.test(w)))
+      && new Set(crda.flatMap(d => d.ac.map(a => a.gate))).size === 5);
+    const only = G.gen({ seed: 5, cfg: '17-22', count: 2, mixGates: ['KKILR'] });
+    assert('and a drill of KKILR alone is refused there', only.ac.length === 0 && G.validate(only).errors.some(e => /2 MSP arrivals were left out/.test(e) && /17-22/.test(e)));
+    assert('a configuration that carries all six gates leaves nothing out',
+      ['12', '12-17', '30', '30-17', '30-35', '30/12'].every(cfg => G.gen({ seed: 5, cfg, count: 6 }).leftOut === undefined));
+    const moved = G.gen({ seed: 5, cfg: '17-22', count: 3 });
+    moved.cfg = '12';
+    assert('the note goes when the frame moves to a configuration it is not true of', !G.validate(moved).warnings.some(w => /left out/.test(w)));
+
+    const mk = () => JSON.stringify(G.gen({ seed: 7, cfg: '12', count: 6 }));
+    D.setFlow('12'); const want = mk();
+    const stale = ['30', '4', '17-22'].filter(c => { D.setFlow(c); return mk() !== want; });
+    assert('a drill is built on its own configuration\u2019s ladders, whichever flow was loaded before', stale.length === 0, 'differs after ' + stale.join());
+    D.setFlow(was);
+  }
+
   /* issue #86: getElementById returns only the first of two, so a repeated id sends one box's code to the other */
   {
     const seen = {}, twice = [];

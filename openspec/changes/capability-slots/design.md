@@ -256,7 +256,7 @@ On a phone, IND's current registry starts about 52,700 pixels down a 60,000-pixe
 
 ## Migration Plan
 
-1. After the CIFP roll (#65), and preferably #83. The M98 separation fix (#92) landed in `7467114`.
+1. After the CIFP roll (#65). The M98 separation fix (#92, `7467114`) and the generator fix (#83) landed on 2026-12-22.
 2. ZMP commit: the master, its reference, root `CLAUDE.md`, M98 and R90. Then ZAU, ZLC and ZID, in any order. Then a
    repo-level archive commit.
 3. Each commit stands alone: a deck without the block keeps working as it does today.

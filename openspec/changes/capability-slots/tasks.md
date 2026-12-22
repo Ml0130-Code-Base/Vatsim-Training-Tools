@@ -16,8 +16,8 @@ the specs are the names to write.
 
 - [x] 1.1 The owner confirms or changes D1 to D7 in `design.md`. Done when each is marked confirmed with its date, and
       the specs match any answer that differs.
-- [ ] 1.2 Check that the CIFP roll (#65) has landed, and that #83 has landed or the owner has said to go ahead without
-      it. The M98 separation fix (#92) landed in `7467114`. Done when all three are recorded in the pickup comment.
+- [ ] 1.2 Check that the CIFP roll (#65) has landed. The M98 separation fix (#92, `7467114`) and the generator fix (#83)
+      landed on 2026-12-22. Done when all three are recorded in the pickup comment.
 - [ ] 1.3 Post the pickup comment on #89, linking `openspec/changes/capability-slots/` and naming the corrections to the
       third comment there: four matrix cells, three added capabilities, the national-rules layer, and seven capabilities
       held as data in five or more decks, not six.

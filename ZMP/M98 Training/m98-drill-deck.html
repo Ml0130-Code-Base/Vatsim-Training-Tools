@@ -6055,6 +6055,16 @@ function pushMix(key, total){
  for(var k=0;k<left;k++) out[order[k%3]]++;
  return {arrivals:out[0], deps:out[1], overflights:out[2]};
 }
+/* What the generator left out for want of a ladder, and why — one wording for the brief and the check */
+function leftOutLine(L){
+ var why=DD.flowCarried(L.cfg)
+  ? 'ZMP-M98 LOA Table 2 assigns '+(L.gates.length===1?'it':'them')+' no transition in the '+L.cfg+' configuration'
+  : 'ZMP-M98 LOA Table 2 has no row for the '+L.cfg+' configuration';
+ return (L.strips
+  ? L.strips+' MSP arrival'+(L.strips===1?' was':'s were')+' left out, because no arrival ladder is carried for '+L.gates.join(', ')+': '
+  : L.gates.join(', ')+(L.gates.length===1?' was':' were')+' left out of the draw: ')
+  +why+'. No ladder is borrowed from another configuration.';
+}
 function gen(o){
  o=o||{};
  /* a seat set of North Final, South Final or both builds the Final's traffic instead (issue #26) */
@@ -6069,7 +6079,16 @@ function gen(o){
  var allFac=!!(pk && pk.field==='all');
  var focus=pk ? 'free' : (FOCUS[o.focus]?o.focus:'free');
  var press=PRESS[o.pressure]||PRESS.compressed;
- var mix=(o.mixGates && o.mixGates.length) ? o.mixGates.slice() : GATES.slice();
+ /* THE DRILL'S OWN LADDERS ARE LOADED BEFORE A STRIP IS PLACED (issue #83). Everything below reads
+    ROUTES and FLOORS, which hold whichever flow was loaded last — and a special observation can
+    leave that somewhere else, so a 12s was built on the 30s' ladders without a word. */
+ if(o.cfg && DD.flowCfg()!==o.cfg) DD.setFlow(o.cfg);
+ var asked=(o.mixGates && o.mixGates.length) ? o.mixGates.slice() : GATES.slice();
+ /* A GATE WITH NO LADDER HERE IS LEFT OUT OF THE DRAW, and the drill says so: KKILR on a 17-22, and
+    all six where ZMP-M98 LOA Table 2 has no row (4, 22, 4-35). Until issue #83 they were drawn
+    anyway, with no floor to start above, and every such strip carried the altitude NaN. */
+ var mix=asked.filter(function(g){ return !!DD.ROUTES[g]; });
+ var noLadder=asked.filter(function(g){ return !DD.ROUTES[g]; });
  /* Shuffle the mix on the seed. The gate is picked by strip index, so without
     this a three-strip drill off a six-gate mix could only ever see the first
     three and MUSCL or BAINY would never turn up. Still deterministic — the
@@ -6082,6 +6101,15 @@ function gen(o){
  var nSatA = sat ? mixN.arrivals : (allFac ? satSplit(mixN.arrivals) : 0);
  var nSatD = sat ? mixN.deps     : (allFac ? satSplit(mixN.deps)     : 0);
  var n=mixN.arrivals-nSatA;              /* the MSP gates build the rest; none of a satellite push's */
+ var leftOut=null;
+ if(n>0 && noLadder.length){
+  leftOut={cfg:o.cfg||DD.flowCfg(), gates:noLadder, strips:(mix.length ? 0 : n)};
+  if(!mix.length){
+   n=0;
+   mixN={total:mixN.total, arrivals:nSatA, deps:mixN.deps, overflights:mixN.overflights,
+         flights:nSatA+mixN.deps+mixN.overflights, cut:mixN.cut};
+  }
+ }
  var live=Math.min(n, press.live + (focus==='sep'?1:0));
  var near = (focus==='floors'||focus==='posthandoff');
  var band = near ? [6,13] : [17,31];
@@ -6282,8 +6310,9 @@ function gen(o){
   cfg:o.cfg||'12', wind:o.wind||'150/9', ceil:(o.ceil==null?5000:o.ceil), vis:(o.vis==null?10:o.vis),
   atis:'J', altim:'2980', seat:o.seat||seatLabel(), towers:state.pos.towers,
   open:openLabel(), rstOpen:rstOpen(), midnight:midnightOn(),
-  brief:(pk?pk.line:fc.line)+(pk?' Generated at '+press.label+' pressure, ':' Generated '+press.label+' push, ')+mixN.flights+' strip'+(mixN.flights===1?'':'s')+' — '+mixWords(mixN)+', seed '+seed+' — same seed rebuilds the same drill.',
-  focus:focus, push:(pk?o.push:undefined), seed:seed, rate:1, hot:!!o.hot,
+  brief:(pk?pk.line:fc.line)+(pk?' Generated at '+press.label+' pressure, ':' Generated '+press.label+' push, ')+mixN.flights+' strip'+(mixN.flights===1?'':'s')+' — '+mixWords(mixN)+', seed '+seed+' — same seed rebuilds the same drill.'
+   +(leftOut && leftOut.strips ? ' '+leftOutLine(leftOut) : ''),
+  focus:focus, leftOut:leftOut||undefined, push:(pk?o.push:undefined), seed:seed, rate:1, hot:!!o.hot,
   speci:{on:!!o.speci, at:ri(rnd,150,300), ceil:1800, vis:3, wind:o.wind||'150/12', cfg:''}, events:[], ac:ac
  };
 }
@@ -6566,6 +6595,9 @@ function validate(rec){
  if(!rec.cfg) warns.push('This drill names no configuration, so there is nothing to look up in ZMP-M98 LOA Table 2 and no arrival geometry to load. Set one on the frame — everything downstream of it, the ladders, the floors and the near/far split, follows from it.');
  else if(!configCarried(rec.cfg)) warns.push('ZMP-M98 LOA Table 2 has no row for the '+rec.cfg+' configuration, so the engine carries no arrival ladders for it and the scope draws no gate geometry. Table 2 covers 12, 12-17, 30, 30-17, 30-35 and 17-22. Everything else about the frame is real — brief it and work it — but which transition ZMP assigns here is not in the document, and the tool will not guess it from the landing runways.');
  if(DD.TABLE2_FOOTNOTE[rec.cfg]) warns.push(DD.TABLE2_FOOTNOTE[rec.cfg]);
+ /* what the generator could not draw here (issue #83) — the reason for an empty drill, a note on any
+    other. Not said once the frame has moved to another configuration, where it is no longer true. */
+ if(rec.leftOut && rec.leftOut.cfg===rec.cfg) ((rec.ac||[]).length ? warns : errs).push(leftOutLine(rec.leftOut));
  (rec.ac||[]).forEach(function(a,i){
   var rules=(a.rules==='VFR')?'VFR':'IFR';
   var tag2=(a.cs||'Strip '+(i+1));

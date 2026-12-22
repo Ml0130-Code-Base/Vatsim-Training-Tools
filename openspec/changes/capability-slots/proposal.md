@@ -75,5 +75,5 @@ turning prose into data rows, flying a go-around, and the C90 and AZO namespace 
 - **Root `CLAUDE.md`:** §4 (the masters), §5 (the registries) and §5.1 (the spec layout).
 - **Order against other work:** the M98 separation fix (#92) landed first, in `7467114`, because it edits the same
   checks. The CIFP roll (#65) also goes first, because it rewrites the procedure tables in
-  the same decks. #83 should also go first, so that the engine is gated in a working state.
+  the same decks. The generator fix (#83) landed on 2026-12-22, so the engine is gated in a working state.
 - **Published site:** the decks go live on push, so each tree's commit is a visible change on Pages.
