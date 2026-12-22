@@ -5418,10 +5418,32 @@ function openLabel(){
  if(!others.length) return 'nothing else open — the rest of M98 is combined onto you';
  return others.map(function(p){ return nameOf(p)+' ('+p.id+')'; }).join(', ');
 }
+/* the parallel a heavy jet's transition serves, in each flow — ZMP-M98 LOA Table 2, note c */
+var HEAVY_RWYS=['12R','30L'];
+/* THE RUNWAYS THE FLY PAGE OFFERS ARE THE ONES THE FLOW IN FORCE LANDS. They were 12R and 12L in every
+   configuration. The heavy-jet parallel leads, as 12R always did; the rest keep the order CONFIGS has. */
+function quickRwys(cfg){
+ var land=configById(cfg||DD.flowCfg()).land;
+ return land.filter(function(x){ return HEAVY_RWYS.indexOf(x)>=0; }).concat(land.filter(function(x){ return HEAVY_RWYS.indexOf(x)<0; }));
+}
+/* The two Finals are held under 12R and 12L, their sides of the localizer (SOP 4-2a). What the button
+   says is the runway landing on that side now, or no runway where 4-2 splits the field west and east. */
+function quickSwitchLabel(key, cfg){
+ var on=quickRwys(cfg).filter(function(x){ return DD.sideOfRunway(x)===DD.sideOfRunway(key); })[0], rec=DD.RECEIVER[key];
+ return 'switch '+(on?on+' ':'')+'→ '+rec.pos+' '+rec.frq;
+}
 /* the live player's quick buttons have to follow whoever is actually taking the handoff */
 function syncQuickButtons(){
  var q=document.querySelector('#mod-live .dd-quick');
  if(!q || !q.querySelectorAll || !q.appendChild) return;
+ Array.prototype.slice.call(q.querySelectorAll('button')).forEach(function(b){
+  if(((b.getAttribute && b.getAttribute('onclick'))||'').indexOf('expect runway')>=0 || (b.dataset && b.dataset.ddb==='expect')) b.parentNode.removeChild(b);
+ });
+ quickRwys().slice().reverse().forEach(function(r){
+  var b=document.createElement('button'); if(b.dataset) b.dataset.ddb='expect';
+  b.textContent='expect '+r; b.onclick=function(){ window.ddQuick('expect runway '+r); };
+  q.insertBefore(b, q.firstChild);
+ });
  var kill=[];
  Array.prototype.slice.call(q.querySelectorAll('button')).forEach(function(b){
   var oc = b.getAttribute && b.getAttribute('onclick');
@@ -5447,11 +5469,20 @@ function syncQuickButtons(){
   var rec=DD.RECEIVER[r];
   var b=document.createElement('button');
   if(b.dataset) b.dataset.ddb='switch';
-  b.textContent='switch '+r+' → '+rec.pos+' '+rec.frq;
+  b.textContent=quickSwitchLabel(r);
   b.onclick=(function(f){ return function(){ window.ddQuick('contact approach '+f); }; })(rec.frq);
   q.appendChild(b);
  });
 }
+
+/* A flow can change with nothing being loaded — a special observation, or the frame on the Set up page —
+   so the buttons hang off the change itself. */
+var deckSetFlow=DD.setFlow;
+DD.setFlow=function(cfg){
+ var was=DD.flowCfg(), out=deckSetFlow(cfg);
+ if(DD.flowCfg()!==was) syncQuickButtons();
+ return out;
+};
 
 /* ---------- 4. Standing-item currency ----------
    Seeded from the prose already in the standing-items list; every drill
@@ -6055,8 +6086,6 @@ function pushMix(key, total){
  for(var k=0;k<left;k++) out[order[k%3]]++;
  return {arrivals:out[0], deps:out[1], overflights:out[2]};
 }
-/* the parallel a heavy jet's transition serves, in each flow — ZMP-M98 LOA Table 2, note c */
-var HEAVY_RWYS=['12R','30L'];
 /* THE RUNWAY THE GENERATOR TELLS A STRIP TO EXPECT, IN ITS OWN CONFIGURATION. It used to write 12R or
    12L whatever the field was landing, so a 30s drill carried arrivals expecting a departure runway.
    `flip` asks for the parallel a heavy is not given. Where Table 2 assigns no parallels (17-22) it is
@@ -8459,7 +8488,7 @@ window.ddb = {
  runDrill:runDrill, publish:publish, toScenario:toScenario, toCode:toCode, toMd:toMd,
  genFinal:genFinal, finalSeat:finalSeat, finalGates:finalGates, finalBoundaryOn:finalBoundaryOn, twrSetting:twrSetting,
  acceptLags:acceptLags, timingHtml:timingHtml,
- draftFromSim:draftFromSim, bank:bank, tallyFeed:tallyFeed, itemStats:itemStats,
+ quickRwys:quickRwys, quickSwitchLabel:quickSwitchLabel, draftFromSim:draftFromSim, bank:bank, tallyFeed:tallyFeed, itemStats:itemStats,
  statusOf:statusOf, pertinence:pertinence, ranked:ranked, timing:TIMING,
  PRIOR:PRIOR, hist:hist, priorCard:priorCard,
  spoken:spoken, category:category, configById:configById, frameOf:frameOf,

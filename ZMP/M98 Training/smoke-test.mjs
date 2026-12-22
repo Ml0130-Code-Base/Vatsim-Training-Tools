@@ -4097,6 +4097,25 @@ try {
     D.setFlow(was);
   }
 
+  /* the Fly page's quick buttons: the DOM half is driven by hand, this is what they say */
+  {
+    const D = globalThis.DD, G = globalThis.ddb, was = D.flowCfg();
+    const ALL = ['12', '12-17', '30', '30-17', '30-35', '17-22', '30/12', '4', '22', '4-35'];
+    assert('the expect-runway buttons offer exactly what each configuration lands, the heavy-jet parallel first',
+      ALL.every(c => G.quickRwys(c).slice().sort().join() === G.configById(c).land.slice().sort().join())
+      && G.quickRwys('12').join() === '12R,12L' && G.quickRwys('30/12').join() === '30L,30R' && G.quickRwys('30-35').join() === '30L,30R,35',
+      ALL.map(c => c + ':' + G.quickRwys(c).join('/')).join(' '));
+    D.setFlow('30'); const thirty = G.quickRwys().join();
+    D.setFlow('4'); const four = G.quickRwys().join();
+    assert('with no configuration named they follow the flow in force, one Table 2 does not carry included', thirty === '30L,30R' && four === '4', thirty + ' ' + four);
+    const end = k => '\u2192 ' + D.RECEIVER[k].pos + ' ' + D.RECEIVER[k].frq;
+    assert('the switch buttons name the runway landing on each side, and none where the field splits west and east',
+      G.quickSwitchLabel('12R', '12') === 'switch 12R ' + end('12R') && G.quickSwitchLabel('12L', '30') === 'switch 30R ' + end('12L')
+      && G.quickSwitchLabel('12R', '30/12') === 'switch 30L ' + end('12R') && G.quickSwitchLabel('12R', '17-22') === 'switch ' + end('12R'),
+      G.quickSwitchLabel('12L', '30') + ' | ' + G.quickSwitchLabel('12R', '17-22'));
+    D.setFlow(was);
+  }
+
   /* issue #86: getElementById returns only the first of two, so a repeated id sends one box's code to the other */
   {
     const seen = {}, twice = [];
