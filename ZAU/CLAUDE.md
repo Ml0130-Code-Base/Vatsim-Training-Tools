@@ -232,17 +232,15 @@ the per-anchor rail — issue **#43**.
 
 ## Testing
 
-Each deck ships `smoke-test.mjs` and `smoke-test-browser.html` (2026-10-28, issue #42). **There is no Node on
-the owner's machine**, so the harness was run through the browser runner (a copy of the ZID one), served
-over local HTTP, which rewrites four lines of the `.mjs` for the browser and prints `SMOKE PASS: N checks
-passed.` That is the same check in another engine, not `node smoke-test.mjs`.
+Each deck ships `smoke-test.mjs` and `smoke-test-browser.html`, run as root `CLAUDE.md` section 12 says. **The counts
+below are the current ones; replace them when they change.**
 
-- **C90 - 128 checks passed (2026-12-21; 127 on 2026-12-18, 109 before; the new one is issue #70, the storage key typed once and the builder merging rather than overwriting the weather).** Seven blocks; 17 positions with unique frequencies, symbols and callsigns; the
+- **C90 - 128 checks passed (2026-12-21).** Seven blocks; 17 positions with unique frequencies, symbols and callsigns; the
   combining chain rooted at Z; 4 configurations, 4 MDW configurations and 4 Finals; 8 airports with null
   runway order; the slot states (gates, splits, handoff, ada, mva, zau and towers empty); the 35-point
   footprint under 15,000; CIFP 261001 (18 STAR and 27 SID records, 293 fixes, **O'Hare and Midway SID zero**);
   `STANDING` empty; the three page labels.
-- **AZO - 108 checks passed (2026-12-21; 107 on 2026-12-18, 96 before; the new one is issue #70, as at C90).** Eight blocks; the six West Wall positions and no `ownerOf`; the six East Wall
+- **AZO - 108 checks passed (2026-12-21).** Eight blocks; the six West Wall positions and no `ownerOf`; the six East Wall
   neighbours (three without a frequency); the beacon conflict between the LOA and the SOP preserved; the
   boundary, TRSA, MVA, handoff and routes slots empty; the 32-point footprint under 10,000; **CIFP zero at
   every West Wall field**; `STANDING` empty.
@@ -253,10 +251,8 @@ passed.` That is the same check in another engine, not `node smoke-test.mjs`.
 - **What the transmit box hears and where generated traffic starts** (section 13, 2026-12-18, issues #84, #79 and #85):
   a table of phrases against the altitude, speed and heading expected, crossings at C90 (AZO codes no arrival), the
   generated arrivals against their own ladder, and every generated overflight under the footprint ceiling the deck
-  already holds. The crossing sweep no longer sets aside the arrivals that started too far below a floor they had
-  passed, because the generator no longer builds them. Since 2026-12-21 it no longer sets aside the strip that
-  started too fast for a speed limit just ahead either (issue #87): the generator starts an arrival at the limit
-  it last passed, or at a limit just ahead it could not slow for, and section 13 checks that over 40 seeds.
+  already holds. The crossing sweep judges every strip, and the generator starts an arrival at the limit it last
+  passed, or at a limit just ahead it could not slow for, checked over 40 seeds (issue #87).
 
 Say which of these was actually run rather than implying a suite passed. Layout is checked by driving the
 real page: sections mount, the page tabs switch, the combining chain resolves, a multi-clause transmission
