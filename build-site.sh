@@ -21,7 +21,7 @@
 # that the publish surface is a decision rather than an accident.
 #
 # POSIX sh on purpose: it runs in Git Bash on the owner's machine, where there
-# is no node, no python and no jq, and unchanged on the Actions runner.
+# is no node and no jq, and unchanged on the Actions runner.
 # =============================================================================
 
 set -eu

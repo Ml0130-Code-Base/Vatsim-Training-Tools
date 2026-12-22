@@ -106,7 +106,7 @@ claude_DATIS_Block_Reference.md        the D-ATIS reader (and claude_DATIS_Field
 fly-block.html  drill-block.html       master blocks, copied byte for byte into the decks
 strip-block.html  routedraw-block.html
 datis-block.html
-tools/                                 cifp/ (the procedure decoder) and vnas/ (the map puller)
+tools/                                 cifp/ (the procedure decoder), vnas/ (the map puller) and pdf/ (the page renderer)
 openspec/                              behaviour specs and change plans (OpenSpec, since 2026-11-18)
   config.yaml                          the house rules each spec, design and task list obeys
   specs/                               what each master block and deck must do

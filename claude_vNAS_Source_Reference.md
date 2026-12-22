@@ -31,7 +31,7 @@ All unauthenticated GETs. The host is behind Cloudflare and refuses a default li
 
 ## 3. Pulling it - `tools/vnas/vnas.pl`
 
-There is no Python and no Node on the owner's machine. Perl and curl are there, so the puller is perl, like the CIFP decoder beside it.
+The puller is Perl, like the CIFP decoder beside it.
 
 ```bash
 perl tools/vnas/vnas.pl summaries                              # lastUpdatedAt for every ARTCC

@@ -9,8 +9,7 @@
 #   perl tools/vnas/vnas.pl map ZID 01H1ANPCMZ93CWNMTBPSP38P85 out.geojson
 #   perl tools/vnas/vnas.pl stats out.geojson
 #
-# No Python and no Node on the owner's machine (root CLAUDE.md section 12); perl and curl are
-# there. Everything here is an unauthenticated GET. The host sits behind Cloudflare and refuses a
+# Perl and curl only, like tools/cifp. Everything here is an unauthenticated GET. The host sits behind Cloudflare and refuses a
 # default library agent, so every request carries an identifying User-Agent. Read
 # claude_vNAS_Source_Reference.md before using what this pulls.
 #

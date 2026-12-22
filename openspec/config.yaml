@@ -6,8 +6,8 @@ context: |
   Read root CLAUDE.md before any artifact. It is authoritative for architecture and process;
   the claude_*.md reference markdown is authoritative for aviation data (invariant 7);
   openspec/specs/ is authoritative for tool behaviour only.
-  There is no Node and no working Python on the owner's machine. Perl, curl, pdftotext and gh
-  are present. A smoke-test.mjs is executed through its smoke-test-browser.html runner over
+  There is no Node on the owner's machine. Python 3.12 (`python`, standard library only), Perl, curl,
+  pdftotext and gh are present, and tools/pdf/render.ps1 renders PDF pages. A smoke-test.mjs is executed through its smoke-test-browser.html runner over
   local HTTP, never with node; a harness without a runner is verified only by being parsed.
   The repository is public. Everything under openspec/ is published once pushed.
   The issue tracker is the work queue. A change is the plan for one issue, never a second queue.

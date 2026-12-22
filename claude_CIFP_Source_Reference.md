@@ -296,7 +296,7 @@ repo carries its document and paragraph.
 **`tools/cifp/` holds the decoder the Tier 0 references and deck data were regenerated with on
 2026-10-20.** Until then no decoder was kept: a fault found while regenerating S56 on
 2026-09-06 stayed in the other files because there was nothing to re-run. It is Perl because
-Node and Python are absent from the owner's machine and Perl is present; it is a maintenance
+that was the scripting language on the owner's machine when it was written; it is a maintenance
 script for the reference files and not a deliverable, so root `CLAUDE.md` invariant 6 does not
 apply to it.
 

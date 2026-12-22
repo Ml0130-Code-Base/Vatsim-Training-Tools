@@ -154,7 +154,7 @@ No traffic, no clock, no grading. *No deck sits here any more: ZLC Big Sky, ZLC 
 **Tier 1 — data spine and shell.** Everything above, plus the full reference layer (drill
 format, OJT intake template, empty practice log, TTS voicing, gap analysis), the three-page
 architecture, `localStorage`, and a smoke test that asserts the spine and asserts the
-emptiness. Still no traffic model. *ZMP, R90, and since 2026-10-28 ZAU C90, ZAU AZO, ZLC S56 and ZLC Big Sky (issues #42, #46). C90 asserts 128 checks, AZO 108, S56 124 and Big Sky 135, run in the browser runner on 2026-12-21; Big Sky persists since issue #45 but has no notes layer.*
+emptiness. Still no traffic model. *ZMP, R90, and since 2026-10-28 ZAU C90, ZAU AZO, ZLC S56 and ZLC Big Sky (issues #42, #46). Big Sky persists since issue #45 but has no notes layer.*
 
 **Tier 2 — engine.** A real-time tick, aircraft objects, a multi-clause transmission parser,
 deterministic grading tagged to standing items derived from flown sessions, a notebook that
@@ -268,7 +268,8 @@ trust it. Never promote an unconfirmed note.
 - **Part 1 — what the owner has offered to supply, ranked by training value.** Phrased as asks
   a person can actually answer, most valuable first. This is the part that gets read.
 - **Part 2 — not stated in any document**, and not recoverable by anyone.
-- **Part 3 — unread because it is a picture.**
+- **Part 3 — unread because it is a picture.** Such a page can be rendered and read since 2026-12-22
+  (§6), so an entry here is reading not yet done, not a wall.
 - **Part 4 — conflicts and as-written anomalies, preserved rather than corrected.**
 - **Part 5 — what is fully covered and needs nothing.** Worth writing; it is what stops the
   next session re-litigating settled ground.
@@ -324,6 +325,20 @@ deliberately does not ("the PDFs are the facility's to distribute, and the tool 
 them at runtime"). **The invariant is that the index makes the pull reproducible**, not that
 the bytes are in git. Be aware of the cost: the committed sets are ~90 PDFs and growing.
 
+### A page with no text layer is rendered and read
+
+`tools/pdf/render.ps1` turns PDF pages into PNG files with the renderer built into Windows, nothing to
+install. Added 2026-12-22 and tried on page 1 of all 87 committed PDFs, none failing.
+
+```
+powershell -ExecutionPolicy Bypass -File tools/pdf/render.ps1 <file.pdf> <outdir> -Pages 8,12-15
+```
+
+Write the images outside the tree, then open them. **A table or a chart legend read this way is citable to
+its document and page**, like any transcription. **A boundary is not**: seeing a line is not having its
+coordinates, so a shape has to be measured and carry a tolerance (§7). Files that say a page is UNREAD
+were written when this machine had no renderer; read the page before repeating the ask.
+
 ### The extraction traps, all of which have already bitten
 
 - **`pdftotext -layout` versus `-raw`.** Layout preserves tables; raw preserves reading order.
@@ -374,8 +389,7 @@ Wall appendices and the airspace attachments to both AZO LOAs. The vNAS ARTCC re
 `eramConfiguration.sectors` carries only `{id, sectorId, name}` — no polygon, no stratum
 (re-probed 2026-09-02).
 
-**vNAS publishes the facilities' own video-map GeoJSON, and this file said it did not until
-2026-10-22.** The 2026-09-01 probe tried guessed paths and every one 404'd; the real one is
+**vNAS publishes the facilities' own video-map GeoJSON** at
 `https://data-api.vnas.vatsim.net/Files/VideoMaps/{ARTCC}/{ulid}.geojson`, unauthenticated, with the
 ULID in `videoMaps[]` of the record we already hold. **Owner decision, 2026-10-22: vNAS is the primary
 geometry source, then VATGlasses, then SimAware** — it is what the facilities edit when something
@@ -411,7 +425,7 @@ it are load-bearing:
   periodic bulk updates when local sector files change."* **These polygons come from the
   facility's own sector file**, which is the `.sct2` lineage the third path below is asking
   for. That is why they may be used.
-- **SimAware is facility-maintained too, and this file had that wrong until 2026-09-23.** Its
+- **SimAware is facility-maintained too.** Its
   README gates every merge on a **verified Region / Division / FIR-ARTCC staff account** — *"PRs
   from non-verified accounts will NOT be merged"* — with GIS screenshots and AIP documentation
   expected on a boundary change. That is a stricter gate than VATGlasses' spreadsheet, not a
@@ -444,17 +458,19 @@ sector-boundary slots stay empty.** **The Indy Center SOP diagrams are SVG, not 
 pages — a measurable source that has not been measured, so a lead and not a path. Details in
 `ZID/CLAUDE.md` and `ZID/_shared/claude_ZID_Sector_Geometry_Reference.md`.
 
-**M98 and R90 now have a lateral outline from vNAS and nothing else (2026-10-22).** M98's is the
-nine-vertex closed line `M98 106 AIRSPAC`; R90's Omaha ring sits inside `R90 001 MAIN`. Neither gives
-a sector split, and no map has been identified as one. Detail in
-`ZMP/_vnas/claude_ZMP_vNAS_Geometry_Reference.md`. Before 2026-10-22, two paths had actually worked
-for them, and both remain valid:
+**M98 and R90 have a lateral outline from vNAS (2026-10-22), and R90 has its two finals (2026-12-22).** M98's is the
+nine-vertex closed line `M98 106 AIRSPAC`; R90's Omaha ring sits inside `R90 001 MAIN`. R90's Radar Final and
+Lincoln Final shapes, by flow, are the vNAS maps 002, 003, 004, 255 and 256; no deck carries them yet, and
+nothing has been identified for the East/West split. Detail in `ZMP/_vnas/claude_ZMP_vNAS_Geometry_Reference.md`.
 
-1. **Carve the images out of the PDF and measure them.** This is how the M98 DDA polygon was
-   recovered — the chart pages were extracted as embedded JPEGs and measured, good to about
-   half a mile and stated as such. It needs a rasteriser, and **there is none on the owner's
-   machine** (`pdftoppm`, `pdfimages`, ImageMagick, Ghostscript and Python are all absent;
-   `pdftotext`, `perl` and `curl` are present).
+**Read the chart before searching the maps: it may print the map number.** R90's order labels each final with
+its STARS map number, and that number is the `starsId` in the vNAS record. That is how those five were found.
+
+Two other paths have worked, and both remain valid:
+
+1. **Render the chart page and measure it** (§6). The M98 DDA polygon was recovered from chart
+   images this way, good to about half a mile and stated as such; `claude_M98_DDA_Geometry.md`
+   records the calibration, which is the part to copy.
 2. **Owner-supplied points.** The M98 lateral boundary came in as nine MSP radial/DME pairs.
    This is what Part 1 of every gap analysis is for.
 
@@ -529,40 +545,23 @@ section says what is true, not what to do about it next.
   flows) under `bigsky-drill-deck-v1` key `deck`, beside the weather reader's `wx`, and saved drills under
   `bigsky-drill-deck-fly-v1`. It has no notes layer yet, so nothing else is stored.
   Don't ship another key with a status word in it.
-- **ZAU and ZLC had no drill-format, OJT-intake, practice-log or TTS layer and no smoke test until
-  2026-10-28**, when C90, AZO, S56 and Big Sky each gained the five reference files and a harness (issues
-  **#42** and **#46**). **None of the four has a `PRIOR` array**: C90 and AZO keep their debriefs in
-  `ddb.state.entries`, S56 and Big Sky keep no drill ledger at all, so their practice log is the only one. The
-  four `smoke-test.mjs` files have run only in the browser runner.
+- **C90, AZO, S56 and Big Sky have no `PRIOR` array.** C90 and AZO keep their debriefs in
+  `ddb.state.entries`, S56 and Big Sky keep no drill ledger at all, so their practice log is the only one.
 - **The notes layer exists at C90 and the three ZID decks (anchored rail) and at S56 (typed notes
   against `OPEN_Q`), and not at AZO or Big Sky.** AZO has the practice-log half without the rail. **Copy
   the C90 rail rather than reinventing it** — issues **#43** (AZO) and **#45** (Big Sky).
 - **Six decks carry an observation fetch that invariant 6 forbids.** R90, ZMP Center, C90, AZO, S56 and
   Big Sky call `api.weather.gov` for a field with no D-ATIS, beside the D-ATIS call. Whether to remove it
   or to change the invariant is the owner's decision, issue **#72**; until then neither is fixed.
-- **S56's copy of the master strip block was one revision behind, and caught up 2026-09-06.**
-  The block had gained a `track` flag separating *this deck's engine can fly it* (`flies`) from
-  *the published ladder is carried* (`track`); it landed everywhere but S56, which was being
-  worked in another session where a concurrent edit would have lost one side. **All five copies
-  — R90, C90, AZO, S56, Big Sky — are now byte-identical to `strip-block.html`**, checked with
-  `diff`, and that is the check to re-run before assuming it. **S56 has had a procedures block since `203e643` (2026-10-27, issue #3), so its contract reads the
-  ladders and sets `flies` and `track` both** - its rows no longer read *"frame only"*. Left here as the record of
-  the §2 "every copy in the same commit" rule bent once, knowingly, and of what it cost:
-  a copy out of step for a day, and a second session needed to close it.
-- **The two ZLC tools carry the three-page wrapper as of 2026-09-06.** Both were one long
-  scroll with a row of anchor links while the other five decks had tabs. A late block in each
-  (the fourth when it landed, the seventh in both decks since the fly and drill masters were
-  added, and still the last) moves the already-mounted sections into `zlc-view` wrappers and
-  turns `#modnav` into the same switcher (`zlcPage`), tab styling copied from M98 so the decks
-  read as one toolset. That block edits nothing before it and **must stay last** — it finds sections by id after they mount, so
-  a new block goes before it or names its section in `PAGES`. **Big Sky's third page is named
-  *what this tool knows*, not *notes and log***, because it has no notes layer: naming a page
-  after a section the tool does not have is the tool asserting something untrue. Issue **#45** carries the notes layer and the
-  persistence, and renames the page on the day the name is true.
+- **The two ZLC tools mount their three pages from a late block that must stay last.** It moves the
+  already-mounted sections into `zlc-view` wrappers and turns `#modnav` into the switcher (`zlcPage`). It
+  finds sections by id after they mount, so a new block goes before it or names its section in `PAGES`.
+  **Big Sky's third page is named *what this tool knows*, not *notes and log***, because it has no notes
+  layer and naming one would be untrue. Issue **#45** carries the notes layer and the rename.
 - **Two organisational shapes coexist:** one ARTCC-level `CLAUDE.md` covering several
-  facilities (ZAU, ZLC) and one per facility (ZMP). Both work. Use the ARTCC-level file while
-  the facilities are Tier 0, and split it when one reaches Tier 1 and its data section starts
-  crowding out the others.
+  facilities (ZAU, ZLC, ZID) and one per facility (ZMP). Both work. The rule here was to split at
+  Tier 1; every facility has reached it and none was split, so when to split is the owner's decision,
+  issue **#78**.
 
 ---
 
@@ -623,10 +622,8 @@ curl -sL -o CIFP_<YYMMDD>.zip https://aeronav.faa.gov/Upload_313-d/cifp/CIFP_<YY
   nothing at all. **Write the zero down, in the slot and in the facility `CLAUDE.md`, as
   "checked and empty" with the cycle** — that is a second independent source agreeing with the
   document set, and it is worth more than an unchecked slot.
-- **But do not explain a zero by saying CIFP cannot carry that kind of procedure.** This file
-  used to say a conventional or radar-vector departure "is simply not in it", and that is
-  **wrong** — corrected 2026-09-07 after an owner question. ARINC 424 has a route type for
-  exactly that procedure, **`T`, Vector SID**, and CIFP uses it: **SLC4 at Salt Lake City and
+- **But do not explain a zero by saying CIFP cannot carry that kind of procedure.** ARINC 424 has a
+  route type for a radar-vector departure, **`T`, Vector SID**, and CIFP uses it: **SLC4 at Salt Lake City and
   BOI3 at Boise** are radar-vectored departures, coded, and both are already carried by S56 and
   Big Sky. No other field this repository works has one. So a zero means *not coded at this
   field*, which is narrower and worse than *outside the dataset* — at O'Hare and Midway CIFP
@@ -655,7 +652,8 @@ things nobody can cite.
 
 1. **Find the document library and pull it.** Write `claude_Source_Documents_Index.md` first:
    manifest, effective dates, page counts, **which pages are pictures**, and the curl recipe.
-2. **Extract.** `pdftotext -layout` into `source-docs/txt/`, `-raw` where a table misaligns.
+2. **Extract.** `pdftotext -layout` into `source-docs/txt/`, `-raw` where a table misaligns, and
+   `tools/pdf/render.ps1` for every page with no text layer (§6).
    Reconcile every table against the narrative prose (§6).
 3. **Pull CIFP** for every field the facility works, per §10.1, and write
    `claude_<FAC>_CIFP_Procedures.md` — including the fields that come back empty.
@@ -665,8 +663,8 @@ things nobody can cite.
 5. **Get the second source** (vNAS) and reconcile. Name conflicts; do not resolve them. Flag
    single-sourced values. This is the **only** handoff-identifier source.
 6. **Write the gap analysis**, Part 1 ranked by training value and phrased as answerable asks.
-7. **Build the tool.** Copy the nearest existing shell — terminal from R90, en route from ZMP,
-   Tier 0 selector from S56. Set the namespace and the storage key. **Once the procedures block is in, add the
+7. **Build the tool.** Copy the nearest existing shell — terminal from R90, en route from ZMP.
+   Set the namespace and the storage key. **Once the procedures block is in, add the
    route-draw block** (`routedraw-block.html`, contract in `claude_RouteDraw_Block_Reference.md`) so the
    *Routes drawn* buttons are there from the first release. Build the data spine, the
    `SLOTS` registry, the combining functions and the three pages. **Ship with `STANDING = []`.**
@@ -751,20 +749,26 @@ then assert the data spine.
 node smoke-test.mjs r90-drill-deck.html
 ```
 
-**There is no Node on the owner's machine** (checked 2026-09-01; no `node`, no working
-`python`, no `jq` — `perl`, `curl` and `pdftotext` are present), so `node smoke-test.mjs`
-cannot be run here. **A harness is executed through a browser runner instead.** M98 and the
-three ZID decks each ship a `smoke-test-browser.html` beside the `.mjs`; it is served over local
-HTTP and loads the real deck. It has been run: M98 (772 checks on 2026-12-21) and IND, SDF and
-CVG (312, 326 and 404 on 2026-12-21) pass. R90 has only the `.mjs`, run through the ZID runner
-(173 checks on 2026-12-21). **ZMP Center has only the `.mjs` too, and it cannot pass against the
-current deck (issue #69).** C90, AZO, S56 and Big Sky each ship
-a `smoke-test-browser.html` too (128, 108, 124 and 135 checks on 2026-12-21), so every deck but ZMP Center has been run. Say which of these a claim rests on rather than implying a suite passed,
-and a harness without a runner is verified by being parsed, not by being executed.
+**There is no Node on the owner's machine** (re-checked 2026-12-22), so a harness runs in a browser
+instead. Python 3.12 is there as `python`, standard library only, and serves the pages:
+
+```bash
+python -m http.server 8911 --bind 127.0.0.1      # from the repository root, in the background
+```
+
+Open `<facility folder>/smoke-test-browser.html` on that port and press *run*; it loads the real deck and
+the real `smoke-test.mjs` and prints `SMOKE PASS` with the count. Reload between runs, and stop the server
+afterwards. Every deck has the runner except two: **R90 has only the `.mjs`**, run by pointing the ZID
+runner's two fields at it, and **ZMP Center has only the `.mjs` and it cannot pass (issue #69)**.
+
+**The current check count lives in the facility's own `CLAUDE.md`, *Testing*, and nowhere else.** Update it
+there, replacing the old number rather than adding to a list; the commit and the issue hold the history.
+Say which runner a claim rests on, and never call a harness passed because it was read.
 
 The other check, and the one that covers layout: **serve the folder over local HTTP and drive
 the real page.** The preview pane renders `file://` as a static snapshot, so a page opened
-that way cannot be driven. ZLC used a PowerShell `System.Net.HttpListener`; that works.
+that way cannot be driven. **Do both checks**: M98 went three weeks with a failing harness because
+changes were only driven by hand.
 
 **Report exactly which checks were run.** When a change touches layout, describe what to look
 at. "Verified in a browser: sections mount, page tabs switch, the combining chain resolves,
@@ -814,23 +818,11 @@ powershell -ExecutionPolicy Bypass -File serve-site.ps1   preview at localhost:8
 git push                                                  publish (the workflow does the rest)
 ```
 
-**That setting is live state, not a line in this file, and it has drifted once.** On 2026-09-06
-the Pages source was found set to **Deploy from a branch** (`main`, `/`), and had been for the
-life of the site. That put two publishers on one URL. GitHub's built-in `pages-build-deployment`
-fires on **every** push to `main` and renders `README.md` with Jekyll; this workflow fires only
-on the paths it filters and publishes `_site/`. Both deploy to the same domain and neither waits
-for the other, so whichever finished last won — and the landing page alternated, commit to
-commit, between the dark tool index and the README rendered as a table of paragraphs. **While
-Jekyll held the site, all seven tool URLs (the site had seven tools then) returned 404**, because `/m98/` exists only in the
-staged directory. Fixed by setting the source to GitHub Actions, which disables the legacy
-builder outright rather than out-racing it.
-
-**The tell, and the check.** The signature is a landing page carrying
-`<meta name="generator" content="Jekyll">` where the dark index should be, plus a `/m98/` that
-404s — and, in the deployment list, two entries per commit, one `by=github-actions` and one
-`by=github-pages`. `build_type` must read `workflow`; `legacy` means the branch builder is back.
-The `source` field still reports `main` `/` even when the setting is right — it is vestigial
-under `workflow`, so read `build_type` and ignore `source`.
+**That setting is live state, not a line in this file, and it has drifted once** (found 2026-09-06). Set to
+*Deploy from a branch*, GitHub's own Jekyll build also publishes to the same URL on every push, and
+whichever finishes last wins. The signature is a landing page carrying `<meta name="generator"
+content="Jekyll">` and a `/m98/` that 404s. `build_type` must read `workflow`; `legacy` means the branch
+builder is back. The `source` field reports `main` `/` either way, so ignore it.
 
 ```bash
 gh api repos/Ml0130-Code-Base/Vatsim-Training-Tools/pages --jq '{build_type, status}'
@@ -843,7 +835,7 @@ column is where we stand.
 
 | Limit | Us |
 |---|---|
-| Source repository — **recommended** 1 GB | 305 MB, and the PDF sets are growing (§6) |
+| Source repository — **recommended** 1 GB | 196 MB of tracked files, and the PDF sets are growing (§6) |
 | Published site — hard 1 GB | 3.7 MB |
 | Bandwidth — soft 100 GB/month | not a factor for one trainee |
 | Builds — soft 10/hour, **waived for a custom Actions workflow** | ours is custom, so waived |
@@ -964,14 +956,10 @@ page and they are not the same thing:
   of work*, no TODO block in a deck.
 
 **Why the intention cannot stay in the file.** A to-do in a file has no owner, no state and no
-close, so it goes stale in place and the file grows instead of shrinking. M98's roadmap reached
-nine numbered items of which five were marked **Done** with their superseded text kept
-underneath — a roadmap describing more finished work than remaining work, in the file whose job
-is to re-anchor a cold session. The tracker closes things; a heading cannot.
+close, so it goes stale in place. The tracker closes things; a heading cannot.
 
-**An OpenSpec `tasks.md` is not an exception to this, and here is why.** It is the plan for one
-issue, it belongs to a change folder with a state, and archiving moves it out of the active tree
-when the work lands. Nothing in it is a work item the issue does not already carry. A task that
+**An OpenSpec `tasks.md` is not an exception to this.** It is the plan for one issue, it belongs to a
+change folder with a state, and archiving moves it out of the active tree when the work lands. A task that
 turns into new work of its own becomes a new issue, never a new line in someone else's `tasks.md`.
 
 **What an issue has to carry**, because *"MKE needs a skeleton created"* is a reminder rather
@@ -1009,12 +997,8 @@ from issue to commit, as before: a fix inside one deck, a data-only update such 
 a reference-markdown transcription, a question answered. When in doubt, ask whether a spec would
 change. If one would, open a change.
 
-**Capability, as of 2026-09-04:** the GitHub CLI is installed (2.100.0) and authenticated as
-`ml0130` with `repo` scope — `gh issue list` and `gh issue comment` both work, and the token
-lives in the credential store where no session reads it. There is no `GH_TOKEN`. `gh` is on the
-machine `PATH`, so a fresh session finds it; **a session that was already open when it was
-installed inherits a stale environment and will not find it.** Call it by its full path under
-`Program Files/GitHub CLI/` rather than concluding it is absent.
+**The GitHub CLI is installed and authenticated** as `ml0130` with `repo` scope. If a session cannot find
+`gh`, call it by its full path under `Program Files/GitHub CLI/` before concluding it is absent.
 
 ### One commit touches one ARTCC
 
