@@ -3920,6 +3920,77 @@ try {
     B.state.pos.seats = wasSeats; B.state.pos.open = wasOpen; B.state.pos.twr = wasTwr;
   }
 
+  /* ============ 9. Separation grading — issue #92 ============
+     MSP-M98 LOA 7.j: 2.5 NM in trail inside 10 NM of the runway, only when 35 is the only
+     advertised landing runway. And the debrief clears only the pairs the engine compared. */
+  {
+    const D = globalThis.DD;
+    const strip = e => e.html.replace(/<[^>]+>/g, '');
+    const lines = re => D.sim.feed.filter(e => re.test(strip(e)));
+    const losses = () => lines(/Loss of separation/).length;
+    const deb = () => { globalThis.ddEnd(); return el('dd-debriefbox').innerHTML; };
+    /* two arrivals on headings along the final to `rwy`, the lead `at` NM out and the other `gap`
+       behind; `appr` has them cleared and on the centreline, otherwise they sit 3 NM off it */
+    const pair = o => {
+      const rwy = o.rwy || '35';
+      D.SCENARIOS.push({ id: 'sepcheck', cfg: '30', name: 'sep', frame: '30s', brief: 'b',
+        ac: () => [['DAL101', 'NITZR', o.lead, 5000], ['DAL404', 'MUSCL', o.trail, o.alt || 5000]].map(r =>
+          ({ cs: r[0], gate: r[1], type: r[2] || 'B738', alt: r[3], ias: 170, dtgEnd: 20, ckdIn: true, altim: true })) });
+      globalThis.ddLoad('sepcheck');
+      D.SCENARIOS.pop();
+      if (o.cfg) D.setFlow(o.cfg);
+      const g = D.finalGeom(rwy), u = g.inbound * Math.PI / 180, x = o.appr === false ? 3 : 0;
+      D.sim.ac.forEach((a, i) => {
+        const al = o.at + (i ? o.gap : 0);
+        D.beginVector(a, g.inbound, null);
+        a.hdg = a.hdgTo = g.inbound;
+        a.e = g.thr.e - al * Math.sin(u) + x * Math.cos(u); a.n = g.thr.n - al * Math.cos(u) - x * Math.sin(u);
+        if (!x) { a.appr = { rwy: rwy, kind: 'ILS', id: null, at: 0 }; a.apprEst = false; a.apprThru = false; }
+      });
+      D.tick(1); D.tick(1);
+    };
+
+    pair({ cfg: '4-35', at: 5, gap: 2.8 });
+    assert('2.8 NM on the 35 final is legal when 35 is the only landing runway (LOA 7.j)',
+      D.sim.ac.every(a => a.apprEst) && !D.sim.losFlag && !losses(), D.sim.feed.slice(0, 3).map(strip).join(' | '));
+    assert('and the feed names the paragraph that makes it legal', lines(/2\.8 NM behind.*needs 2\.5 NM.*LOA 7\.j/).length === 1);
+    pair({ cfg: '4-35', at: 5, gap: 2.3 });
+    assert('under 2.5 NM on that final is still a loss', D.sim.losFlag && lines(/Loss of separation.*needs 2\.5 NM/).length === 1);
+    pair({ cfg: '4-35', at: 9, gap: 2.8 });
+    assert('2.8 NM is a loss while the follower is outside 10 NM', D.sim.losFlag && lines(/Loss of separation.*needs 3 NM/).length === 1);
+    pair({ cfg: '30-35', at: 5, gap: 2.8 });
+    assert('2.8 NM on the 35 final is a loss when the 30s are landing too', D.sim.losFlag && lines(/Loss of separation.*needs 3 NM/).length === 1);
+    pair({ cfg: '4-35', at: 4, gap: 4.5, lead: 'A359' });
+    assert('wake still wins over the 35 reduction', D.sim.losFlag && lines(/Loss of separation.*needs 5 NM/).length === 1);
+    assert('the one configuration it names is the only one landing 35 alone',
+      ['12', '12-17', '30', '30-17', '30-35', '17-22', '4-35', '4', '22', '30/12'].filter(c => globalThis.ddb.configById(c).land.join() === '35').join() === D.FINAL_REDUCED.cfg);
+    /* warned at 3 NM outside 10 NM, then inside both: one flag on the pair, and a note that 7.j now carries it */
+    pair({ cfg: '4-35', at: 8, gap: 3.4 });
+    const [s1, s2] = D.sim.ac, g35 = D.finalGeom('35'), r35 = g35.inbound * Math.PI / 180;
+    [[s1, 5], [s2, 7.7]].forEach(([a, al]) => { a.e = g35.thr.e - al * Math.sin(r35); a.n = g35.thr.n - al * Math.cos(r35); });
+    D.tick(1); D.tick(1);
+    assert('a pair already warned gets a note, not a second flag, once 7.j carries it',
+      !D.sim.losFlag && D.sim.feed.filter(e => e.item === 'sep').length === 1
+      && D.sim.feed.filter(e => e.kind === 'info' && /inside 3 NM.*LOA 7\.j/.test(strip(e)) && !e.item).length === 1);
+
+    pair({ at: 12, gap: 1, appr: false });
+    let d = deb();
+    assert('two vectored aircraft 1 NM apart do not earn a clean separation line',
+      !D.sim.losFlag && !/No loss of separation/.test(d) && d.includes('Separation was not checked'), d.replace(/<[^>]+>/g, ' ').slice(0, 300));
+    assert('the debrief says which pairs were never compared', /Every other pair was not compared/.test(d) && d.includes('not a judgement'));
+    pair({ rwy: '30L', at: 5, gap: 6 });
+    d = deb();
+    assert('a compared pair with no loss is cleared for what was compared, and no more',
+      !D.sim.losFlag && d.includes('No loss of separation between the pairs the sim compared') && /Every other pair was not compared/.test(d));
+
+    pair({ rwy: '30L', at: 5, gap: 2 });
+    const first = losses();
+    d = deb();
+    assert('a loss on final is not reported as one on the trunk', D.sim.losFlag && /Loss of separation logged/.test(d) && !/trunk/.test(d));
+    pair({ rwy: '30L', at: 5, gap: 2 });
+    assert('a drill flown twice still calls the same loss on final', first === 1 && losses() === 1 && D.sim.losFlag);
+  }
+
   /* issue #86: getElementById returns only the first of two, so a repeated id sends one box's code to the other */
   {
     const seen = {}, twice = [];

@@ -2279,7 +2279,7 @@ function draftFromSim(){
   else open.push(a.cs+' left unresolved when the drill was called');
   if(a.rwyAuto) open.push(a.cs+' took the Table 2 default at SAVVG — the runway word was never said');
  });
- if(DD.sim.losFlag) open.push('Loss of separation logged on the shared trunk');
+ if(DD.sim.losFlag) open.push('Loss of separation logged in this drill');
  DD.STANDING.forEach(function(s){
   var t=tally[s.id]; if(!t) return;
   if(t.flag) open.push(s.t+' — '+t.flag+' flag'+(t.flag>1?'s':'')+' this drill');

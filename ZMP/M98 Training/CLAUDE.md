@@ -138,7 +138,7 @@ Notebook → `tallyFeed`, `draftFromSim`, `bank`, `toMd` (practice-log shape), `
 
 ## Testing
 
-- **Run it through `smoke-test-browser.html`**, served over local HTTP (root `CLAUDE.md` section 12). **Current: 772 checks, all passing, 2026-12-21.** Replace that number when it changes. What each earlier round added, and the faults it found, is in `claude_M98_Testing_History.md`; read it only when an old assertion needs explaining.
+- **Run it through `smoke-test-browser.html`**, served over local HTTP (root `CLAUDE.md` section 12). **Current: 785 checks, all passing, 2026-12-22.** Replace that number when it changes. What each earlier round added, and the faults it found, is in `claude_M98_Testing_History.md`; read it only when an old assertion needs explaining.
 - **What it covers.** Every script block (exactly three, or it fails loudly), the parser verbs, route and SID data, flight rules, radar service, the D-ATIS reader, the arrival-to-field matrix, floors and gate-to-sector routing, handoff IDs, the dispersal area, the RST boundary, wake class, scope drawing, position setup, the Final seat, the generator and its refusals, voicing, banking and the exports. **Extend it whenever you add a parser verb, a grading rule or a validation rule.**
 - **An assertion nobody has run is a comment, not a test.** The first real run found eight faults in assertions that had been reviewed as correct. Prove a new check with a one-line mutant of the deck that makes exactly that check fail.
 - **Run the harness and drive the page, harness last.** Between 2026-09-21 and 2026-10-14 three changes were only driven by hand and each left a stale assertion behind.
@@ -295,6 +295,13 @@ built. A hand-built draft follows the seat until it is saved.
   when it leaves the ladder, and until 2026-12-18 the check went on comparing it, so a second aircraft
   reaching that point read as a loss of separation. Spacing on final has its own check. An arrival in
   delay turns is measured straight-line.
+- **The radar minimum on final is 3 NM, and 2.5 NM in one case** (`finalRadarMin`, `FINAL_REDUCED`,
+  issue #92): on the 35 final, both aircraft inside 10 NM, with 35 the only landing runway (MSP-M98 LOA
+  7.j; basis 7110.65 5-5-4). Wake minima still win. The test is the configuration in force, `FLOW_CFG`,
+  because `ROUTE_CFG` is null in a 4-35. A 4-35 has no ladders (issue #15), so arrivals reach it through
+  a mid-drill re-configuration.
+- **The debrief clears only pairs the sim compared** (`sepDebrief`, issue #92), and says every other pair
+  was not. Two aircraft on vectors are never compared until both are established on one final.
 
 Nothing here adds a standing item: every outcome is tagged `posthandoff` (invariant 4).
 

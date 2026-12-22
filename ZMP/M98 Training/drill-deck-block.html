@@ -648,6 +648,9 @@ function trunkFor(gate){
     when Table 2 has no row for the configuration asked for. */
  var ROUTES = {};
  var ROUTE_CFG = null;
+ /* The configuration in force, whether or not Table 2 names it. ROUTE_CFG is null in a 4, a 22
+    and a 4-35; a rule about the landing runway still has to know which of them it is. */
+ var FLOW_CFG = null;
 /* Screen position, MSP-relative offsets and cumulative distance for every fix
    on a route. Used by the arrival ladders, the departure SIDs and the
    synthesised overflight tracks alike. */
@@ -754,6 +757,7 @@ function buildRoutes(cfg){
     that flow's ladders. ROUTE_CFG keeps the REAL configuration, so the frame
     still reads 30/12 and the footnote still fires on it. */
  ROUTE_CFG = TABLE2[cfgFlow(cfg)] ? cfg : null;
+ FLOW_CFG = cfg;
  if(ROUTE_CFG){
   GATE_ORDER.forEach(function(g){
    var lad = ladderFor(ROUTE_CFG, g, null); if(!lad) return;
@@ -1955,7 +1959,8 @@ buildRoutes('12');
 var RECEIVER = {'12R':{pos:'S', frq:'126.95'}, '12L':{pos:'N', frq:'119.3'}};
 
 /* ---------- 3. Sim state ---------- */
-var sim = {t:0, rate:0, ac:[], feed:[], sel:null, scen:null, losFlag:false, ended:false, timer:null, final:false, twr:'combined'};
+var sim = {t:0, rate:0, ac:[], feed:[], sel:null, scen:null, losFlag:false, ended:false, timer:null, final:false, twr:'combined',
+ sepSeen:{}, sepWarn:{}, sepNote:{}, sepCompared:false};
 
 function fmtAlt(a){ return (Math.round(a/100)*100).toLocaleString(); }
 function clock(){ var m=Math.floor(sim.t/60), s=Math.floor(sim.t%60); return (m<10?'0':'')+m+':'+(s<10?'0':'')+s; }
@@ -2349,6 +2354,22 @@ function interceptAngle(hdg, inbound){
        are 3,380 ft apart, so they are SEPARATE for wake — which is why this
        only ever compares two aircraft on the same runway.
    The larger of the radar and wake numbers governs. */
+var RADAR_MIN = {nm:3, why:'radar minimum, terminal FUSION (7110.65 5-5-4)', wake:false};
+/* THE ONE REDUCTION, issue #92. MSP-M98 LOA 7.j approves 2.5 NM in trail on the final within 10 NM
+   of the runway when Runway 35 is the only advertised landing runway. 7110.65 5-5-4 is its basis
+   and sets conditions the sim cannot see (runway occupancy, tower displays, visible turnoffs); the
+   LOA's approval is taken as covering them. Wake is still applied, so this replaces the radar
+   minimum only. `cfg` is the one configuration that lands 35 alone, and the harness holds it to
+   the CONFIGS table. */
+var FINAL_REDUCED = {nm:2.5, within:10, rwy:'35', cfg:'4-35', src:'MSP-M98 LOA 7.j'};
+/* The radar minimum behind another aircraft on this final. `along` is the FOLLOWER's distance from
+   the threshold: it is the farther one, so inside 10 NM means both are. */
+function finalRadarMin(rwy, along){
+ var R=FINAL_REDUCED;
+ if(String(rwy)===R.rwy && FLOW_CFG===R.cfg && along<=R.within)
+  return {nm:R.nm, wake:false, reduced:true, why:'radar minimum reduced from '+RADAR_MIN.nm+' NM: 35 is the only landing runway and both are inside '+R.within+' NM, '+R.src};
+ return RADAR_MIN;
+}
 function wakeMinFor(lead, trail, sameRwy){
  var L=wakeOf(lead&&lead.type), T=wakeOf(trail&&trail.type);
  if(L.cls==='nowgt' || T.cls==='nowgt')
@@ -2365,7 +2386,7 @@ function wakeMinFor(lead, trail, sameRwy){
   w=4; why='small behind a B757';
  }
  if(w>3) return {nm:w, why:why, wake:true};
- return {nm:3, why:'radar minimum, terminal FUSION (7110.65 5-5-4)', wake:false};
+ return RADAR_MIN;
 }
 function posOf(a){
  /* Off the route, position IS the state — nothing to interpolate. */
@@ -2808,6 +2829,7 @@ function tick(dt){
   if(!sh) continue;
   var da=A.route.total-A.dist, db=B.route.total-B.dist;
   if(da>sh.len || db>sh.len) continue;            /* not both onto the common track yet */
+  sim.sepCompared=true;
   var gap=Math.abs(da-db);
   if(A.delay || B.delay){ var pA=posOf(A), pB=posOf(B); gap=Math.sqrt((pA.e-pB.e)*(pA.e-pB.e)+(pA.n-pB.n)*(pA.n-pB.n)); }
   if(gap<3 && Math.abs(A.alt-B.alt)<900 && !sim.losFlag){
@@ -2834,23 +2856,28 @@ function tick(dt){
   var q=onFinal[rw].sort(function(x,y){ return x.along-y.along; });   /* nearest the threshold first */
   for(var k=1;k<q.length;k++){
    var lead=q[k-1], trail=q[k], gap=trail.along-lead.along;
-   var need=wakeMinFor(lead.a, trail.a, true);
+   sim.sepCompared=true;
+   var need=wakeMinFor(lead.a, trail.a, true), rad=finalRadarMin(rw, trail.along);
    /* A follower ABOVE the leader carries no wake requirement, so it falls back
       to the radar minimum — 7110.65 5-5, and the message says which applies. */
-   var above = trail.a.alt > lead.a.alt + 100;
-   var min = (need.wake && above) ? 3 : need.nm;
-   var basis = (need.wake && above) ? 'radar minimum \u2014 '+trail.a.cs+' is above '+lead.a.cs+', and wake applies only to a follower at or below the leader' : need.why;
+   var above = trail.a.alt > lead.a.alt + 100, wakeOn = need.wake && !above;
+   var min = wakeOn ? need.nm : rad.nm;
+   var basis = wakeOn ? need.why : !need.wake ? rad.why : rad.why+' \u2014 '+trail.a.cs+' is above '+lead.a.cs+', and wake applies only to a follower at or below the leader';
    var key=lead.a.cs+'>'+trail.a.cs;
    if(gap < min){
-    if(!sim.sepSeen) sim.sepSeen={};
     if(!sim.sepSeen[key]){
      sim.sepSeen[key]=true;
      log('crit','<span class="dd-chip crit">crit</span>Loss of separation on the '+rw+' final \u2014 <b>'+trail.a.cs+'</b> is '+gap.toFixed(1)+' NM behind <b>'+lead.a.cs+'</b> and needs <b>'+min+' NM</b> ('+basis+').', 'sep');
      sim.losFlag=true;
     }
-   } else if(gap < min+1 && !(sim.sepWarn&&sim.sepWarn[key])){
-    sim.sepWarn=sim.sepWarn||{}; sim.sepWarn[key]=true;
+   } else if(gap < min+1 && !sim.sepWarn[key]){
+    sim.sepWarn[key]=true; if(gap<RADAR_MIN.nm) sim.sepNote[key]=true;
     log('flag','<span class="dd-chip flag">flag</span><b>'+trail.a.cs+'</b> is '+gap.toFixed(1)+' NM behind <b>'+lead.a.cs+'</b> on the '+rw+' final and needs '+min+' NM ('+basis+'). It is legal and there is nothing left in it \u2014 the gap is closing or it is not.', 'sep');
+   } else if(!wakeOn && rad.reduced && gap<RADAR_MIN.nm && !sim.sepNote[key]){
+    /* warned already against 3 NM, and now legal only because of 7.j. Said once, and not scored:
+       using an approved minimum is not a shortfall. */
+    sim.sepNote[key]=true;
+    log('info','<span class="dd-chip info">note</span><b>'+trail.a.cs+'</b> is now inside '+RADAR_MIN.nm+' NM behind <b>'+lead.a.cs+'</b> on the '+rw+' final, at '+gap.toFixed(1)+' NM. '+FINAL_REDUCED.src+' makes that legal down to '+rad.nm+' NM, because 35 is the only landing runway and both are inside '+FINAL_REDUCED.within+' NM.');
    }
   }
  });
@@ -4117,6 +4144,16 @@ window.ddRate=function(r){ sim.rate=r;
 window.ddQuick=function(txt){ var el=document.getElementById('dd-cmd');
  var a=selAc(); el.value=(a?a.cs+' ':'')+txt; el.focus(); };
 window.ddSend=transmit;
+/* The debrief clears only what tick() compared (issue #92). Aircraft on a vector are in neither
+   check until they are established, and a pair on unrelated tracks is never in one, so a bare
+   "no loss of separation" would be a claim the engine cannot make (invariant 3). */
+function sepDebrief(){
+ var li=function(k,label,t){ return '<li><span class="dd-chip '+k+'">'+label+'</span>'+t+'</li>'; };
+ return (sim.losFlag ? li('crit','crit','Loss of separation logged in this drill \u2014 the feed has the pair and the distance.')
+       : sim.sepCompared ? li('good','good','No loss of separation between the pairs the sim compared.')
+       : li('info','not checked','Separation was not checked: no two aircraft were on the same published track, or established on the same final, at the same time.'))
+  + li('info','reminder','The sim compares pairs on the same published track'+(sim.final?'':' once both have checked in')+', and pairs established on the same final. Every other pair was not compared, including any aircraft on a vector before it is established. This is a reminder, not a judgement.');
+}
 window.ddEnd=function(){
  if(sim.ended) return; sim.ended=true; sim.rate=0;
  var open=[], good=[];
@@ -4137,7 +4174,7 @@ window.ddEnd=function(){
   if(a.rwyAuto) open.push(a.cs+'\u2019s runway went by Table 2 default at SAVVG \u2014 the word was never said');
  });
  var html='<div class="dd-debrief dd-panel"><h3>Debrief \u2014 deterministic checks</h3><ul>'
-  + (sim.losFlag?'<li><span class="dd-chip crit">crit</span>Loss of separation logged on the trunk.</li>':'<li><span class="dd-chip good">good</span>No loss of separation.</li>')
+  + sepDebrief()
   + good.map(function(g){return '<li><span class="dd-chip good">good</span>'+g+'</li>';}).join('')
   + open.map(function(o){return '<li><span class="dd-chip flag">flag</span>'+o+'</li>';}).join('')
   + '<li><span class="dd-chip info">standing</span>The separation proof and the floor citation are voice skills \u2014 the sim can\u2019t grade them. Say them out loud anyway; that\u2019s the whole point.</li>'
@@ -4171,6 +4208,9 @@ window.ddLoad=function(id){
     and mkAc reads it, so it is set before the strips are built. The Tower setting goes with it. */
  sim.final=!!sc.final; sim.twr=(sc.twr==='split') ? 'split' : 'combined';
  sim.ac=specs.map(mkAc); sim.feed=[]; sim.sel=null; sim.losFlag=false; sim.ended=false; sim.scen=sc;
+ /* what the last drill said about a pair is not this drill's: left standing, a drill flown twice
+    never called its second loss on final (issue #92) */
+ sim.sepSeen={}; sim.sepWarn={}; sim.sepNote={}; sim.sepCompared=false;
  /* the altimeter the drill is running, so a wrong setting can be caught */
  if(!sc.altim && sc.frame){ var fa=sc.frame.match(/A(\d{4})/); if(fa) sc.altim=fa[1]; }
  document.getElementById('dd-debriefbox').innerHTML='';
@@ -4358,9 +4398,9 @@ window.DD = {
  RUNWAYS:RUNWAYS, RWY_PAIRS:RWY_PAIRS, RWY_SRC:RWY_SRC, finalCourse:finalCourse, rwyKey:rwyKey,
  APPROACHES:APPROACHES, APCH_SRC:APCH_SRC, APCH_CYCLE:APCH_CYCLE, approachesTo:approachesTo, approachExists:approachExists,
  approachMatch:approachMatch, approachTitle:approachTitle, APCH_LETTER_SAY:APCH_LETTER_SAY,
- finalGeom:finalGeom, finalOffset:finalOffset, interceptAngle:interceptAngle, wakeMinFor:wakeMinFor,
+ finalGeom:finalGeom, finalOffset:finalOffset, interceptAngle:interceptAngle, wakeMinFor:wakeMinFor, finalRadarMin:finalRadarMin, FINAL_REDUCED:FINAL_REDUCED,
  ladderFor:ladderFor, transitionFor:transitionFor, buildRoutes:buildRoutes, trunkFor:trunkFor,
- setFlow:setFlow, flowCarried:flowCarried, assignableRwys:assignableRwys, splitFix:splitFix, splitFixFor:splitFixFor, parallelsFor:parallelsFor, routeCfg:function(){ return ROUTE_CFG; },
+ setFlow:setFlow, flowCarried:flowCarried, assignableRwys:assignableRwys, splitFix:splitFix, splitFixFor:splitFixFor, parallelsFor:parallelsFor, routeCfg:function(){ return ROUTE_CFG; }, flowCfg:function(){ return FLOW_CFG; },
  SCENARIOS:SCENARIOS, DRILL_LOG:DRILL_LOG, STANDING:STANDING,
  DEPS:DEPS, DEPS_AT:DEPS_AT, MSP1:MSP1, MSP1_DEPS:MSP1_DEPS, RVEC:RVEC, RVEC_DEPS:RVEC_DEPS, isRvec:isRvec, rvecTrack:rvecTrack, depProcSpoken:depProcSpoken, rvecNote:rvecNote, depKeysAt:depKeysAt, isMsp1:isMsp1, sidKeysAt:sidKeysAt, sidsAtMsp:sidsAtMsp, satOnlySidItems:satOnlySidItems, depCall:depCall, DEP_RELEASE:DEP_RELEASE, FARGATE_XFER:FARGATE_XFER,
  SID_CHANGE:SID_CHANGE, sidChangeState:sidChangeState, sidChangeHtml:sidChangeHtml,
